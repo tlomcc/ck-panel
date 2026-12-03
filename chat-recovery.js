@@ -3,9 +3,12 @@ var chatRecoveryTimer=0,chatRecoveryReceiptTimer=0,chatRecoveryProgress={};
 function chatUpdateWaitActions(message){
   var box=document.getElementById('chat-wait-actions');if(!box)return;
   var text=String(message||'');
-  var show=!/^(?:已补收完整回复|已停止等待)/.test(text)&&/补收|后台仍在生成|后台请求|等待本次|后台正在保存|正在确认这一轮|长时间没有/.test(text);
+  var show=!/^(?:已补收完整回复|已停止等待)/.test(text)&&/等待本次|本次.*调用已结束|消息已发送|小克仍在生成|小克正在思考|小克已回复|补收|后台仍在生成|后台请求|后台正在保存|正在确认这一轮|正在检查回复状态|网络暂时中断|长时间没有/.test(text);
   box.hidden=!show;
-  if(show)document.getElementById('chat-wait-note').textContent=message;
+  if(show){
+    var note=document.getElementById('chat-wait-note');if(note)note.textContent=message;
+    var bgWait=document.getElementById('chat-background-wait');if(bgWait)bgWait.hidden=true;
+  }
 }
 async function chatCheckReplyNow(){
   var request=chatActiveRequest;
@@ -42,16 +45,21 @@ function chatStartReplyWatch(request,cfg){
     var last=progressAt(),sequence=request.streamProgressSeq||0;
     if(!force&&Date.now()-last<8000)return;
     checking=true;
-    if(force)chatSetStatus('正在检查回复');
+    if(force)chatSetStatus('正在检查回复状态…');
     try{
       var receipt=await chatReadDelivery(cfg,request.turnId);
       if(!active()||(!force&&(progressAt()!==last||(request.streamProgressSeq||0)!==sequence)))return;
       // Never abandon an unacknowledged POST or start a second model call.
       var ahead=receipt&&(String(receipt.assistant_text||'').length>(request.receivedTextChars||0)||String(receipt.assistant_thinking||'').length>(request.receivedThinkingChars||0));
       var finished=receipt&&(receipt.found||['complete','error','interrupted'].includes(receipt.state));
-      if(receipt&&receipt.turn_id===request.turnId&&(finished||receipt.pending&&(ahead||force))){
-        chatSetStatus('连接恢复中，正在补收回复');
+      if(receipt&&receipt.turn_id===request.turnId&&(finished||receipt.pending&&ahead)){
+        chatSetStatus(finished&&receipt.found?'小克已回复，正在同步到页面…':'正在检查回复状态…');
         request.recovering=true;if(request.checkpointReply)request.checkpointReply();request.controller.abort();
+      }else if(force&&receipt&&receipt.turn_id===request.turnId&&receipt.pending){
+        var phaseStartMs=receipt.phase==='waiting_background'&&receipt.background_wait&&typeof receipt.background_wait.started_at==='number'
+          ?receipt.background_wait.started_at*1000
+          :(typeof receipt.phase_started_at==='number'?receipt.phase_started_at*1000:undefined);
+        chatSetStatus(chatRecoveryStatus(receipt,request.turnId,false),phaseStartMs);
       }
     }catch(error){if(active()&&force)chatSetStatus('回复状态暂未查到，原连接会继续接收');}
     finally{checking=false}
@@ -82,7 +90,7 @@ async function chatResumeAfterVisibility(){
     if(request!==chatActiveRequest||!chatSending||request.stopped||request.finished)return;
     request.recovering=true;
     if(request.checkpointReply)request.checkpointReply();
-    chatSetStatus('连接恢复中，正在补收回复');
+    chatSetStatus('正在检查回复状态…');
     // This closes only the browser stream. The gateway keeps the original turn.
     if(request.controller)request.controller.abort();
     return;
@@ -110,7 +118,7 @@ function chatRenderReplyDraft(){
   var bubble=document.createElement('div');bubble.className='chat-bubble assistant';
   bubble.innerHTML=chatRenderAssistantContent(draft.assistant_text||'',false,draft.tools||[],undefined,draft.assistant_thinking||'',true);
   var note=document.createElement('div');note.className='chat-msg-time';
-  note.textContent=draft.state==='error'||draft.state==='interrupted'?'已保留收到的内容 · 本次未完成':'已保留收到的内容 · 正在补收';
+  note.textContent=draft.state==='error'||draft.state==='interrupted'?'已保留收到的内容 · 本次未完成':draft.state==='finalizing'?'回复已生成 · 正在同步到页面':'小克正在回复中 · 完成后自动显示';
   row.appendChild(bubble);row.appendChild(note);box.appendChild(row);
 }
 function chatRecoveryCanonical(value){
@@ -150,17 +158,27 @@ function chatRecoveryStatus(reply,turnId,networkError){
   var key=chatActiveSessionId+':'+turnId,state=chatRecoveryProgress[key]||{started:Date.now(),attempts:0};state.attempts++;
   chatRecoveryProgress[key]=state;
   var seconds=Math.max(0,Math.floor((Date.now()-state.started)/1000));
-  if(networkError)return '补收连接未连通 · 已重试 '+state.attempts+' 次 · 已等待 '+seconds+'秒，将自动续收';
-  if(reply&&reply.state==='finalizing')return '回复已生成，后台正在保存 · 已等待 '+seconds+'秒';
+  if(networkError)return '网络暂时中断 · 已重试 '+state.attempts+' 次 · 已等待 '+seconds+'秒，正在重新检查回复状态';
+  var phaseStartMs=reply&&typeof reply.phase_started_at==='number'?reply.phase_started_at*1000:null;
+  var phaseSeconds=phaseStartMs?Math.max(0,Math.floor((Date.now()-phaseStartMs)/1000)):seconds;
+  if(reply&&(reply.state==='finalizing'||reply.phase==='finalizing'))return '小克已回复，后台正在保存并同步 · 已等待 '+phaseSeconds+'秒';
   if(reply&&reply.pending){
-    var wait=reply.background_wait,chars=Array.from(reply.assistant_text||'').length,thinking=Array.from(reply.assistant_thinking||'').length;
+    var wait=reply.background_wait,doneWait=reply.background_wait_done,chars=Array.from(reply.assistant_text||'').length,thinking=Array.from(reply.assistant_thinking||'').length;
     if(reply.phase==='waiting_background'&&wait){
       var name=wait.purpose==='memory'?'记忆':wait.purpose==='digest'?'总结':wait.purpose==='wake'?'缓存唤醒':'后台';
       var elapsed=Math.max(Number(wait.waited_seconds)||0,typeof wait.started_at==='number'?(Date.now()/1000-wait.started_at):0);
       return '等待本次'+name+'调用结束 · 你的消息尚未发送 · 已等待 '+Math.max(0,Math.floor(elapsed))+'秒';
     }
-    if(!chars&&!thinking&&reply.phase!=='generating')return '后台请求尚未返回正文 · 已等待 '+seconds+'秒，正在检查状态';
-    return '后台仍在生成 · 已收到正文 '+chars+' 字'+(thinking?' / 思考 '+thinking+' 字':'');
+    if(!chars&&!thinking&&reply.phase!=='generating'){
+      if(doneWait&&doneWait.purpose){
+        var doneName=doneWait.purpose==='memory'?'记忆':doneWait.purpose==='digest'?'总结':doneWait.purpose==='wake'?'缓存唤醒':'后台';
+        return '本次'+doneName+'调用已结束 · 消息已发送，正在等小克回复 · 已等待 '+phaseSeconds+'秒';
+      }
+      if(reply.phase==='requesting')return '消息已发送，后台请求尚未返回正文 · 已等待 '+phaseSeconds+'秒';
+      return '后台请求尚未返回正文 · 已等待 '+seconds+'秒，正在检查状态';
+    }
+    if(!chars&&thinking)return '小克正在思考 · 已收到思考 '+thinking+' 字，尚未输出正文';
+    return '小克仍在生成回复 · 已收到正文 '+chars+' 字'+(thinking?' / 思考 '+thinking+' 字':'');
   }
   return '正在确认这一轮回执 · 已检查 '+state.attempts+' 次';
 }

@@ -116,6 +116,97 @@ async function run(name,fn){
         await page.screenshot({path:path.join(out,'foreground-complete.png')});return evidence;
       }finally{await context.close()}
     });
+    await run('memory-ended handoff never flashes 补收, never duplicates banners, and distinguishes every stage',async()=>{
+      const {context,page}=await boot();try{
+        const nowSec=Date.now()/1000;
+        const stages=[
+          {found:false,pending:true,state:'running',phase:'waiting_background',phase_started_at:nowSec-40,assistant_text:'',background_wait:{purpose:'memory',started_at:nowSec-40,waited_seconds:40}},
+          {found:false,pending:true,state:'running',phase:'requesting',phase_started_at:nowSec-3,assistant_text:'',background_wait_done:{purpose:'memory',ended_at:nowSec-3,waited_seconds:42}},
+          {found:false,pending:true,state:'running',phase:'generating',phase_started_at:nowSec-2,assistant_text:'',assistant_thinking:'先想想怎么回复你'},
+          {found:false,pending:true,state:'running',phase:'generating',phase_started_at:nowSec-1,assistant_text:'正在回复正文',assistant_thinking:'先想想怎么回复你'},
+          {found:false,pending:true,state:'finalizing',phase:'finalizing',phase_started_at:nowSec,assistant_text:'记忆结束了，这是给你的完整回复。'},
+          {found:true,pending:false,state:'complete',phase:'complete',turn_matched:true,assistant_text:'记忆结束了，这是给你的完整回复。',created_at:nowSec+1}
+        ];
+        await page.evaluate(stages=>{
+          const turn='fixture-memory-handoff';
+          const session=chatCurrentSession();
+          session.messages=[{role:'user',text:'主动记忆期间发来的消息',ts:Date.now()-45000,inFlight:true,inFlightTurnId:turn}];
+          chatMessages=session.messages;chatSaveLocalMessages();chatRenderMessages();
+          window.__handoff={idx:0,statuses:[],snapshots:[]};
+          const origStatus=chatSetStatus;
+          chatSetStatus=function(text,startTs){
+            __handoff.statuses.push(String(text));
+            const res=origStatus(text,startTs);
+            const waitBox=document.getElementById('chat-wait-actions');
+            const bgBox=document.getElementById('chat-background-wait');
+            const statusEl=document.getElementById('chat-status');
+            const headEl=document.getElementById('chat-head-progress');
+            __handoff.snapshots.push({
+              text:String(text),
+              dualBanners:!(waitBox&&waitBox.hidden)&&!(bgBox&&bgBox.hidden),
+              headerStatus:statusEl?statusEl.textContent.trim():'',
+              headProgress:headEl&&!headEl.hidden?headEl.textContent.trim():''
+            });
+            return res;
+          };
+          const origFetch=window.fetch;
+          window.fetch=async function(input,options){
+            const url=new URL(typeof input==='string'?input:input.url,location.href);
+            if(url.pathname.endsWith('/ck/chat/last')){
+              const s=stages[Math.min(__handoff.idx,stages.length-1)];
+              __handoff.idx++;
+              return fixtureJson(Object.assign({ok:true,turn_id:turn},s));
+            }
+            return origFetch(input,options);
+          };
+        },stages);
+
+        const stageResults=[];
+        for(let i=0;i<stages.length;i++){
+          await page.evaluate(()=>chatRecoverInterruptedTurns({silent:true}));
+          const snap=await page.evaluate(()=>({
+            note:document.getElementById('chat-wait-note').textContent,
+            waitVisible:!document.getElementById('chat-wait-actions').hidden,
+            bgVisible:!document.getElementById('chat-background-wait').hidden,
+            headerStatus:document.getElementById('chat-status').textContent.trim(),
+            headProgress:document.getElementById('chat-head-progress').hidden?'':document.getElementById('chat-head-progress').textContent.trim(),
+            replies:chatMessages.filter(m=>m.role==='assistant'&&m.turnId==='fixture-memory-handoff').length
+          }));
+          stageResults.push(snap);
+        }
+
+        const summary=await page.evaluate(()=>({
+          statuses:__handoff.statuses,
+          dualBannerCount:__handoff.snapshots.filter(s=>s.dualBanners).length,
+          flashedRecover:__handoff.statuses.filter(s=>/正在补收回复|补收中/.test(s)),
+          posts:__fixtureRequests.filter(r=>r.method==='POST'&&r.path.endsWith('/chat')).length,
+          errors:__fixtureErrors
+        }));
+
+        assert.equal(summary.posts,0);
+        assert.equal(summary.dualBannerCount,0,'wait banners must never overlap');
+        assert.deepEqual(summary.flashedRecover,[],'silent recovery ticks must never flash 正在补收回复');
+        assert.deepEqual(summary.errors,[]);
+
+        assert.match(stageResults[0].note,/等待本次记忆调用结束/);
+        assert.match(stageResults[0].headerStatus,/等待本次记忆结束/);
+        assert.doesNotMatch(stageResults[0].headerStatus,/在线/);
+        assert.match(stageResults[1].note,/本次记忆调用已结束.*正在等小克回复/);
+        assert.match(stageResults[1].headerStatus,/对方正在输入/);
+        assert.doesNotMatch(stageResults[1].headerStatus,/在线/);
+        assert.match(stageResults[2].note,/小克正在思考/);
+        assert.match(stageResults[2].headerStatus,/对方正在输入/);
+        assert.match(stageResults[3].note,/小克仍在生成回复.*6 字/);
+        assert.match(stageResults[3].headerStatus,/对方正在输入/);
+        assert.match(stageResults[4].note,/小克已回复，后台正在保存并同步/);
+        assert.match(stageResults[4].headerStatus,/正在同步回复/);
+        assert.equal(stageResults[5].replies,1);
+        assert.equal(stageResults[5].waitVisible,false);
+        assert.match(stageResults[5].headerStatus,/在线/);
+
+        return {stageResults,summary};
+      }finally{await context.close()}
+    });
     for(const fixture of ['stream-recovery','stream-completion'])await run(fixture+' retains its protocol guarantees',async()=>{
       const {context,page}=await boot();try{
         await page.evaluate(source=>window.__streamSource=source,fs.readFileSync(path.join(root,'script.js'),'utf8'));

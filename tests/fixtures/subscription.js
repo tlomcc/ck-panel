@@ -83,7 +83,7 @@
  assert($('ck-sub-windows').lastChild.querySelector('strong').textContent==='2%','stale rejected window keeps the official percentage with its rejection');
  assert($('ck-sub-updated').textContent.includes('最近状态事件'),'status timestamp distinguished from percentage');
  const sendDisabled=$('chat-send-btn').disabled;
- for(const [kind,label] of [['remembering','小克记忆中'],['yielding','小克记忆中 · 聊天优先'],['memory_paused','小克记忆中 · 聊天优先']]){
+ for(const [kind,label] of [['remembering','小克记忆中'],['yielding','本次记忆收尾中 · 聊天优先'],['memory_paused','主动记忆已暂停 · 聊天优先']]){
   state.activity={state:kind,background_purpose:'memory',chat_priority:true};
   $('ck-sub-refresh').click();await wait(()=>$('ck-sub-inline').textContent.includes(label)&&!$('ck-sub-refresh').disabled);
   assert($('ck-sub-inline').textContent.includes('5h 13.8%'),'memory state keeps official quota visible');
@@ -95,9 +95,9 @@
  // One steady label for the whole task, then a completion notice until the next sent message.
  const inlineText=()=>$('ck-sub-inline').textContent,reload=async()=>{$('ck-sub-refresh').click();await wait(()=>!$('ck-sub-refresh').disabled)};
  state.activity={state:'idle',background_purpose:''};
- for(const [memory,label] of [[{state:'pending',active:true,completed_at:100},'小克记忆中'],[{state:'waiting_quota',active:true,completed_at:100},'小克记忆中 · 等待额度'],[{state:'paused_for_chat',active:true,completed_at:100},'小克记忆中 · 聊天优先']]){
+ for(const [memory,label,expectedKind] of [[{state:'pending',active:true,completed_at:100},'小克记忆中','running'],[{state:'waiting_quota',active:true,completed_at:100},'主动记忆暂停 · 等待额度','paused'],[{state:'paused_for_chat',active:true,completed_at:100},'主动记忆已暂停 · 聊天优先','paused']]){
   state.memory=memory;await reload();
-  assert($('ck-sub-inline').querySelector('.ck-sub-inline-activity').textContent===label&&$('ck-sub-inline').querySelector('.ck-sub-inline-activity').dataset.kind==='running','an existing memory task stays "记忆中": '+label);
+  assert($('ck-sub-inline').querySelector('.ck-sub-inline-activity').textContent===label&&$('ck-sub-inline').querySelector('.ck-sub-inline-activity').dataset.kind===expectedKind,'memory task state label/kind matches: '+label);
  }
  state.memory={state:'idle',active:false,completed_at:200};await reload();
  assert($('ck-sub-inline').querySelector('.ck-sub-inline-activity').textContent==='小克记忆完成'&&!inlineText().includes('未在记忆'),'finished memory is announced');

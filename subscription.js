@@ -22,12 +22,26 @@
   if(unavailable)return {text:'小克记忆状态暂不可用',kind:'unknown'};
   if(activity.state==='waiting_background')return {text:activity.background_purpose==='memory'?'等待本次记忆结束':'等待本次整理结束',kind:'waiting'};
   if(memory&&memory.state==='needs_review')return {text:memory.limit_exceeded?'小克记忆内容超限，待处理 · 可继续聊天':'小克记忆待检查 · 可继续聊天',kind:'review'};
-  var own=activity.state==='remembering'||activity.state==='memory_paused'||activity.state==='yielding'&&activity.background_purpose==='memory';
-  if(own||memory&&(memory.active===true||memory.state==='paused_for_chat'||memory.state==='waiting_quota')){
-   // One steady label from the first claim to the saved result; pauses only add a short reason.
+  if(activity.state==='yielding'&&activity.background_purpose==='memory'){
    if(!n.running||n.done){n.running=true;n.done=false;saveNotice(n)}
-   var note=activity.state==='remembering'?'':activity.state==='yielding'||activity.state==='memory_paused'||memory&&memory.state==='paused_for_chat'?' · 聊天优先':memory&&memory.state==='waiting_quota'?' · 等待额度':'';
-   return {text:'小克记忆中'+note,kind:'running'};
+   return {text:'本次记忆收尾中 · 聊天优先',kind:'waiting'};
+  }
+  var runningNow=activity.state==='remembering'||!!(memory&&memory.running===true);
+  if(runningNow){
+   if(!n.running||n.done){n.running=true;n.done=false;saveNotice(n)}
+   return {text:'小克记忆中',kind:'running'};
+  }
+  if(activity.state==='memory_paused'||memory&&memory.state==='paused_for_chat'){
+   if(!n.running||n.done){n.running=true;n.done=false;saveNotice(n)}
+   return {text:'主动记忆已暂停 · 聊天优先',kind:'paused'};
+  }
+  if(memory&&memory.state==='waiting_quota'){
+   if(!n.running||n.done){n.running=true;n.done=false;saveNotice(n)}
+   return {text:'主动记忆暂停 · 等待额度',kind:'paused'};
+  }
+  if(memory&&memory.active===true){
+   if(!n.running||n.done){n.running=true;n.done=false;saveNotice(n)}
+   return {text:'小克记忆中',kind:'running'};
   }
   if(activity.state==='yielding')return {text:'小克后台整理让路中',kind:'other'};
   if(activity.state==='summarizing')return {text:'小克整理总结中 · 聊天优先',kind:'other'};

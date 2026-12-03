@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v443-history-recovery';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v444-memory-wait-ux';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -5343,16 +5343,26 @@ function chatStreamProgressStart(){
   chatStreamProgressTimer=setInterval(chatStreamProgressRender,1000);
   chatStreamProgressRender();
 }
-function chatStreamProgressSet(stage){
+var chatSubRefreshLastTs=0;
+function chatRefreshSubscriptionStatusSoon(){
+  if(typeof window.ckRefreshSubscription!=='function')return;
+  var now=Date.now();if(now-chatSubRefreshLastTs<2500)return;
+  chatSubRefreshLastTs=now;
+  try{window.ckRefreshSubscription();}catch(e){}
+}
+function chatStreamProgressSet(stage,startTs){
   if(!chatStreamProgress)return;
   var next=String(stage||'');
   if(!next)return;
   chatStreamProgress.updatedTs=Date.now();
+  var validStart=typeof startTs==='number'&&isFinite(startTs)&&startTs>0;
   if(next===chatStreamProgress.stage){
-    if(next==='正在记忆')chatStreamProgressRender();
+    if(validStart&&Math.abs(chatStreamProgress.startTs-startTs)>5000)chatStreamProgress.startTs=startTs;
+    if(next==='正在记忆'||validStart)chatStreamProgressRender();
     return;
   }
   chatStreamProgress.stage=next;
+  if(validStart)chatStreamProgress.startTs=startTs;
   chatStreamProgressRender();
 }
 function chatStreamProgressTool(data){
@@ -5391,29 +5401,51 @@ function chatStreamProgressRender(){
 function chatBackgroundWaitState(value){
   if(!chatStreamProgress)return;
   value=value||{};
+  var name=value.purpose==='memory'?'记忆':value.purpose==='digest'?'总结':value.purpose==='wake'?'缓存唤醒':'后台';
   if(value.state==='waiting'){
-    var name=value.purpose==='memory'?'记忆':value.purpose==='digest'?'总结':'后台';
-    chatStreamProgress.backgroundWait='正在等待本次'+name+'调用结束，随后发送你的消息。';
-    chatStreamProgressSet('等待'+name+'结束');
-    chatSetStatus('等待本次'+name+'调用结束');
+    var waited=Math.max(0,Math.floor(Number(value.waited_seconds)||0));
+    delete chatStreamProgress.backgroundWait;
+    chatStreamProgressSet('等'+name,Date.now()-waited*1000);
+    chatSetStatus('等待本次'+name+'调用结束 · 你的消息尚未发送 · 已等待 '+waited+'秒',Date.now()-waited*1000);
   }else if(value.state==='ready'){
     delete chatStreamProgress.backgroundWait;
-    chatStreamProgressSet('正在请求');
-    chatSetStatus('正在请求网关');
+    var now=Date.now();
+    chatStreamProgress.startTs=now;
+    chatStreamProgressSet('等待回复',now);
+    chatSetStatus('本次'+name+'调用已结束 · 消息已发送，正在等小克回复',now);
+    chatRefreshSubscriptionStatusSoon();
   }
   chatStreamProgressRender();
 }
-function chatSetStatus(text){
-  if(typeof chatUpdateWaitActions==='function')chatUpdateWaitActions(text);
-  if(/正在补收|连接恢复中|补收连接重试/.test(String(text||''))){
-    if(!chatStreamProgress)chatStreamProgressStart();chatStreamProgressSet('补收中');
-  }else if(/回复已生成，正在同步/.test(String(text||''))){
-    if(!chatStreamProgress)chatStreamProgressStart();chatStreamProgressSet('同步回复');
-  }else if(!chatSending&&chatStreamProgress&&['补收中','同步回复'].includes(chatStreamProgress.stage))chatStreamProgressStop();
+function chatSetStatus(text,progressStartTs){
+  var str=String(text||'');
+  if(typeof chatUpdateWaitActions==='function')chatUpdateWaitActions(str);
+  var bgMatch=str.match(/^等待本次(记忆|总结|缓存唤醒|后台)调用结束/);
+  var recoveryStages=['等记忆','等总结','等缓存唤醒','等后台','等待回复','正在思考','正在回复','同步回复','重连中','检查状态','补收中'];
+  if(bgMatch){
+    if(!chatStreamProgress)chatStreamProgressStart();chatStreamProgressSet('等'+bgMatch[1],progressStartTs);
+  }else if(/本次.*调用已结束|消息已发送，后台请求尚未返回正文|后台请求尚未返回正文/.test(str)){
+    if(!chatStreamProgress)chatStreamProgressStart();chatStreamProgressSet('等待回复',progressStartTs);
+  }else if(/小克正在思考/.test(str)){
+    if(!chatStreamProgress)chatStreamProgressStart();chatStreamProgressSet('正在思考',progressStartTs);
+  }else if(/小克仍在生成回复|后台仍在生成/.test(str)){
+    if(!chatStreamProgress)chatStreamProgressStart();chatStreamProgressSet('正在回复',progressStartTs);
+  }else if(/回复已生成，正在同步|后台正在保存|小克已回复，正在同步/.test(str)){
+    if(!chatStreamProgress)chatStreamProgressStart();chatStreamProgressSet('同步回复',progressStartTs);
+  }else if(/网络暂时中断|补收连接重试|补收连接未连通/.test(str)){
+    if(!chatStreamProgress)chatStreamProgressStart();chatStreamProgressSet('重连中',progressStartTs);
+  }else if(/正在检查回复状态|正在确认这一轮|正在补收|连接恢复中/.test(str)){
+    if(!chatStreamProgress)chatStreamProgressStart();
+    if(['连接中','检查状态','补收中','重连中'].includes(chatStreamProgress.stage))chatStreamProgressSet('检查状态',progressStartTs);
+  }else if(!chatSending&&chatStreamProgress&&recoveryStages.includes(chatStreamProgress.stage))chatStreamProgressStop();
   var el=document.getElementById('chat-status');
   if(!el)return;
-  if(/^(?:等待本次.*调用结束|稍等重试|暂未回复|请检查订阅|等待订阅|订阅出口检查未通过|请先整理对话历史|请检查历史思考设置|请检查模型设置)/.test(String(text||''))){el.textContent=String(text);return}
-  var waiting=/请求网关|正在请求|对方正在输入|等待回复|发送中/.test(String(text||''));
+  if(bgMatch){el.textContent='等待本次'+bgMatch[1]+'结束';return}
+  if(/^(?:稍等重试|暂未回复|请检查订阅|等待订阅|订阅出口检查未通过|请先整理对话历史|请检查历史思考设置|请检查模型设置)/.test(str)){el.textContent=str;return}
+  if(/回复已生成，正在同步|后台正在保存|小克已回复，正在同步/.test(str)){el.textContent='正在同步回复...';return}
+  if(/网络暂时中断|补收连接重试|补收连接未连通/.test(str)){el.textContent='连接恢复中...';return}
+  if(/正在检查回复状态|正在确认这一轮/.test(str)){el.textContent='正在检查状态...';return}
+  var waiting=/请求网关|正在请求|对方正在输入|等待回复|发送中|本次.*调用已结束|消息已发送|后台请求尚未返回正文|小克正在思考|小克仍在生成回复|后台仍在生成/.test(str);
   el.innerHTML=waiting?'对方正在输入...':'<span class="chat-online-dot"></span>在线';
 }
 function chatWorldbookPack(cfg){
@@ -8258,7 +8290,10 @@ async function chatRecoverInterruptedTurns(opts){
   if(!interrupted.length){chatRenderReplyDraft();return {checked:false};}
   chatRecoverInFlightBusy=true;
   var cfg=chatLoadConfig(),session=chatCurrentSession(),turnId=String(interrupted[interrupted.length-1].inFlightTurnId||''),reply=null;
-  chatSetStatus('正在补收回复');
+  var recoveryKey=chatActiveSessionId+':'+turnId;
+  if(!opts.silent||!(chatRecoveryProgress&&chatRecoveryProgress[recoveryKey]&&chatRecoveryProgress[recoveryKey].hasPhase)){
+    chatSetStatus('正在检查回复状态…');
+  }
   // /ck/chat/last uses turn_id= to recover this exact request, never resend it.
   try{
     var networkError=false;
@@ -8268,6 +8303,7 @@ async function chatRecoverInterruptedTurns(opts){
     if(!matching.length||!matching.some(function(m){return m.inFlight&&String(m.inFlightTurnId||'')===turnId}))return {checked:false};
     if(reply&&reply.turn_id&&reply.turn_id!==turnId)reply=null;
     if(reply&&reply.found&&(!turnId||reply.turn_matched===true)){
+      chatSetStatus('小克已回复，正在同步到页面…');
       if(turnId)chatDigestConfirmSync(session,cfg,null,turnId);
       if(reply.usage)chatCaptureCacheLifecycle(reply.usage,session,Number(reply.created_at)*1000||Date.now());
       session.cacheRebuildPending=false;session.nativeThinkingSyncPending=0;
@@ -8284,7 +8320,9 @@ async function chatRecoverInterruptedTurns(opts){
       matching.forEach(function(m){delete m.sendFailed;delete m.sendFailureCode;delete m.failedAt});
       var queuedIds=session.replyDraft&&session.replyDraft.turn_id===turnId?session.replyDraft.queuedPendingIds:null;
       session.replyDraft=null;chatExpireNativeThinking(session);chatSaveLocalMessages();chatRenderMessages({respectUserScroll:true});
+      if(chatRecoveryProgress)delete chatRecoveryProgress[recoveryKey];
       chatSetStatus('已补收完整回复');
+      chatRefreshSubscriptionStatusSoon();
       if(Array.isArray(queuedIds)&&queuedIds.length)setTimeout(function(){
         if(session===chatCurrentSession()&&cfg.sessionId===chatActiveSessionId)chatSendQueuedResponse({finished:true,queuedPendingIds:queuedIds});
       },0);
@@ -8295,9 +8333,15 @@ async function chatRecoverInterruptedTurns(opts){
     var terminal=reply&&['error','interrupted'].includes(reply.state);
     // Missing once can mean the upload or model is still running. Keep the marker.
     if(!terminal&&(networkError||reply&&reply.pending||age<900000)){
-      chatSetStatus(chatRecoveryStatus(reply,turnId,networkError));
+      var phaseStartMs=reply&&reply.phase==='waiting_background'&&reply.background_wait&&typeof reply.background_wait.started_at==='number'
+        ?reply.background_wait.started_at*1000
+        :(reply&&typeof reply.phase_started_at==='number'?reply.phase_started_at*1000:undefined);
+      chatSetStatus(chatRecoveryStatus(reply,turnId,networkError),phaseStartMs);
+      if(chatRecoveryProgress&&chatRecoveryProgress[recoveryKey])chatRecoveryProgress[recoveryKey].hasPhase=true;
+      if(reply&&reply.background_wait_done)chatRefreshSubscriptionStatusSoon();
       chatScheduleRecovery(reply?2500:5000);
     }else{
+      if(chatRecoveryProgress)delete chatRecoveryProgress[recoveryKey];
       chatMarkInterruptedAsFailed(matching);
       if(session.replyDraft)session.replyDraft.state='error';
       chatSaveLocalMessages();chatSetStatus('本次未完成，已保留收到的内容，可重试');
@@ -11534,8 +11578,11 @@ async function chatSubmitPendingMessages(options){
         if(ev==='delta'){
           var deltaText=typeof data==='string'?data:String((data&&data.text)||'');
           recordFirstDeltaLatency(data&&typeof data==='object'?data:null);
-          if(deltaText)markFirstReplyTs();
-          if(deltaText)chatStreamProgressSet('正在写');
+          if(deltaText){
+            markFirstReplyTs();
+            if(typeof chatUpdateWaitActions==='function')chatUpdateWaitActions('');
+            chatStreamProgressSet('正在写');
+          }
           assistantText+=deltaText;
           checkpointReply(false);
           trackThinking();
@@ -11547,6 +11594,7 @@ async function chatSubmitPendingMessages(options){
             checkpointReply(false);
             trackThinking();
             markFirstReplyTs();
+            if(typeof chatUpdateWaitActions==='function')chatUpdateWaitActions('');
             chatStreamProgressSet('正在思考');
             scheduleStreamRender();
           }
