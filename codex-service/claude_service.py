@@ -14,11 +14,11 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from service import Manager, Handler, Problem, ACTIVE, ANY_PROFILE_ID, WORKSPACE, request_key
-from claude_api_config import EFFORTS, PROXY, api_base, claude_model
+from claude_api_config import EFFORTS, PROXY, api_base, claude_model, is_claude_code_model
 from claude_engine import ClaudeEngine
 from claude_provider_sync import atomic_json
 
-VERSION = '1.0.2'
+VERSION = '1.0.3'
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -104,7 +104,7 @@ class ClaudeManager(Manager):
                 raise Problem('请选择 Claude 模型')
             model = claude_model(profile, requested_model)
             effort = raw.get('effort', 'high')
-            if not model.startswith('claude-') or len(model) > 160 or effort not in EFFORTS:
+            if not is_claude_code_model(profile, model) or effort not in EFFORTS:
                 raise Problem('请选择 Claude 模型和支持的推理强度')
             choices = dict(self.options.get('profiles', {}))
             choices[profile['id']] = {'model': model, 'effort': effort}
@@ -158,7 +158,7 @@ class ClaudeManager(Manager):
             with opener.open(request, timeout=20) as response:
                 value = json.load(response)
             names = sorted({claude_model(profile, p['id']) for p in value.get('data', [])
-                            if isinstance(p, dict) and str(p.get('id', '')).startswith('claude-')})
+                            if isinstance(p, dict) and is_claude_code_model(profile, p.get('id'))})
             result = {'models': names, 'warning': '' if names else '此供应商未公布 Claude 模型，可按供应商说明手动填写'}
             self.model_cache[signature] = (time.monotonic(), result)
             return result

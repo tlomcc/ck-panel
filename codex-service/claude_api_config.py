@@ -6,6 +6,7 @@ from urllib.parse import urlsplit, urlunsplit
 DEFAULT_MODEL = 'claude-sonnet-4-5-20250929'
 ANY_PROFILE_ID = '75c76315-eb66-4fa0-ab6d-f0d2b9ef344e'
 ANY_MODEL = 'claude-opus-5-5[1m]'
+ANY_GEMINI_CC_MODEL = 'gemini-4-neon-cc-format'
 EFFORTS = ('low', 'medium', 'high', 'xhigh', 'max')
 PROXY = 'http://127.0.0.1:19009'
 OFFICIAL = ('anthropic.com', 'claude.ai', 'claude.com')
@@ -16,6 +17,14 @@ def claude_model(profile, value=None):
     if profile.get('id') == ANY_PROFILE_ID and model in ('claude-opus-5-5', 'claude-opus-5-5[1M]'):
         model = ANY_MODEL
     return model
+
+
+def is_claude_code_model(profile, model):
+    if not isinstance(model, str) or len(model) > 160:
+        return False
+    return model.startswith('claude-') or (
+        profile.get('id') == ANY_PROFILE_ID and model == ANY_GEMINI_CC_MODEL
+    )
 
 
 def api_base(value, *, test=False):
@@ -60,4 +69,6 @@ def api_environment(profile, config_dir, *, test=False):
     if profile.get('id') == ANY_PROFILE_ID:
         env.update(CLAUDE_CODE_AUTO_COMPACT_WINDOW='300000',
                    DISABLE_AUTO_COMPACT='0', DISABLE_COMPACT='0')
+        if profile.get('model') == ANY_GEMINI_CC_MODEL:
+            env.update(ANTHROPIC_API_KEY='', ANTHROPIC_AUTH_TOKEN=profile['api_key'])
     return env

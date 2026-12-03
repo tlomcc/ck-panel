@@ -18,8 +18,11 @@ import uuid
 sys.path.insert(0, os.environ.get('CK_TASK_SOURCE', str(Path(__file__).parents[1] / 'codex-service')))
 import service
 import claude_engine
-from claude_service import ClaudeManager
+from claude_api_config import ANY_PROFILE_ID
+from claude_service import ClaudeManager, Problem
 from key_store import KeyStore
+
+GEMINI_CC = 'gemini-4-neon-cc-format'
 
 
 def wait(predicate, label, seconds=30):
@@ -35,6 +38,7 @@ def wait(predicate, label, seconds=30):
 class Provider(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     calls = []
+    auth_modes = []
     beta_headers = []
     first_steer = threading.Event()
     feedback_ready = threading.Event()
@@ -45,7 +49,8 @@ class Provider(BaseHTTPRequestHandler):
     def log_message(self, *_): pass
 
     def do_GET(self):
-        self.json({'data': [{'id': 'claude-opus-4-6'}, {'id': 'unrelated-model'}]})
+        self.json({'data': [{'id': name} for name in (
+            'claude-opus-4-6', GEMINI_CC, 'gemini-4-neon', 'unrelated-model')]})
 
     def json(self, value):
         raw = json.dumps(value).encode()
@@ -57,6 +62,10 @@ class Provider(BaseHTTPRequestHandler):
         if 'count_tokens' in self.path:
             return self.json({'input_tokens': 100})
         self.calls.append(value)
+        if self.headers.get('Authorization') == 'Bearer only-a-fixture-key':
+            self.auth_modes.append('bearer' if not self.headers.get('x-api-key') else 'both')
+        else:
+            self.auth_modes.append('api_key' if self.headers.get('x-api-key') == 'only-a-fixture-key' else 'other')
         self.beta_headers.append(self.headers.get('anthropic-beta', ''))
         messages = value.get('messages') or []
         packed = json.dumps(messages, ensure_ascii=False)
@@ -145,10 +154,12 @@ with tempfile.TemporaryDirectory(prefix='cc-native-') as temp:
     state = folder / 'state'; state.mkdir()
     profile = {'id': 'fixture', 'name': 'isolated', 'base_url': 'http://127.0.0.1:' + str(server.server_port),
                'api_key': 'only-a-fixture-key', 'model': 'unused-source-model', 'effort': 'high'}
-    service.write_json(state / 'config.json', KeyStore(state).encode({'profiles': [profile],
+    any_profile = dict(profile, id=ANY_PROFILE_ID, name='Any')
+    service.write_json(state / 'config.json', KeyStore(state).encode({'profiles': [profile, any_profile],
         'default_profile': 'fixture', 'access_hash': hashlib.sha256(b'fixture').hexdigest()}))
     manager = ClaudeManager(state, test_loopback=True)
-    def create(): return manager.create({'request_id': uuid.uuid4().hex})['id']
+    def create(profile='fixture'):
+        return manager.create({'request_id': uuid.uuid4().hex, 'profile': profile})['id']
     def send(wid, text): return manager.submit(wid, {'request_id': uuid.uuid4().hex, 'text': text})
     def finished(wid):
         row = manager.store.one(wid)
@@ -202,12 +213,31 @@ with tempfile.TemporaryDirectory(prefix='cc-native-') as temp:
         if 'models' in selected:
             assert manager.models('fixture')['models'] == ['claude-opus-4-6']
             checks.append('Claude model filtering')
+            assert manager.models(ANY_PROFILE_ID)['models'] == ['claude-opus-4-6', GEMINI_CC]
+            for provider, model in (('fixture', GEMINI_CC), (ANY_PROFILE_ID, 'gemini-4-neon')):
+                current = next(p for p in manager.public_config()['profiles'] if p['id'] == provider)
+                try:
+                    manager.save_profile({'profile': dict(current, model=model),
+                                          'expected_revision': current['revision']})
+                except Problem:
+                    pass
+                else:
+                    raise AssertionError('The alias must be specific to the Any CC format')
+            current = next(p for p in manager.public_config()['profiles'] if p['id'] == ANY_PROFILE_ID)
+            manager.save_profile({'profile': dict(current, model=GEMINI_CC),
+                                  'expected_revision': current['revision']})
+            gemini = create(ANY_PROFILE_ID)
+            send(gemini, 'GEMINI_FIXTURE'); complete(gemini, 'FIXTURE_OK')
+            assert Provider.calls[-1]['model'] == GEMINI_CC
+            assert Provider.auth_modes[-1] == 'bearer'
+            checks.append('Any CC Gemini model is listed, saved and sent as the exact alias with Bearer auth')
         if 'context' in selected:
             choice = manager.public_config()['profiles'][0]
             manager.save_profile({'profile': dict(choice, model='claude-opus-5-5[1m]'),
                                   'expected_revision': choice['revision']})
             context = create(); send(context, 'CONTEXT_FLAG'); complete(context, 'FIXTURE_OK')
             assert Provider.calls[-1]['model'] == 'claude-opus-5-5', Provider.calls[-1]['model']
+            assert Provider.auth_modes[-1] == 'api_key'
             assert 'context-1m-' in Provider.beta_headers[-1], Provider.beta_headers[-1]
             checks.append('native [1m] option reaches the provider as the million-context header')
         if 'feedback' in selected:
