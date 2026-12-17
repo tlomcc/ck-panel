@@ -157,44 +157,6 @@ function dailyStatusContext(){
   assert(!dom.byId['daily-status-body'].innerHTML.includes('id="daily-fact-retry"'),'已发布不该出现补跑按钮');
 })();
 
-/* ---- 2. 总览：只读 Fact 接口，不再打 /entity-graph ---- */
-(function overviewIsFactOnly(){
-  const dom=makeDom();
-  const ids=['archive-spine-facts','archive-spine-vectors','archive-spine-vectors-note',
-    'archive-overview-indexed','archive-overview-updated','archive-overview-status','archive-health-grid'];
-  ids.forEach(id=>{dom.byId[id]=dom.el()});
-  const rendered=[];
-  const context={console,Math,Number,String,esc,escAttr,
-    numOr:(v,d)=>{const n=Number(v);return isFinite(n)?n:d},
-    archiveOverviewRenderFields:()=>rendered.push('fields'),
-    archiveOverviewRenderFacts:()=>rendered.push('facts'),
-    document:{getElementById:dom.getElementById}};
-  vm.createContext(context);
-  ['archiveOverviewSetText','archiveOverviewPercent','archiveOverviewRenderHealth','renderArchiveFactOverview']
-    .forEach(name=>vm.runInContext(extractFunction(name),context));
-
-  const facts={updated:'2026-08-22',generation:'gen-2026082201',counts:{total:60,active:50,expired:10,vector_ok:47,vector_missing:3},stale_vector_count:1,
-    items:[],facets:{categories:[]}};
-  context.renderArchiveFactOverview(facts);
-
-  assert.strictEqual(String(dom.byId['archive-spine-facts'].textContent),'50');
-  assert.strictEqual(String(dom.byId['archive-spine-vectors'].textContent),'94%');
-  assert.strictEqual(String(dom.byId['archive-overview-indexed'].textContent),'向量 generation：gen-20260822');
-  const status=String(dom.byId['archive-overview-status'].textContent);
-  assert(status.includes('已读取 50 条 Active facts'),'总览状态文案不对：'+status);
-  assert(status.includes('其中 4 项向量需要检查'),'待检查项数算错：'+status);
-  ['小档案','关系','99','88'].forEach(dead=>assert(!status.includes(dead),'总览状态仍提到 '+dead));
-  const health=dom.byId['archive-health-grid'].innerHTML;
-  assert(!health.includes('档案向量覆盖'),'健康卡仍有档案向量覆盖');
-  assert(health.includes('Fact 向量覆盖')&&health.includes('47/50'),'Fact 向量覆盖卡不对');
-  assert(health.includes('已过期 Fact')&&health.includes('<b>10</b>'),'过期 Fact 卡不对');
-  assert(!health.includes('openArchiveType'),'健康卡还在往信息网跳');
-  assert.deepStrictEqual(rendered,['fields','facts']);
-  const fetchSource=extractFunction('archiveOverviewFetch');
-  assert(!/entityGraphFetch/.test(fetchSource),'总览不能再打 /entity-graph');
-  assert(/ENTITY_FACTS_URL/.test(fetchSource),'总览必须只读 Fact 接口');
-})();
-
 /* ---- 3. API 配置：记忆页新增截断总结组 ---- */
 (function chatDigestGroupExists(){
   const context={};
@@ -230,22 +192,28 @@ function dailyStatusContext(){
   assert(!/\.archive-spine-track/.test(styleCss),'style.css 里仍有已删除的 .archive-spine-track 规则');
 })();
 
-/* ---- 5. index.html：小档案/信息网、隐藏的记忆分类与搜索整套已删除 ---- */
-(function navAndOverviewMarkup(){
+/* ---- 5. index.html：小档案/信息网、隐藏记忆分类/搜索、总览、召回实验整套已删除 ---- */
+(function navAndRemovedTabsMarkup(){
   assert(!/data-tab="graph"/.test(indexHtml),'信息网入口必须彻底删掉，不是隐藏');
   assert(!indexHtml.includes('id="tab-graph"'),'关系网·小档案落地页必须删掉');
   assert(!/data-tab="categories"/.test(indexHtml)&&!indexHtml.includes('id="tab-categories"'),'隐藏的记忆分类页必须删掉');
   assert(!/data-tab="search"/.test(indexHtml)&&!indexHtml.includes('id="tab-search"'),'隐藏的记忆搜索页必须删掉');
   assert(!indexHtml.includes('id="page-detail"'),'隐藏的记忆详情页必须删掉');
+  assert(!/data-tab="overview"/.test(indexHtml)&&!indexHtml.includes('id="tab-overview"'),'总览入口和页面必须彻底删掉');
+  assert(!/data-tab="recall-lab"/.test(indexHtml)&&!indexHtml.includes('id="tab-recall-lab"'),'召回实验入口和页面必须彻底删掉');
+  assert(!indexHtml.includes('id="day-num"'),'已删除的总览 day-num 不能残留');
+  assert(!source.includes("getElementById('day-num')"),'script.js 不能再引用已删除的 day-num');
+  assert(!/loadArchiveFactOverview|renderArchiveFactOverview/.test(source),'script.js 不能再残留总览函数');
   assert(!indexHtml.includes('legacy-nav-entry'),'不再需要 legacy 导航项这个类');
   assert(!source.includes('mem_profile'),'小档案供应商组必须从 API 配置里删掉');
   ['id="newModal"','id="renameModal"','id="editModal"','id="cat-grid"','id="search-input"','id="eg-cards"','id="eg-search"']
     .forEach(dead=>assert(!indexHtml.includes(dead),'仍残留隐藏子系统 DOM：'+dead));
   ['archive-type-list','archive-recent-entities','archive-overview-consolidated',
-   'archive-spine-profiles','archive-spine-relations','查看信息网','最近更新的小档案','档案分布']
-    .forEach(dead=>assert(!indexHtml.includes(dead),'总览仍残留：'+dead));
-  assert(indexHtml.includes('id="day-num"'),'day-num 被启动流程无判空引用，不能删');
-  assert(indexHtml.includes('id="archive-spine-facts"')&&indexHtml.includes('id="archive-spine-vectors"'),'总览 spine 缺 fact/向量节点');
+   'archive-spine-profiles','archive-spine-relations','archive-spine-facts','archive-spine-vectors',
+   '查看信息网','最近更新的小档案','档案分布']
+    .forEach(dead=>assert(!indexHtml.includes(dead),'仍残留已删总览 DOM：'+dead));
+  assert(indexHtml.includes('data-tab="facts"')&&indexHtml.includes('id="tab-facts"'),'事实库入口不能删');
+  assert(indexHtml.includes('data-tab="events"')&&indexHtml.includes('id="tab-events"'),'事件记忆入口不能删');
   // Fact 详情复用的底部弹层和手势必须留着
   assert(indexHtml.includes('id="eg-detail-sheet"')&&indexHtml.includes('id="eg-detail-body"'),'Fact 详情弹层不能删');
   assert(/function closeEntityDetail\(/.test(source),'Fact 详情的关闭函数不能删');

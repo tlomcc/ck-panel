@@ -34,7 +34,6 @@ async function fixture(){
     else if(p==='/ck/event-automation')data={ok:true,control:{enabled:false},progress:{scope_count:342,ready_scopes:341,events:2589,automatic_pending_scopes:0,manual_pending_scopes:1},preload:{ready:true,events:2511},git:{status:'synced'},failures:[{id:'protected-event',scope:'待人工处理的事件',blocked:true,phase:'audit',attempts:30,reason:'含受限材料，已保留待人工处理'}],history:[],settings:{daily_calls:120,max_attempts:3},usage:{calls:0},observed_at:Date.now()/1000};
     else if(p==='/ck/fact-control')data={ok:true,enabled:false,revision:3};
     else if(p==='/ck/maintenance/status'&&u.searchParams.get('section')==='digest')data={ok:true,sessions:[],history:{items:[],next_cursor:null}};
-    else if(p==='/ck/recall-experiment')data={ok:true,path:body.path,simulation:true,injected:false,statistics_recorded:false,elapsed_seconds:.1,items:[{fact_id:'fact-1',situation:'原始事实保留'}],text:'合成召回证据 <script>window.injected=2</script>',warnings:[],diag:{candidate_preview:[{fact_id:'fact-1',selected:true,content_preview:'原始事实保留'}],topic_recall:{events:body.path==='c'?[event]:[],menus:[]}}};
     else throw Error('Unexpected request '+p+u.search);
     return {ok:true,status:200,json:async()=>JSON.parse(JSON.stringify(data))};
   };
@@ -75,19 +74,16 @@ async function fixture(){
       await page.evaluate(()=>ckSelectStatusTab('fact'));
       await page.waitForFunction(()=>document.querySelector('#ck-organizing-title').textContent==='Fact 整理');
       assert((await page.locator('#daily-status-body').textContent()).includes('7251'));
-      await page.evaluate(()=>{navTo('recall-lab');document.getElementById('mw-lab-query').value='旅行后来怎么样';document.getElementById('mw-lab-mode').value='all';});
-      await page.locator('#mw-lab-run').click();
-      await page.waitForFunction(()=>document.querySelector('#mw-lab-status').textContent.includes('实验完成'));
-      assert((await page.locator('#mw-comparison').textContent()).includes('B · 宽松'));
-      assert((await page.locator('#mw-comparison').textContent()).includes('C · 事件脉络'));
-      assert((await page.locator('#mw-comparison').textContent()).includes('1 个事件'));
-      assert.deepEqual(await page.evaluate(()=>fixtureCalls.filter(c=>c.path==='/ck/recall-experiment').map(c=>c.body.path)),['a','b','c']);
-      await page.screenshot({path:path.join(out,'recall-'+width+'.png')});
+      assert.equal(await page.locator('[data-tab="overview"],#tab-overview,[data-tab="recall-lab"],#tab-recall-lab').count(),0);
+      await page.evaluate(()=>{navTo('overview');});
+      assert.equal(await page.locator('#tab-chat.active').count(),1);
+      await page.evaluate(()=>{navTo('recall-lab');});
+      assert.equal(await page.locator('#tab-chat.active').count(),1);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-      assert.equal(await page.evaluate(()=>fixtureCalls.some(c=>c.path==='/ck/memory-topics'||c.query.includes('section=topics'))),false);
+      assert.equal(await page.evaluate(()=>fixtureCalls.some(c=>c.path==='/ck/memory-topics'||c.path==='/ck/recall-experiment'||c.query.includes('section=topics'))),false);
       assert.equal(await page.evaluate(()=>window.injected),undefined);
       assert.deepEqual(errors,[]);
-      checks.push({width,event_reader:true,fact_source:true,event_status:true,fact_status:true,recall_abc:true,retired_requests:0,page_errors:errors.length});
+      checks.push({width,event_reader:true,fact_source:true,event_status:true,fact_status:true,removed_tabs_fallback:true,retired_requests:0,page_errors:errors.length});
       await context.close();
     }
     fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({checks,real_model_requests:0},null,2));

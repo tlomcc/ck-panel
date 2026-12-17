@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v446-remove-games';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v447-remove-overview-recall-lab';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -631,7 +631,6 @@ var catNameMap={timeline:'时间线',details:'详细记录',intimate:'亲密',pr
 function getCnName(k){return catNameMap[k.toLowerCase()]||''}
 var currentPanelTab='chat';
 var factLibraryData=null,factLibraryItems=[],factLibraryLoading=false,factLibraryRequestId=0,factLibraryOffset=0,factLibraryHasMore=false,factLibrarySearchTimer=null,factLibrarySort='recent',factDetailItem=null,factDetailSaving=false;
-var archiveOverviewData={facts:null},archiveOverviewLoading=false,archiveOverviewRequestId=0;
 var EMPTY_CATEGORY_MARKER='[ck-panel-empty]';
 function memoryRawContent(raw){
   if(raw==null)return '';
@@ -656,7 +655,6 @@ function memoryRawContent(raw){
   return normalizeMemoryMarkdownText(text);
 }
 function timeAgo(dateStr){if(!dateStr)return'';var d=new Date(dateStr);if(isNaN(d.getTime())){var norm=String(dateStr).replace(/[.\/]/g,'-').replace(/-+/g,'-').replace(/-$/,'');d=new Date(norm)}if(isNaN(d.getTime()))return'';var now=new Date(),diff=Math.floor((now-d)/864e5);if(diff<=0)return'今天';if(diff===1)return'昨天';if(diff<30)return diff+'天前';if(diff<365)return Math.floor(diff/30)+'个月前';return Math.floor(diff/365)+'年前'}
-function daysSince(){return Math.floor((new Date()-new Date(2026,2,26))/864e5)}
 function dateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function normalizeDateKey(s){return String(s||'').slice(0,10).replace(/[./]/g,'-')}
 function init(){
@@ -684,7 +682,6 @@ function startPanelDataApp(){
   if(panelAppStarted)return;
   panelAppStarted=true;
   ckInitScrollControls();
-  document.getElementById('day-num').textContent=daysSince();
   var d=new Date(),w=['周日','周一','周二','周三','周四','周五','周六'];
   document.getElementById('mem-date').textContent=d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate()+' '+w[d.getDay()];
   var startTab='chat';
@@ -714,123 +711,6 @@ function shortText(s,n){
   s=(s||'').replace(/\s+/g,' ').trim();
   return s.length>n?s.slice(0,n)+'...':s;
 }
-function archiveOverviewSetText(id,value){var el=document.getElementById(id);if(el)el.textContent=value}
-function archiveOverviewPercent(part,total){part=numOr(part,0);total=numOr(total,0);return total?Math.max(0,Math.min(100,Math.round(part*100/total))):0}
-function archiveOverviewSeenLabel(value){
-  var text=String(value||'').trim();
-  if(!text)return '最近更新';
-  if(/^\d{4}[-/]\d{1,2}[-/]\d{1,2}/.test(text))return text.slice(0,10);
-  if(/^\d{10,13}$/.test(text)){
-    var date=new Date(Number(text.length===10?text+'000':text));
-    if(!isNaN(date.getTime()))return date.toISOString().slice(0,10);
-  }
-  return text.length>=8?shortText(text,16):'最近更新';
-}
-function archiveOverviewLoadingState(message){
-  archiveOverviewSetText('archive-overview-status',message||'正在读取事实与向量…');
-  archiveOverviewSetText('archive-overview-updated','正在同步');
-  ['archive-field-list','archive-recent-facts','archive-health-grid'].forEach(function(id){
-    var el=document.getElementById(id);if(el)el.innerHTML='<div class="empty-state small">加载中...</div>';
-  });
-}
-function archiveOverviewRenderFields(facts){
-  var box=document.getElementById('archive-field-list');if(!box)return;
-  var rows=((facts&&facts.facets&&(facts.facets.categories||facts.facets.fields))||[]).slice(0,7),max=rows.reduce(function(value,row){return Math.max(value,numOr(row&&row.count,0))},1);
-  if(!rows.length){box.innerHTML='<div class="empty-state small">当前没有可统计的 Fact 分类</div>';return}
-  box.innerHTML=rows.map(function(row){
-    var count=numOr(row.count,0),pct=Math.max(6,Math.round(count*100/max)),encoded=encodeURIComponent(String(row.value||''));
-    return '<button class="archive-ledger-row archive-field-row" type="button" onclick="openArchiveField(\''+escAttr(encoded)+'\')"><span class="archive-ledger-label"><i>#</i><b>'+esc(row.label||row.value||'未分类')+'</b></span><span class="archive-ledger-meter"><i style="width:'+pct+'%"></i></span><strong>'+count+'</strong></button>';
-  }).join('');
-}
-function archiveOverviewRenderFacts(facts){
-  var box=document.getElementById('archive-recent-facts');if(!box)return;
-  var rows=Array.isArray(facts&&facts.items)?facts.items.slice(0,6):[];
-  if(!rows.length){box.innerHTML='<div class="empty-state small">当前没有有效 Fact</div>';return}
-  box.innerHTML=rows.map(function(row){
-    var key=encodeURIComponent(factRowId(row));
-    return '<button class="archive-record archive-fact-record" type="button" onclick="openArchiveFact(\''+escAttr(key)+'\')"><span class="archive-record-badge fact-badge-topic">'+esc(factRowCategory(row))+'</span><span class="archive-record-copy"><b>'+esc((factRowPeople(row).slice(0,2).join(' / '))||'未标人物')+'</b><small>'+esc(shortText(factRowText(row)||'暂无正文',72))+'</small></span><span class="archive-record-date">'+esc(row.time||archiveOverviewSeenLabel(row.last_seen))+'</span></button>';
-  }).join('');
-}
-function archiveOverviewRenderHealth(facts){
-  var box=document.getElementById('archive-health-grid');if(!box)return;
-  var counts=facts&&facts.counts||{},factTotal=numOr(counts.active,counts.total||0),factOk=numOr(counts.vector_ok,0);
-  var attention=numOr(counts.vector_missing,0)+numOr(counts.vector_zero,0)+numOr(counts.vector_dimension_error,0)+numOr(counts.vector_invalid,0),stale=numOr(facts&&facts.stale_vector_count,0);
-  var expired=numOr(counts.expired,0);
-  var cards=[
-    {label:'Fact 向量覆盖',value:factOk+'/'+factTotal,note:archiveOverviewPercent(factOk,factTotal)+'%',tone:factOk===factTotal?'ok':'warn',action:"openArchiveFactFilter('', 'ok')"},
-    {label:'向量待检查',value:attention,note:attention?'缺失 / 零 / 维度异常':'当前全部正常',tone:attention?'warn':'ok',action:"openArchiveFactFilter('', '')"},
-    {label:'失效向量残留',value:stale,note:stale?'需后续清理':'没有残留',tone:stale?'warn':'ok',action:"openArchiveFactFilter('', '')"},
-    {label:'已过期 Fact',value:expired,note:expired?'已归档，不再参与召回':'当前没有过期事实',tone:'ok',action:"openArchiveFactFilter('', '')"}
-  ];
-  box.innerHTML=cards.map(function(card){return '<button class="archive-health-card archive-health-'+card.tone+'" type="button" onclick="'+card.action+'"><span>'+esc(card.label)+'</span><b>'+esc(card.value)+'</b><small>'+esc(card.note)+'</small></button>'}).join('');
-}
-function renderArchiveFactOverview(facts){
-  facts=facts||{};
-  var counts=facts.counts||{},factTotal=numOr(counts.active,counts.total||0),factOk=numOr(counts.vector_ok,0),vectorPct=archiveOverviewPercent(factOk,factTotal);
-  archiveOverviewSetText('archive-spine-facts',factTotal);
-  archiveOverviewSetText('archive-spine-vectors',vectorPct+'%');
-  archiveOverviewSetText('archive-spine-vectors-note',factOk+'/'+factTotal+' 正常');
-  var generation=String(facts.generation||'');
-  archiveOverviewSetText('archive-overview-indexed','向量 generation：'+(generation?generation.slice(0,12):'尚无记录'));
-  archiveOverviewSetText('archive-overview-updated',facts.updated?('更新于 '+facts.updated):'已读取当前事实库');
-  var attention=numOr(counts.vector_missing,0)+numOr(counts.vector_zero,0)+numOr(counts.vector_dimension_error,0)+numOr(counts.vector_invalid,0)+numOr(facts.stale_vector_count,0);
-  archiveOverviewSetText('archive-overview-status','已读取 '+factTotal+' 条 Active facts；'+(attention?('其中 '+attention+' 项向量需要检查。'):'当前向量健康检查全部正常。'));
-  archiveOverviewRenderFields(facts);
-  archiveOverviewRenderFacts(facts);
-  archiveOverviewRenderHealth(facts);
-}
-function archiveOverviewFetch(force){
-  var factUrl=ENTITY_FACTS_URL+'?limit=8&offset=0&sort=recent'+(force?'&refresh=1&_t='+Date.now():'');
-  return panelDataFetch(factUrl,{cache:'no-store'},{label:'CK 事实与向量总览'}).then(function(response){
-    if(!response.ok)throw new Error('事实接口 HTTP '+response.status);
-    return response.json();
-  }).then(function(data){
-    if(!data||!Array.isArray(data.items)||!data.counts)throw new Error('事实数据格式无效');
-    return {facts:data};
-  });
-}
-function loadArchiveFactOverview(force){
-  force=force===true;
-  if(archiveOverviewLoading)return Promise.resolve(archiveOverviewData);
-  if(!force&&archiveOverviewData.facts){renderArchiveFactOverview(archiveOverviewData.facts);return Promise.resolve(archiveOverviewData)}
-  var requestId=++archiveOverviewRequestId;
-  archiveOverviewLoading=true;
-  archiveOverviewLoadingState(force?'正在刷新事实与向量总览…':'正在读取事实与向量总览…');
-  return archiveOverviewFetch(force).then(function(data){
-    if(requestId!==archiveOverviewRequestId)return data;
-    archiveOverviewData=data;
-    renderArchiveFactOverview(data.facts);
-    return data;
-  }).catch(function(err){
-    if(requestId!==archiveOverviewRequestId)return archiveOverviewData;
-    if(archiveOverviewData.facts){
-      renderArchiveFactOverview(archiveOverviewData.facts);
-      archiveOverviewSetText('archive-overview-status','刷新失败，继续显示上次读取的数据：'+(err&&err.message?err.message:'请稍后重试'));
-    }else{
-      archiveOverviewSetText('archive-overview-status','总览暂时读取失败：'+(err&&err.message?err.message:'请稍后重试'));
-      archiveOverviewSetText('archive-overview-updated','读取失败');
-      ['archive-field-list','archive-recent-facts','archive-health-grid'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='<div class="facts-empty facts-empty-error"><b>暂时读不到</b><span>不会修改任何事实或向量数据。</span></div>'});
-    }
-    return archiveOverviewData;
-  }).finally(function(){if(requestId===archiveOverviewRequestId)archiveOverviewLoading=false});
-}
-function openArchiveFactFilter(field,vectorStatus){
-  field=String(field||'');vectorStatus=String(vectorStatus||'');
-  var query=document.getElementById('facts-query'),category=document.getElementById('facts-category'),person=document.getElementById('facts-person'),state=document.getElementById('facts-state'),sort=document.getElementById('facts-sort'),clear=document.getElementById('facts-query-clear');
-  if(query)query.value='';if(clear)clear.classList.remove('show');if(person)person.value='';if(state)state.value='all';
-  if(category){
-    if(field&&!Array.prototype.some.call(category.options,function(option){return option.value===field})){
-      var option=document.createElement('option');option.value=field;option.textContent=field;category.appendChild(option);
-    }
-    category.value=field;
-  }
-  factLibrarySort='recent';if(sort)sort.value='recent';
-  var hadData=!!factLibraryData;
-  switchPanelTab('facts');
-  if(hadData)loadFactLibrary(true,false);
-}
-function openArchiveField(encoded){var field='';try{field=decodeURIComponent(String(encoded||''))}catch(e){field=String(encoded||'')}openArchiveFactFilter(field,'')}
-function openArchiveFact(encoded){var key='';try{key=decodeURIComponent(String(encoded||''))}catch(e){key=String(encoded||'')}if(key)openFactDetail(key)}
 function numOr(v,def){var n=Number(v);return isFinite(n)?n:def}
 /* ===== Fact / 档案共享只读助手 ===== */
 function factLibraryFilterValue(id){
@@ -11803,6 +11683,7 @@ async function chatSubmitPendingMessages(options){
 }
 function switchPanelTab(tab,opts) {
   if(tab==='topics')tab='events';
+  if(!document.getElementById('tab-'+tab))tab='chat';
   opts=opts||{};
   if(!isPanelAuthenticated()){
     ensurePanelAuthenticated().then(function(){switchPanelTab(tab,opts)});
@@ -11825,9 +11706,6 @@ function switchPanelTab(tab,opts) {
     if(currentApiTab==='polling')apiPollingStartStatusRealtime();
   }else{
     apiPollingStopStatusRealtime();
-  }
-  if(tab==='overview'){
-    loadArchiveFactOverview(false);
   }
   if(tab==='facts'){
     if(!factLibraryData)loadFactLibrary(true,true);

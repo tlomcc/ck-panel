@@ -101,7 +101,7 @@ body.chat-active .chat-plus-grid :is([data-setting="trim"],[data-setting="cleanu
 body.chat-active .chat-plus-grid :is([data-setting="gateway"],[data-setting="tools"],[data-setting="debug"])>span{background:var(--nb-sky)!important;color:var(--nb-sky-ink)!important}
 body.chat-active .chat-plus-grid [data-setting="worldbook"]>span{background:var(--nb-sage)!important;color:var(--nb-sage-ink)!important}
 
-/* Main pages: garden overview, filing cards, a daily log and connection folders. */
+/* Main pages: filing cards, a daily log and connection folders. */
 body:not(.chat-active){background:var(--nb-page)!important;color:var(--nb-ink)!important}
 body :is(.app-header,.side-drawer,.sub-tabs){background:var(--nb-paper)!important;border-color:var(--nb-line)!important;box-shadow:none!important}
 body .side-drawer{border-radius:0 24px 24px 0!important}
@@ -112,29 +112,25 @@ body .side-nav-item[data-tab="status"] .side-nav-icon{color:var(--nb-peach-ink)}
 body .side-nav-item[data-tab="apiconfig"] .side-nav-icon{color:var(--nb-sky-ink)}
 body .sub-tab{border-radius:10px!important}
 body .sub-tab.active{background:var(--nb-sky)!important;color:var(--nb-sky-ink)!important;border-color:var(--nb-line)!important}
-body :is(#tab-overview,#tab-facts,#tab-status,#tab-apiconfig){--nb-tint:var(--nb-sage);--nb-accent:var(--nb-sage-ink);color:var(--nb-ink)}
+body :is(#tab-facts,#tab-status,#tab-apiconfig){--nb-tint:var(--nb-sage);--nb-accent:var(--nb-sage-ink);color:var(--nb-ink)}
 body #tab-facts{--nb-tint:var(--nb-lilac);--nb-accent:var(--nb-lilac-ink)}
 body #tab-status{--nb-tint:var(--nb-peach);--nb-accent:var(--nb-peach-ink);--ds-paper:var(--nb-page);--ds-surface:var(--nb-paper);--ds-ink:var(--nb-ink);--ds-muted:var(--nb-muted);--ds-line:var(--nb-line);--ds-blue:var(--nb-sky-ink)}
 body #tab-apiconfig{--nb-tint:var(--nb-sky);--nb-accent:var(--nb-sky-ink)}
-body :is(.archive-overview-head,.facts-page-head,#tab-status>.tab-head,.api-page-head){display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:16px!important;padding:22px!important;border:1px solid var(--nb-line)!important;border-radius:19px!important;background:var(--nb-paper)!important;box-shadow:none!important;margin-bottom:20px!important;overflow:visible}
-body :is(.archive-overview-title,.facts-title-block,#tab-status>.tab-head>div,.api-page-title){flex:1!important;min-width:0!important}
-body :is(.archive-overview-head,.facts-page-head,#tab-status>.tab-head,.api-page-head)::before,body .api-page-title::before{display:none!important}
+body :is(.facts-page-head,#tab-status>.tab-head,.api-page-head){display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:16px!important;padding:22px!important;border:1px solid var(--nb-line)!important;border-radius:19px!important;background:var(--nb-paper)!important;box-shadow:none!important;margin-bottom:20px!important;overflow:visible}
+body :is(.facts-title-block,#tab-status>.tab-head>div,.api-page-title){flex:1!important;min-width:0!important}
+body :is(.facts-page-head,#tab-status>.tab-head,.api-page-head)::before,body .api-page-title::before{display:none!important}
 body .api-page-title{padding:0!important;border:0!important}
 body .api-assign-card{border:1px solid var(--nb-line)!important;border-radius:16px!important;background:var(--nb-paper)!important;box-shadow:none!important}
 body .api-assign-card::before{display:none!important}
 body :is(.api-assign-summary,.provider-picker-trigger){background:var(--nb-page)!important;border-color:var(--nb-line)!important;border-radius:10px!important;color:var(--nb-muted)!important}
-body :is(.archive-overview-head,.facts-page-head,.api-page-head)::after{display:none!important}
-body :is(.archive-overview-head,.facts-page-head,#tab-status>.tab-head,.api-page-head) h2{font:600 var(--ck-type-title)/1.4 var(--ck-font-body)!important;letter-spacing:0!important;color:var(--nb-ink)!important}
-body :is(.archive-overview-head,.facts-page-head,#tab-status>.tab-head,.api-page-head) p{color:var(--nb-muted)!important;line-height:1.7!important;font-size:13px!important}
-body :is(.facts-kicker,.archive-overview-kicker){color:var(--nb-accent)!important;font-size:12px!important;letter-spacing:0!important}
-body :is(.archive-spine,.archive-overview-panel,.facts-toolbar,.fact-card,.facts-card,.prov-card,.prov-category,.api-group-card,.api-polling-card,.api-polling-row,.api-empty-callout){border:1px solid var(--nb-line)!important;border-radius:16px!important;background:var(--nb-paper)!important;box-shadow:none!important;color:var(--nb-ink)!important}
-body :is(.archive-panel-head,.prov-card-head,.prov-category-head){background:var(--nb-tint)!important;border-color:var(--nb-line)!important;border-radius:15px 15px 0 0!important}
-body .archive-panel-head{padding:14px 16px!important}
-body .archive-spine-node{background:var(--nb-sage)!important;border-color:var(--nb-line)!important;border-radius:13px!important}
-body .archive-spine-vector{background:var(--nb-sky)!important}
-body :is(.archive-spine-node b,.archive-panel-head b,.facts-title-block h2,.prov-name){color:var(--nb-ink)!important}
-body :is(.archive-record,.archive-ledger-row,.archive-health-item){border-color:var(--nb-line)!important;color:var(--nb-ink)!important}
-body :is(.facts-rail,.facts-statbar,.facts-status,.archive-overview-status){color:var(--nb-muted)!important;border-color:var(--nb-line)!important;background:transparent!important}
+body :is(.facts-page-head,.api-page-head)::after{display:none!important}
+body :is(.facts-page-head,#tab-status>.tab-head,.api-page-head) h2{font:600 var(--ck-type-title)/1.4 var(--ck-font-body)!important;letter-spacing:0!important;color:var(--nb-ink)!important}
+body :is(.facts-page-head,#tab-status>.tab-head,.api-page-head) p{color:var(--nb-muted)!important;line-height:1.7!important;font-size:13px!important}
+body .facts-kicker{color:var(--nb-accent)!important;font-size:12px!important;letter-spacing:0!important}
+body :is(.facts-toolbar,.fact-card,.facts-card,.prov-card,.prov-category,.api-group-card,.api-polling-card,.api-polling-row,.api-empty-callout){border:1px solid var(--nb-line)!important;border-radius:16px!important;background:var(--nb-paper)!important;box-shadow:none!important;color:var(--nb-ink)!important}
+body :is(.prov-card-head,.prov-category-head){background:var(--nb-tint)!important;border-color:var(--nb-line)!important;border-radius:15px 15px 0 0!important}
+body :is(.facts-title-block h2,.prov-name){color:var(--nb-ink)!important}
+body :is(.facts-rail,.facts-statbar,.facts-status){color:var(--nb-muted)!important;border-color:var(--nb-line)!important;background:transparent!important}
 body .facts-search{border-color:var(--nb-line)!important;background:var(--nb-page)!important;border-radius:12px!important}
 body .facts-filter-grid :is(select,input){border-color:var(--nb-line)!important;border-radius:9px!important;background:var(--nb-paper)!important;color:var(--nb-ink)!important}
 body :is(.fact-card,.facts-card){border-top:1px solid var(--nb-line)!important}
@@ -176,10 +172,10 @@ body .ck-brand-tenets>div{background:var(--nb-sage)!important;border-color:var(-
   .ck-notebook-stamp{width:39px;height:44px}
   .ck-notebook-stamp svg{width:26px;height:26px}
   body.chat-active .chat-settings .ck-notebook-heading>.chat-scope-badge{margin-left:auto}
-  body :is(.archive-overview-head,.facts-page-head,#tab-status>.tab-head,.api-page-head){gap:12px;padding:16px!important;flex-wrap:wrap}
-  body :is(.archive-overview-head,.facts-page-head,#tab-status>.tab-head,.api-page-head) h2{font-size:22px!important}
-  body :is(.archive-overview-actions,.facts-head-actions,.api-page-actions){margin:0 0 0 auto!important}
-  body :is(.archive-overview-title,.api-page-title){flex-basis:190px!important}
+  body :is(.facts-page-head,#tab-status>.tab-head,.api-page-head){gap:12px;padding:16px!important;flex-wrap:wrap}
+  body :is(.facts-page-head,#tab-status>.tab-head,.api-page-head) h2{font-size:22px!important}
+  body :is(.facts-head-actions,.api-page-actions){margin:0 0 0 auto!important}
+  body .api-page-title{flex-basis:190px!important}
   body .api-page-actions{flex-basis:100%!important}
   .ck-page-stamp{width:40px;height:46px}
   body .prov-category-body{padding:9px!important}
@@ -327,8 +323,8 @@ body.dark #chat-prompt-sync-all-status[data-state="error"]{color:color-mix(in sr
 
 /* Shared finishing: keep the notebook, align its reading and control rhythm. */
 body:not(.chat-active) #page-memory{max-width:1200px!important;margin-inline:auto!important;padding-inline:24px!important;box-sizing:border-box}
-body :is(.archive-overview-page,.api-config-page,#tab-facts,#tab-status){min-width:0}
-body :is(.archive-overview-head,.facts-page-head,#tab-status>.tab-head,.api-page-head){padding:20px 24px!important;gap:16px!important;margin-bottom:20px!important}
+body :is(.api-config-page,#tab-facts,#tab-status){min-width:0}
+body :is(.facts-page-head,#tab-status>.tab-head,.api-page-head){padding:20px 24px!important;gap:16px!important;margin-bottom:20px!important}
 body .side-nav-label{color:var(--nb-muted)}
 body .side-nav-item{font-size:14px!important;color:var(--nb-ink)!important}
 body .side-nav-item:focus-visible{outline:2px solid var(--nb-sage-ink);outline-offset:-2px}
@@ -368,8 +364,6 @@ body :is(.fact-card-time,.fact-card-meta,.fact-card-situation,.fact-people-row){
 body .fact-card:focus-visible{outline:2px solid var(--nb-lilac-ink);outline-offset:2px}
 
 /* The surrounding controls use the same paper as the reading surface. */
-body :is(.archive-overview-updated,.archive-spine-meta,.archive-spine-node small,.archive-panel-head span,.archive-overview-status){font-size:12px;color:var(--nb-muted);line-height:1.6}
-body :is(.archive-spine-node b,.archive-ledger-row strong){font-variant-numeric:tabular-nums}
 body :is(.provider-library-search label,.api-info-text,.api-row-hint,.api-assign-note,.api-empty-callout p){font-size:13px;line-height:1.7}
 body :is(.prov-row,.api-row)>label{font-size:13px;color:var(--nb-ink)}
 body .api-page-title p{max-width:52em}
@@ -394,7 +388,7 @@ body :is(.ck-sub-card,.ck-server-card){scroll-padding-block:20px}
 }
 @media(max-width:600px){
   body:not(.chat-active) #page-memory{padding-inline:16px!important}
-  body :is(.archive-overview-head,.facts-page-head,#tab-status>.tab-head,.api-page-head){padding:16px!important;gap:12px!important}
+  body :is(.facts-page-head,#tab-status>.tab-head,.api-page-head){padding:16px!important;gap:12px!important}
   body .facts-stat{padding:8px 5px}
   body .facts-stat b{font-size:19px}
   body .facts-toolbar{padding:12px 14px!important}
@@ -413,7 +407,7 @@ body :is(.ck-sub-card,.ck-server-card){scroll-padding-block:20px}
 body{--ck-muted:var(--nb-muted);--ck-faint:var(--nb-muted)}
 body.dark{--ck-muted:var(--nb-muted);--ck-faint:var(--nb-muted)}
 body :is(.fact-category-label,.fact-state,.fact-person-chip,.fact-person-empty,.fact-source-missing){font-size:12px;line-height:1.5}
-body :is(.facts-more-wrap,#archive-overview-updated,.archive-roadmap-panel span){font-size:12px;color:var(--nb-muted)}
+body .facts-more-wrap{font-size:12px;color:var(--nb-muted)}
 body .chat-settings small,body .chat-drawer small{font-size:12px}
 body #chat-search .chat-search-heading>span,body #chat-search .chat-search-field>button{font-size:12px;color:var(--nb-muted)}
 body .ck-brand-sheet :is(.ck-brand-tenets span,.ck-brand-ver,.ck-brand-sig){font-size:12px}

@@ -39,21 +39,20 @@
  document.body.classList.add('chat-hide-tick');check(getComputedStyle(document.querySelector('.chat-tick-legend .chat-cache-tick')).display!=='none','Hidden legend');document.body.classList.remove('chat-hide-tick');
  window.notebookShow=async function(destination){
   closeToast();chatToggleSearch(false);chatToggleSettings(false);chatToggleSessions(false);closeSidebar();
-  const isPage=['overview','facts','status','providers','main','polling','api-memory','recall'].includes(destination);
+  const isPage=['facts','status','providers','main','polling','api-memory','recall'].includes(destination);
   document.body.classList.toggle('chat-active',!isPage);
-  document.querySelectorAll('.panel-tab').forEach(e=>e.classList.toggle('active',e.id==='tab-'+(isPage?(['overview','facts','status'].includes(destination)?destination:'apiconfig'):'chat')));
-  document.getElementById('sub-tabs').style.display=isPage&&!['overview','facts','status'].includes(destination)?'flex':'none';
+  document.querySelectorAll('.panel-tab').forEach(e=>e.classList.toggle('active',e.id==='tab-'+(isPage?(['facts','status'].includes(destination)?destination:'apiconfig'):'chat')));
+  document.getElementById('sub-tabs').style.display=isPage&&!['facts','status'].includes(destination)?'flex':'none';
   if(!isPage&&destination!=='chat'&&destination!=='drawer')chatOpenSettingTab(destination);
   if(destination==='drawer')chatToggleSessions(true);
   if(destination==='billing'){
    document.querySelector('.chat-tick-legend-card').open=true;
    document.querySelector('.chat-tick-legend-card').scrollIntoView({block:'start'});
   }
-  if(isPage&&!['overview','facts','status'].includes(destination)){currentApiTab=destination==='api-memory'?'memory':destination;renderApiConfig()}
-  if(destination==='overview'||destination==='facts'){
+  if(isPage&&!['facts','status'].includes(destination)){currentApiTab=destination==='api-memory'?'memory':destination;renderApiConfig()}
+  if(destination==='facts'){
    const facts={counts:{active:128,total:130,expired:2,vector_ok:126,vector_missing:2,recalled:42,recall_count_total:186},facets:{categories:[{value:'生活日常',count:48},{value:'偏好',count:32}],people:[{value:'小克',count:26}]},updated:'2026-09-27 14:30',pagination:{total:2,has_more:false},items:[{id:'plant',text:'窗台的小植物长出了一片新叶子。',category:'生活日常',time:'2026-09-27',status:'active',recall_count:2},{id:'quiet',text:'喜欢慢慢聊天，把日常的小事情收藏起来。',category:'偏好',time:'2026-09-26',status:'active',recall_count:8}]};
-   if(destination==='overview')renderArchiveFactOverview(facts);
-   else{factLibraryItems=facts.items;renderFactLibrary(facts);document.getElementById('facts-status').textContent='已读取当前事实库。'}
+   factLibraryItems=facts.items;renderFactLibrary(facts);document.getElementById('facts-status').textContent='已读取当前事实库。'
   }
   if(destination==='status')renderDailyStatus({today:'2026-09-27',now:'2026-09-27 14:30',fact_daily:{status:'running',target_date:'2026-09-26',stage:'audit',stage_label:'质量审核',stage_position:3,stage_total:7,provider_name:'薄荷小站',model:'模型 A',stats:{candidates:128,audited:96,verified:84,final_facts:72,segments:18},api_stats:{http_calls:48,http_ok:46,http_failed:2,input_tokens:123000,output_tokens:16000,seconds_total:186}}});
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));

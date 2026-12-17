@@ -1,6 +1,6 @@
 {
-  "version": "chat-v446-remove-games",
+  "version": "chat-v447-remove-overview-recall-lab",
   "notes": [
-    "彻底撤销并移除面板游戏界面及相关全部前后端代码。"
+    "移除面板总览与召回实验界面及对应后端实验接口。"
   ]
 }
