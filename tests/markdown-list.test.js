@@ -29,7 +29,7 @@ function extractFunction(name){
 
 const context={console};
 vm.createContext(context);
-['chatEsc','chatMdInline','chatCodeBlock','chatSplitRow','chatRenderMarkdown']
+['chatEsc','chatMdInline','chatCodeBlock','chatSplitRow','chatIsMarkdownTableSeparator','chatIsMarkdownTableStart','chatRenderMarkdown']
   .forEach(name=>vm.runInContext(extractFunction(name),context));
 const md=context.chatRenderMarkdown;
 
@@ -107,4 +107,18 @@ testInlineMarkupSurvives();
 testListStillEndsTheParagraph();
 testNoCssCounterHack();
 testProseBreaksPreserveInlineFormatting();
+
+function testTableImmediatelyAfterParagraph(){
+  const html=md('给你整理如下：\n| 项目 | 结果 |\n| --- | --- |\n| 状态 | 正常 |');
+  assert.ok(html.includes('<p>给你整理如下：</p>'),'表格前无空行的段落应独立成 <p>');
+  assert.ok(html.includes('<table><thead><tr><th>项目</th><th>结果</th></tr></thead><tbody><tr><td>状态</td><td>正常</td></tr></tbody></table>'),
+    '紧跟在段落后的表格不能被吞进 <p>，必须渲染为 <table>');
+  const compact=md('|A|B|\n|-|-|\n|1|2|');
+  assert.ok(compact.includes('<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>'),
+    '单短横线分隔行也应渲染为 <table>');
+  const single=md('| 项 |\n| --- |\n| 一 |');
+  assert.ok(single.includes('<table><thead><tr><th>项</th></tr></thead><tbody><tr><td>一</td></tr></tbody></table>'),
+    '单列带外框表格应渲染为 <table>');
+}
+testTableImmediatelyAfterParagraph();
 console.log('markdown list tests: OK');

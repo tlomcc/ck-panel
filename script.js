@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v444-memory-wait-ux';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v445-table-whole-reply';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -5272,8 +5272,48 @@ function chatReplySplitModeLabel(value){
   var mode=chatNormalizeReplySplitMode(value);
   return mode==='auto'?'自动':mode?'分段':'整段';
 }
+function chatIsMarkdownTableSeparator(line){
+  var s=String(line||'').trim();
+  if(!s||s.indexOf('|')<0)return false;
+  var closedOuter=/^\|.*\|$/.test(s);
+  var inner=s.replace(/^\|/,'').replace(/\|$/,'');
+  var cells=inner.split('|');
+  if(!closedOuter&&cells.length<2)return false;
+  return cells.length>0&&cells.every(function(cell){return /^\s*:?-{1,}:?\s*$/.test(cell)});
+}
+function chatIsMarkdownTableStart(lines,index){
+  if(!Array.isArray(lines)||index<0||index+1>=lines.length)return false;
+  var head=String(lines[index]||'');
+  if(head.indexOf('|')<0||!/[^\s|]/.test(head))return false;
+  return chatIsMarkdownTableSeparator(lines[index+1]);
+}
+function chatHasMarkdownTable(text){
+  var lines=String(text||'').replace(/\r\n/g,'\n').split('\n');
+  var inFence=false,fenceChar='',fenceLen=0;
+  for(var i=0;i<lines.length;i++){
+    var line=lines[i];
+    var mark=line.match(/^\s*(`{3,}|~{3,})/);
+    if(mark){
+      var ch=mark[1].charAt(0),len=mark[1].length;
+      if(!inFence){inFence=true;fenceChar=ch;fenceLen=len;continue;}
+      if(ch===fenceChar&&len>=fenceLen&&line.trim().length===len){
+        inFence=false;fenceChar='';fenceLen=0;continue;
+      }
+    }
+    if(inFence)continue;
+    if(chatIsMarkdownTableStart(lines,i))return true;
+    if(/^\s*>/.test(line)&&i+1<lines.length&&/^\s*>/.test(lines[i+1])){
+      var qPair=[line.replace(/^\s*(?:>\s?)+/,''),lines[i+1].replace(/^\s*(?:>\s?)+/,'')];
+      if(chatIsMarkdownTableStart(qPair,0))return true;
+    }
+  }
+  return false;
+}
 function chatShouldSplitAssistantReply(text,mode){
-  if(mode!=='auto')return mode!==false;
+  if(mode===false)return false;
+  // 只要正文包含 Markdown 表格，无论当前是分段还是自动模式、无论字数多少，都必须整段渲染。
+  if(chatHasMarkdownTable(text))return false;
+  if(mode!=='auto')return true;
   // 只数正文中的汉字、各语言字母和数字；Unicode 字符按一个字计数。
   // 标点、符号和空白不计；到门槛即停止，长回复无需在每帧扫描全文。
   var count=0,letterOrNumber=/[\p{L}\p{N}]/u;
@@ -5291,7 +5331,7 @@ function chatUpdateSplitReplyButton(cfg){
   btn.classList.toggle('chat-toggle-off',!on);
   btn.removeAttribute('aria-pressed');
   btn.setAttribute('data-reply-mode',mode==='auto'?'auto':on?'split':'whole');
-  btn.title='回复显示：'+chatReplySplitModeLabel(mode)+(mode==='auto'?'（满'+CHAT_AUTO_WHOLE_REPLY_CHARS+'字整段，不计标点和空白）':'')+'；点击切换为'+chatReplySplitModeLabel(chatNextReplySplitMode(mode));
+  btn.title='回复显示：'+chatReplySplitModeLabel(mode)+(mode==='auto'?'（满'+CHAT_AUTO_WHOLE_REPLY_CHARS+'字或含表格整段，不计标点和空白）':mode?'（含表格整段）':'')+'；点击切换为'+chatReplySplitModeLabel(chatNextReplySplitMode(mode));
   btn.setAttribute('aria-label',btn.title);
   var label=btn.querySelector('b');
   if(label)label.textContent=chatReplySplitModeLabel(mode);
@@ -5301,7 +5341,7 @@ function chatToggleSplitReplies(){
   cfg.splitAssistantReplies=chatNextReplySplitMode(cfg.splitAssistantReplies);
   chatSaveConfigObject(cfg);
   chatUpdateSplitReplyButton(cfg);
-  toast('小克回复：'+chatReplySplitModeLabel(cfg.splitAssistantReplies)+(cfg.splitAssistantReplies==='auto'?'（满'+CHAT_AUTO_WHOLE_REPLY_CHARS+'字整段，不计标点和空白）':''));
+  toast('小克回复：'+chatReplySplitModeLabel(cfg.splitAssistantReplies)+(cfg.splitAssistantReplies==='auto'?'（满'+CHAT_AUTO_WHOLE_REPLY_CHARS+'字或含表格整段，不计标点和空白）':cfg.splitAssistantReplies?'（含表格整段）':''));
 }
 function chatEndpoint(cfg){
   var base=(cfg.gatewayUrl||GRAPH_API_BASE).trim().replace(/\/+$/,'');
@@ -8676,7 +8716,7 @@ function chatRenderMarkdown(src){
     m=line.match(/^(#{1,6})\s+(.*)$/);
     if(m){var lv=m[1].length;out.push('<h'+lv+'>'+chatMdInline(m[2])+'</h'+lv+'>');i++;continue}
     if(/^\s*>\s?/.test(line)){var q=[];while(i<lines.length&&/^\s*>\s?/.test(lines[i])){q.push(lines[i].replace(/^\s*>\s?/,''));i++}out.push('<blockquote>'+chatRenderMarkdown(q.join('\n'))+'</blockquote>');continue}
-    if(/\|/.test(line)&&i+1<lines.length&&/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{1,}:?\s*)+\|?\s*$/.test(lines[i+1])){
+    if(chatIsMarkdownTableStart(lines,i)){
       var header=chatSplitRow(line),j=i+2,rows=[];
       while(j<lines.length&&lines[j].indexOf('|')>=0&&lines[j].trim()!==''){rows.push(chatSplitRow(lines[j]));j++}
       var th='<table><thead><tr>'+header.map(function(c){return '<th>'+chatMdInline(c)+'</th>'}).join('')+'</tr></thead><tbody>';
@@ -8704,7 +8744,7 @@ function chatRenderMarkdown(src){
       out.push('<'+tag+startAttr+'>'+items.map(function(it){return '<li>'+chatMdInline(it)+'</li>'}).join('')+'</'+tag+'>');continue;
     }
     if(/^\s*$/.test(line)){i++;continue}
-    var p=[];while(i<lines.length&&!/^\s*$/.test(lines[i])&&!/^(#{1,6})\s/.test(lines[i])&&!/^```/.test(lines[i])&&!/^\s*>/.test(lines[i])&&!/^\s*([-*+]|\d+\.)\s+/.test(lines[i])){p.push(lines[i]);i++}
+    var p=[];while(i<lines.length&&!/^\s*$/.test(lines[i])&&!/^(#{1,6})\s/.test(lines[i])&&!/^```/.test(lines[i])&&!/^\s*>/.test(lines[i])&&!/^\s*([-*+]|\d+\.)\s+/.test(lines[i])&&!chatIsMarkdownTableStart(lines,i)){p.push(lines[i]);i++}
     // Keep source line breaks inside the same bubble, with room between prose units.
     // Wrap the break after inline rendering so bold text and code keep their markup.
     out.push('<p>'+chatMdInline(p.join('\n')).replace(/\n/g,'<span class="chat-prose-break"><br></span>')+'</p>');
@@ -11412,7 +11452,7 @@ async function chatSubmitPendingMessages(options){
     streamBodyTarget=String(parsed.text||'');
     if(window.CKGames)streamBodyTarget=window.CKGames.replyText(streamBodyTarget,requestTurnId,true);
     var visibleBody=streamPacer.next(streamBodyTarget,Date.now(),streamForceText||streamReducedMotion);
-    var splitReply=chatShouldSplitAssistantReply(visibleBody,cfg.splitAssistantReplies);
+    var splitReply=chatShouldSplitAssistantReply(visibleBody,cfg.splitAssistantReplies)&&!chatHasMarkdownTable(streamBodyTarget);
     var units=visibleBody?(splitReply?chatNaturalUnits(visibleBody).map(function(unit){return unit.text}):[visibleBody]):[];
     if(!splitReply&&units.length){
       streamShownCount=1;

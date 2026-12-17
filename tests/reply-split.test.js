@@ -32,6 +32,7 @@ vm.runInContext(extractVar('CHAT_AUTO_WHOLE_REPLY_CHARS'),context);
   .forEach(name=>vm.runInContext(extractVar(name),context));
 ['chatSplitThinkingText','chatLooksLikePartialThinkingTag','chatSplitOutsideCodeBlocks',
  'chatHasUnclosedCodeBlock','chatNaturalUnits','chatJoinNaturalUnits',
+ 'chatIsMarkdownTableSeparator','chatIsMarkdownTableStart','chatHasMarkdownTable',
  'chatNormalizeReplySplitMode','chatNextReplySplitMode','chatReplySplitModeLabel','chatShouldSplitAssistantReply',
  'chatSplitAssistantReplies','chatStreamingAssistantPreviewText']
   .forEach(name=>vm.runInContext(extractFunction(name),context));
@@ -214,4 +215,64 @@ testAutoCountsTextCharactersOnly();
 testThreeModeCycleAndLegacy();
 testAutoStreamingPreview();
 
-console.log('reply-split tests: 12 cases OK');
+function testTableForcesWholeReply(){
+  const shortTable='给你看下：\n| 项目 | 值 |\n| --- | --- |\n| A | 1 |';
+  assert.deepStrictEqual(split(shortTable,true),[shortTable],'分段模式下含表格必须整段，不能分段');
+  assert.deepStrictEqual(split(shortTable,'auto'),[shortTable],'自动模式下含短表格必须整段，不受150字门槛限制');
+  assert.deepStrictEqual(split(shortTable,false),[shortTable],'整段模式下含表格保持整段');
+  assert.deepStrictEqual(split(shortTable),[shortTable],'默认分段模式含表格同样整段');
+
+  const compact='结果：\n|A|B|\n|-|-|\n|1|2|\n结束';
+  assert.deepStrictEqual(split(compact,true),[compact],'紧凑单短横线表格必须整段');
+  assert.deepStrictEqual(split(compact,'auto'),[compact]);
+
+  const borderless='对比：\n项 | 值\n--- | ---\n甲 | 1';
+  assert.deepStrictEqual(split(borderless,true),[borderless],'无外框竖线的 GFM 表格必须整段');
+
+  const singleCol='清单：\n| 待办 |\n| --- |\n| 买菜 |';
+  assert.deepStrictEqual(split(singleCol,true),[singleCol],'单列带外框表格必须整段');
+
+  const aligned='| 左 | 中 | 右 |\n| :--- | :---: | ---: |\n| 1 | 2 | 3 |';
+  assert.deepStrictEqual(split(aligned,'auto'),[aligned],'带对齐符的表格必须整段');
+
+  const quoted='说明：\n> | 列1 | 列2 |\n> | --- | --- |\n> | 1 | 2 |';
+  assert.deepStrictEqual(split(quoted,true),[quoted],'引用块内的表格必须整段');
+
+  const streamHeaderOnly='先看表：\n| 项 | 值 |\n| --- | --- |';
+  assert.strictEqual(context.chatShouldSplitAssistantReply(streamHeaderOnly,true),false,'流式刚吐出表头与分隔行即应整段');
+  assert.strictEqual(context.chatShouldSplitAssistantReply(streamHeaderOnly,'auto'),false);
+
+  context.chatRenderAssistantContent=(text)=>text;
+  vm.runInContext(extractFunction('chatRenderStreamingAssistantContent'),context);
+  assert.strictEqual(context.chatRenderStreamingAssistantContent(shortTable,[],'',false,true),shortTable,'流式预览检测到表格时须整段显示');
+  assert.strictEqual(context.chatRenderStreamingAssistantContent(shortTable,[],'',false,'auto'),shortTable);
+}
+
+function testTableDetectionAvoidsFalsePositives(){
+  const fenced='示例：\n```markdown\n| 列1 | 列2 |\n| --- | --- |\n| 1 | 2 |\n```\n结束';
+  assert.strictEqual(context.chatHasMarkdownTable(fenced),false,'围栏代码块中的表格示例不触发整段');
+  assert.strictEqual(split(fenced,true).length,3,'代码块外部仍按原规则分条');
+
+  const tildeFenced='示例：\n~~~md\n| 列1 | 列2 |\n| --- | --- |\n~~~\n下一句';
+  assert.strictEqual(context.chatHasMarkdownTable(tildeFenced),false,'波浪线围栏中的表格不触发整段');
+
+  const plainPipes='选项 A | 选项 B\n普通第二行';
+  assert.strictEqual(context.chatHasMarkdownTable(plainPipes),false,'普通含竖线文本不误判为表格');
+  assert.strictEqual(split(plainPipes,true).length,2);
+
+  const hrAfterPipe='选项 A | 选项 B\n---\n第三行';
+  assert.strictEqual(context.chatHasMarkdownTable(hrAfterPipe),false,'不含竖线的水平分隔线不误判为表格');
+  assert.strictEqual(split(hrAfterPipe,true).length,3);
+
+  const danglingPipe='左 | 右\n- |\n下一行';
+  assert.strictEqual(context.chatHasMarkdownTable(danglingPipe),false,'仅单边竖线不误判为表格分隔行');
+
+  const tableOnlyInThinking='<think>| 列1 | 列2 |\n| --- | --- |\n| 1 | 2 |</think>第一句\n第二句';
+  assert.strictEqual(split(tableOnlyInThinking,true).length,2,'仅思考块内出现表格不影响正文分段');
+  assert.strictEqual(split(tableOnlyInThinking,'auto').length,2);
+}
+
+testTableForcesWholeReply();
+testTableDetectionAvoidsFalsePositives();
+
+console.log('reply-split tests: 14 cases OK');

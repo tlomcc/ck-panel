@@ -39,6 +39,7 @@ vm.createContext(ctx);
   .forEach(name=>vm.runInContext(extractVar(name),ctx));
 ['chatLooksLikePartialThinkingTag','chatSplitThinkingText','chatMessageCopyText','chatMessageThinkingText',
  'chatSplitOutsideCodeBlocks','chatHasUnclosedCodeBlock','chatNaturalUnits','chatJoinNaturalUnits',
+ 'chatIsMarkdownTableSeparator','chatIsMarkdownTableStart','chatHasMarkdownTable',
  'chatShouldSplitAssistantReply','chatSplitAssistantReplies']
   .forEach(name=>vm.runInContext(extractFunction(name),ctx));
 

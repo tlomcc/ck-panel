@@ -180,7 +180,46 @@
    else if(count===1)proseLayout(document.querySelector('.chat-bubble.assistant'),text,'recovery');
    results.push({mode:'auto',recoveryCount:count,noReplay:true,originalText:true});
   }
-  check(requests===6&&receipts===3,'Unexpected chat request or repeated receipt');
+  const shortTablePrefix='先看一句说明。\n下面直接放表：';
+  const shortTableBody='\n| 项目 | 状态 |\n| --- | --- |\n| 表格 | 整段 |';
+  const shortTableFull=shortTablePrefix+shortTableBody;
+  for(const mode of [true,'auto']){
+   const cfg=reset(mode);let controller;
+   window.fetch=async(url,options={})=>{
+    if(options.method!=='POST')return original.fetch(url,options);
+    requests++;
+    return new Response(new ReadableStream({start(c){controller=c}}),{headers:{'Content-Type':'text/event-stream'}});
+   };
+   const send=(event,value)=>controller.enqueue(new TextEncoder().encode('event: '+event+'\ndata: '+JSON.stringify(value)+'\n\n'));
+   const request=chatBeginSendingUi();request.pendingMessages=[];chatStreamProgressStart();
+   const running=execute(cfg,chatAddBubble('assistant','',false),request);
+   await until(()=>controller,'No synthetic table stream');
+   send('delta',{text:shortTablePrefix});
+   await until(()=>visible().length===2,'Short prefix before table did not split: '+mode);
+   const first=visible()[0];
+   send('delta',{text:shortTableBody});
+   await until(()=>visible().length===1&&!!visible()[0].querySelector('.chat-md table tbody tr'),'Short table did not merge into a single table bubble: '+mode);
+   check(visible()[0]===first,'Table merge replaced the first bubble');
+   send('done',{});check(await running,'Table completion failed: '+mode);
+   const replies=chatMessages.filter(m=>m.role==='assistant');
+   check(replies.length===1&&replies[0].text===shortTableFull,'Completed short table reply was split or altered: '+mode);
+   const finalBubble=document.querySelector('.chat-bubble.assistant');
+   check(finalBubble&&finalBubble.querySelectorAll('.chat-md table thead th').length===2&&finalBubble.querySelectorAll('.chat-md table tbody td').length===2,'Final short table did not render <table>: '+mode);
+   check(chatMessageCopyText(replies[0])===shortTableFull,'Table reply copy text changed');
+   results.push({mode,shortTableMerged:true,tableRendered:true,copyOriginal:true});
+  }
+  for(const mode of [true,'auto']){
+   reset(mode);
+   const postsBefore=requests;
+   chatReadDelivery=async()=>{receipts++;return {found:true,turn_id:'auto-mode-turn',turn_matched:true,assistant_text:shortTableFull,assistant_thinking:'',created_at:Math.floor(Date.now()/1000),tools:[]}};
+   await chatRecoverInterruptedTurns({silent:true});
+   const replies=chatMessages.filter(m=>m.role==='assistant');
+   check(replies.length===1&&replies[0].text===shortTableFull,'Recovered short table reply was split: '+mode);
+   check(document.querySelector('.chat-bubble.assistant .chat-md table tbody td'),'Recovered short table did not render <table>: '+mode);
+   check(requests===postsBefore,'Table recovery resent request');
+   results.push({mode,tableRecoveryWhole:true});
+  }
+  check(requests===8&&receipts===5,'Unexpected chat request or repeated receipt');
   check(document.getElementById('chat-messages').scrollWidth<=document.getElementById('chat-messages').clientWidth+2,'Chat overflows horizontally');
   return {results,requests,receipts};
  }finally{
