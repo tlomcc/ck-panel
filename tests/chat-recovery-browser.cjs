@@ -7,7 +7,7 @@ const server=http.createServer((req,res)=>{
   const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname).slice(1)||'index.html',file=path.resolve(root,name);
   if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end()}
   let body=fs.readFileSync(file);
-  if(name==='index.html')body=Buffer.from(body.toString().replace('</head>','<script src="/tests/fixtures/games-boot.js"></script></head>').replace(/<script src="pwa\.js[^>]+><\/script>/g,''));
+  if(name==='index.html')body=Buffer.from(body.toString().replace('</head>','<script src="/tests/fixtures/chat-recovery-boot.js"></script></head>').replace(/<script src="pwa\.js[^>]+><\/script>/g,''));
   res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'}[path.extname(file)]||'application/octet-stream')+'; charset=utf-8');
   res.setHeader('Content-Security-Policy',"connect-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; frame-src 'none'; worker-src 'none'");res.end(body);
 });
@@ -32,7 +32,7 @@ async function run(name,fn){
         await page.evaluate(()=>{
           const turn='fixture-memory-wait',session=chatCurrentSession(),now=Date.now();
           chatMessages.push({role:'user',text:'等记忆结束后回复我',turnId:turn,ts:now-180000,inFlight:true,inFlightAt:now-180000,inFlightTurnId:turn});
-          sessionStorage.setItem('__gomoku_receipt_'+turn,JSON.stringify({ok:true,found:false,pending:true,state:'running',phase:'waiting_background',turn_id:turn,assistant_text:'',background_wait:{purpose:'memory',started_at:now/1000-180,waited_seconds:180}}));
+          sessionStorage.setItem('__recovery_receipt_'+turn,JSON.stringify({ok:true,found:false,pending:true,state:'running',phase:'waiting_background',turn_id:turn,assistant_text:'',background_wait:{purpose:'memory',started_at:now/1000-180,waited_seconds:180}}));
           chatSaveLocalMessages();
         });
         await page.reload();await page.waitForFunction(()=>chatSessionsReady&&chatInitialized);
@@ -42,19 +42,19 @@ async function run(name,fn){
         assert(await page.locator('#chat-wait-actions').isVisible());
         await page.screenshot({path:path.join(out,'reopened-memory-wait.png')});
         await page.evaluate(()=>{
-          const turn='fixture-memory-wait',key='__gomoku_receipt_'+turn,value=JSON.parse(sessionStorage.getItem(key));
+          const turn='fixture-memory-wait',key='__recovery_receipt_'+turn,value=JSON.parse(sessionStorage.getItem(key));
           value.phase='requesting';delete value.background_wait;sessionStorage.setItem(key,JSON.stringify(value));
         });
         await page.locator('#chat-wait-actions button').first().click();
         await page.waitForFunction(()=>document.getElementById('chat-wait-note').textContent.includes('后台请求尚未返回正文'));
         await page.evaluate(()=>{
-          const turn='fixture-memory-wait',key='__gomoku_receipt_'+turn,value=JSON.parse(sessionStorage.getItem(key));
+          const turn='fixture-memory-wait',key='__recovery_receipt_'+turn,value=JSON.parse(sessionStorage.getItem(key));
           value.phase='generating';value.assistant_text='我在';sessionStorage.setItem(key,JSON.stringify(value));
         });
         await page.locator('#chat-wait-actions button').first().click();
         await page.waitForFunction(()=>document.getElementById('chat-wait-note').textContent.includes('正文 2 字'));
         await page.evaluate(()=>{
-          const turn='fixture-memory-wait',key='__gomoku_receipt_'+turn,value=JSON.parse(sessionStorage.getItem(key));
+          const turn='fixture-memory-wait',key='__recovery_receipt_'+turn,value=JSON.parse(sessionStorage.getItem(key));
           Object.assign(value,{found:true,pending:false,state:'complete',phase:'complete',turn_matched:true,assistant_text:'我在，已经完成。',created_at:Date.now()/1000});
           sessionStorage.setItem(key,JSON.stringify(value));
         });

@@ -195,20 +195,8 @@ async function layout(page){
    assert.equal(recovery.tools[0].unchanged,true,'recovery keeps original metadata');
    assert.equal(await page.locator('.chat-tool-card').count(),0,'a recovered keep receipt is also hidden');
    await page.screenshot({animations:'disabled',path:path.join(out,'recovered-'+width+'-'+dark+'.png')});
-   const game=await page.evaluate(memory=>{
-    const message={role:'assistant',text:'【落子：I9】',turnId:'game-memory-fixture',ts:Date.now(),
-     gameReply:{gameId:'memory-game',requestId:'memory-move',notice:'小克落子 I9'},tools:[memory]};
-    chatMessages=[message];chatCurrentSession().messages=chatMessages;
-    const original=JSON.stringify(message),html=chatRenderMessageRow(message,0);
-    const container=document.createElement('div');container.innerHTML=html;
-    return {view:CKGames.messageView(message),cards:container.querySelectorAll('.chat-tool-card').length,
-     bubbles:container.querySelectorAll('.chat-bubble').length,notice:container.querySelector('.ck-game-event').textContent,
-     preserved:JSON.stringify(message)===original};
-   },tool('done',{saved:false,unchanged:true,result_preview:'主动记忆保持原样'}));
-   assert.equal(game.view.text,'');assert.equal(game.cards,0);assert.equal(game.bubbles,0);
-   assert(game.notice.includes('小克落子 I9'));assert(game.preserved,'a no-op memory receipt cannot create a blank game speech bubble');
    assert.deepEqual(errors,[]);
-   results.push({width,dark,early_memory_status:true,private_arguments_hidden:true,stalled_and_resumed:true,saved_keep_error:true,unchanged_update_hidden:true,persisted_records_hidden:true,reload_and_recovery_hidden:true,recovered_once_without_resend:true,game_event_without_empty_bubble:true,raw_records_preserved:true,transport_prefix_preserved:true,no_unchanged_refresh:true,stop_cleans_status:true,ordinary_tool_preserved:true,no_extra_request:true,layout:true,page_errors:0});
+   results.push({width,dark,early_memory_status:true,private_arguments_hidden:true,stalled_and_resumed:true,saved_keep_error:true,unchanged_update_hidden:true,persisted_records_hidden:true,reload_and_recovery_hidden:true,recovered_once_without_resend:true,raw_records_preserved:true,transport_prefix_preserved:true,no_unchanged_refresh:true,stop_cleans_status:true,ordinary_tool_preserved:true,no_extra_request:true,layout:true,page_errors:0});
    await page.close();
   }
  }finally{await browser.close();server.close()}

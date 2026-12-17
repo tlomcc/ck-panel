@@ -40,8 +40,6 @@ body.dark #tab-chat,body.theme-dark #tab-chat{--ck-chat-meta-ink:rgba(173,192,18
 #tab-chat .chat-head .chat-quick-fact-menu{width:184px;max-width:min(320px,calc(100vw - 32px));padding:var(--ck-space-1);border:1px solid var(--ck-line);border-radius:var(--ck-radius-md);background:var(--ck-surface);box-shadow:var(--ck-shadow-md)}
 #tab-chat .chat-head .chat-quick-fact-menu button{min-height:var(--ck-tap);padding:0 var(--ck-space-3);gap:var(--ck-space-3);border-radius:var(--ck-radius-sm);font-size:var(--ck-fz-md);font-weight:400;line-height:1.4}
 #tab-chat .chat-head .chat-quick-fact-menu button[aria-checked="true"]{font-weight:600}
-/* 返回游戏条：贴顶栏的通栏提示条，13px，内边距 8 12，整条可点（高 44） */
-#tab-chat .chat-game-return{min-height:var(--ck-tap);padding:var(--ck-space-2) var(--ck-space-3);border-bottom-color:var(--ck-line);font-size:var(--ck-fz-sm);line-height:1.4}
 /* 等待操作条：13px、圆角 8、内边距 8 12；键可见高 32，::after 把点按盒补到 44 */
 #tab-chat .chat-wait-actions{margin:var(--ck-space-2) var(--ck-space-3);padding:var(--ck-space-2) var(--ck-space-3);border-radius:var(--ck-radius-sm);font-size:var(--ck-fz-sm);line-height:1.4}
 #tab-chat .chat-wait-actions>div{gap:var(--ck-space-2);margin-top:var(--ck-space-2)}

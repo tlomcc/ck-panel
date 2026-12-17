@@ -167,7 +167,7 @@ function chatDailyDigestNormalize(list){
   }).filter(function(row){if(seen.has(row.id))return false;seen.add(row.id);return true});
 }
 function chatDigestMigrateCycles(session,cfg){
-  if(!session||session.gameWindow)return false;
+  if(!session)return false;
   if(typeof chatDigestReleaseCompletedRun==='function')chatDigestReleaseCompletedRun(session,cfg);
   var rows=chatDailyDigestNormalize(session.dailyDigests);
   if(rows.some(function(row){return row.kind==='cycle'}))return false;

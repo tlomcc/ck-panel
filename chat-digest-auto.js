@@ -39,7 +39,7 @@ function chatAutoDigestWanted(cfg,session){
 // Reserve one retained turn for the incoming reply; source keys stay identical
 // to a normal trim prepared after that reply. This payload never enters Claude.
 function chatAutoDigestPrepareChat(cfg,session,pending){
-  if(!chatAutoDigestSubscription()||!session||session.gameWindow)return null;
+  if(!chatAutoDigestSubscription()||!session)return null;
   if(!chatAutoDigestConfigured(cfg))return {seed:{enabled:false,auto_window_enabled:cfg.digestAutoWindow!==false}};
   if(session.digestAutoSetting&&session.digestAutoSetting.scope===chatNightlyScope(cfg))return null;
   if(session.digestManualTrim||session.digestModelRun||session.digestManualPending||session.digestSettingsPending||
@@ -100,7 +100,7 @@ function chatAutoDigestEvaluate(){
   if(!chatSessionsReady)return Promise.resolve(false);
   var cfg=chatLoadConfig(),session=chatCurrentSession();
   chatAutoDigestFlushSettings(cfg);
-  if(!session||session.gameWindow||!cfg.panelKey)return Promise.resolve(false);
+  if(!session||!cfg.panelKey)return Promise.resolve(false);
   if(chatAutoDigestTasks.has(session.id))return chatAutoDigestTasks.get(session.id);
   var task=chatAutoDigestRun(cfg,session).catch(function(){return false}).then(function(done){chatAutoDigestTasks.delete(session.id);return done});
   chatAutoDigestTasks.set(session.id,task);return task;
@@ -634,7 +634,7 @@ async function chatAutoDigestControl(session,action,runId){
 }
 function chatAutoDigestQueueSetting(cfg){
   var scope=chatNightlyScope(cfg),enabled=cfg.digestAutoWindow!==false;
-  (chatSessions||[]).filter(function(s){return !s.gameWindow}).forEach(function(session){
+  (chatSessions||[]).forEach(function(session){
     session.digestAutoSetting={scope:scope,enabled:enabled,id:'setting-'+Date.now()+'-'+Math.random().toString(36).slice(2,10),retryAt:0};
   });
   chatSaveSessions();
@@ -643,7 +643,7 @@ function chatAutoDigestQueueSetting(cfg){
 function chatAutoDigestFlushSettings(cfg){
   cfg=cfg||chatLoadConfig();if(!cfg.panelKey)return Promise.resolve(false);
   var scope=chatNightlyScope(cfg);
-  var tasks=(chatSessions||[]).filter(function(s){return !s.gameWindow&&s.digestAutoSetting&&s.digestAutoSetting.scope===scope}).map(function(session){
+  var tasks=(chatSessions||[]).filter(function(s){return s.digestAutoSetting&&s.digestAutoSetting.scope===scope}).map(function(session){
     var key=scope+':'+session.id,pending=session.digestAutoSetting;
     if(chatAutoDigestSettingSyncs.has(key))return chatAutoDigestSettingSyncs.get(key);
     if(pending.retryAt>Date.now())return Promise.resolve(false);

@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v445-table-whole-reply';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v446-remove-games';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -693,7 +693,6 @@ function startPanelDataApp(){
     localStorage.removeItem('ckPanelAfterUpdateTab');
   }catch(e){}
   if(location.hash==='#token-usage')startTab='token-usage';
-  if(location.hash==='#games')startTab='games';
   if(!document.getElementById('tab-'+startTab))startTab='chat';
   switchPanelTab(startTab);
   // 启动遮罩以前要等 MCP 记忆分类全部读完才收；那套隐藏页已经删掉了，
@@ -4565,8 +4564,6 @@ function chatNormalizeSession(s){
     created:created,
     updated:updated,
     messages:Array.isArray(s.messages)?s.messages.slice():[],
-    gomoku:s.gomoku&&typeof s.gomoku==='object'?JSON.parse(JSON.stringify(s.gomoku)):null,
-    gameWindow:s.gameWindow&&typeof s.gameWindow==='object'?JSON.parse(JSON.stringify(s.gameWindow)):null,
     transportMessages:Array.isArray(s.transportMessages)?s.transportMessages.slice():[],
     transportUpdated:Number(s.transportUpdated||0)||0,
     lastChatActivityAt:Number(s.lastChatActivityAt)||0,
@@ -7014,8 +7011,6 @@ function chatSessionStorageData(maxSessions,maxVisible,maxTransport){
       created:s.created,
       updated:s.updated,
       messages:chatLimitArray(s.messages,maxVisible),
-      gomoku:s.gomoku,
-      gameWindow:s.gameWindow,
       transportMessages:chatLimitArray(s.transportMessages,maxTransport),
       transportUpdated:Number(s.transportUpdated||0)||0,
     lastChatActivityAt:Number(s.lastChatActivityAt)||0,
@@ -7354,7 +7349,6 @@ function chatSaveLocalMessages(){
   chatSaveSessions();
   chatRenderSessions();
   chatRenderTrimState();
-  if(typeof window==='object'&&window.CKGames)window.CKGames.onChatUpdate();
 }
 var chatDeferredSessionIds={};
 function chatFlushDeferredSessionSave(){
@@ -7383,7 +7377,6 @@ function chatSaveLocalMessagesDeferred(){
   s.messages=chatLimitArray(chatMessages,CHAT_MAX_VISIBLE_MESSAGES);
   s.updated=Date.now();
   chatScheduleSessionSave(s.id);
-  if(typeof window==='object'&&window.CKGames)window.CKGames.onChatUpdate();
 }
 function chatInsertRenderedMessageRow(box,html,index){
   if(!box)return;
@@ -7465,7 +7458,6 @@ function chatReleaseSendingUi(request){
   chatActiveRequest=null;
   chatRestoreSendButton();
   if(typeof ckRefreshSubscription==='function')ckRefreshSubscription();
-  if(typeof window==='object'&&window.CKGames)window.CKGames.onChatUpdate();
   return true;
 }
 function chatFinalizeStoppedRequest(request){
@@ -7800,7 +7792,6 @@ function chatShowTrimFailure(message,syncOnly){
   },100);
 }
 async function chatApplyAutoTrimForPendingBatch(cfg,submittedPending,requestState,opts){
-  if(chatCurrentSession().gameWindow)return {trimmed:false,boundary:false,dropped:0};
   // Both the idle timer and a new send share this barrier.
   while(chatTrimTransaction)await chatTrimTransaction;
   var activationSession=chatCurrentSession();
@@ -8151,7 +8142,6 @@ function chatSaveAutoCleanSetting(auto){
 }
 // 页面在线时的执行路径，挂在既有的 15 秒定时器和"回复落定"那一下上，不新开定时器。
 async function chatMaybeAutoClean(opts){
-  if(chatCurrentSession().gameWindow)return;
   if(chatWakeStatusStale(chatCurrentSession()))return;
   opts=opts||{};
   if(chatAutoCleanBusy||chatSending||chatIdleTrimBusy||chatTrimBusy)return;
@@ -8206,7 +8196,6 @@ async function chatMaybeAutoClean(opts){
   }
 }
 function chatWindowContextMessages(messages){
-  if(messages===undefined&&window.CKGameWindow)messages=window.CKGameWindow.contextRows(chatCurrentSession(),chatMessages);
   return (messages||chatMessages||[]).filter(function(m){
     if(!m||typeof m!=='object')return false;
     if(m.role!=='user'&&m.role!=='assistant')return false;
@@ -8806,8 +8795,6 @@ function chatSplitThinkingText(src,opts){
 // 复制这一条就只给这一条：思考链是独立的块，不能跟着正文一起被复制走。
 function chatMessageCopyText(m){
   if(!m)return '';
-  var gameView=window.CKGames&&window.CKGames.messageView(m);
-  if(gameView)return gameView.text||gameView.notice||'';
   var raw=String(m.text||'');
   if(!raw)return '';
   var parsed=chatSplitThinkingText(raw);
@@ -8956,8 +8943,6 @@ function chatPatchStreamMarkup(element,html){
 }
 function chatRenderAssistantParts(rawText,streaming,tools,messageIndex,nativeThinking,showNativeThinking,thinkingTiming){
   var split=chatSplitThinkingText(rawText,{suppressThinking:streaming===true,hideUnclosedThinking:streaming===true});
-  var gameMessage=typeof messageIndex==='number'&&chatMessages[messageIndex];
-  if(gameMessage&&window.CKGames)split.text=window.CKGames.replyText(split.text,gameMessage.turnId,streaming,gameMessage);
   var toolTrace=chatRenderToolTrace(tools);
   var tagged=split.text?chatRenderTaggedFileMessage(split.text,'assistant',{messageIndex:messageIndex}):null;
   var body=split.text?(tagged!==null?tagged:'<div class="chat-md">'+chatRenderMarkdown(split.text||'')+'</div>'):'';
@@ -9883,7 +9868,7 @@ document.addEventListener('keydown',function(e){
 window.addEventListener('pagehide',function(){if(chatActiveRequest){chatActiveRequest.hiddenAt=Date.now();if(chatActiveRequest.checkpointReply)chatActiveRequest.checkpointReply();}chatFlushDeferredSessionSave();chatFlushDebugSave()});
 document.addEventListener('visibilitychange',function(){
   if(document.hidden){if(chatActiveRequest){chatActiveRequest.hiddenAt=Date.now();if(chatActiveRequest.checkpointReply)chatActiveRequest.checkpointReply();}chatFlushDeferredSessionSave();chatFlushDebugSave()}
-  if(!document.hidden&&(currentPanelTab==='chat'||currentPanelTab==='games')){
+  if(!document.hidden&&currentPanelTab==='chat'){
     chatUpdateCacheExpiryHint(true);
     // 回到前台就检查有没有"发出去了却没收到回复"的那一轮：
     // 这正是用户中途退出 CK 的那个场景，页面没被杀只是被冻结时也走这条。
@@ -9891,7 +9876,7 @@ document.addEventListener('visibilitychange',function(){
   }
 });
 window.addEventListener('pageshow',function(){
-  if(currentPanelTab==='chat'||currentPanelTab==='games')chatResumeAfterVisibility();
+  if(currentPanelTab==='chat')chatResumeAfterVisibility();
 });
 function chatMessagesBox(){
   return document.getElementById('chat-messages');
@@ -10036,7 +10021,6 @@ function chatRestoreOpenAuxBlocks(box,state){
   });
 }
 function chatRenderMessages(opts){
-  if(window.CKGames&&window.CKGames.renderReturn)window.CKGames.renderReturn();
   opts=opts||{};
   chatRenderCurrentThinking();
   var box=chatMessagesBox();
@@ -10379,17 +10363,8 @@ function chatSwitchMessageVersion(i,dir){
   chatSaveLocalMessages();
   chatRenderMessages({respectUserScroll:true});
 }
-function chatGameEventHtml(text){
-  if(!text)return '';
-  if(window.CKGames&&window.CKGames.eventElement)return window.CKGames.eventElement(text).outerHTML;
-  return '<div class="ck-game-event"><span class="ck-game-event-label">系统提示</span><span>'+esc(text)+'</span></div>';
-}
 function chatRenderMessageRow(m,i){
   var rowAttrs=' data-chat-index="'+String(i)+'" data-chat-key="'+chatMessageRenderKey(m,i)+'"';
-  var gameView=window.CKGames&&window.CKGames.messageView(m);
-  if(gameView&&gameView.automatic){
-    return '<div class="chat-msg-row notice'+(m.role==='pending_user'?' pending':'')+'"'+rowAttrs+'>'+chatGameEventHtml(gameView.notice)+(m.sendFailed?chatSendFailureHtml(m,i):'')+'</div>';
-  }
   if(m&&m.role==='notice'){
     if(m.kind==='cache-expired'&&!chatShouldShowCacheExpiryNotice())return '';
     var time='<div class="chat-msg-time">'+esc(chatFullTimeLabel(m.ts))+'</div>';
@@ -10423,7 +10398,6 @@ function chatRenderMessageRow(m,i){
   var fileCount=chatMessageFileCount(m&&m.text);
   var bubbleState=(imageCount?' has-images':'')+(fileCount?' has-files':'')+(imageCount&&!String((m&&m.text)||'').trim()?' image-only':'');
   var bubble='<div class="chat-bubble '+role+(pending?' pending':'')+bubbleState+'" data-i="'+i+'">'+inner+'</div>';
-  if(gameView&&!gameView.text.trim()&&!(assistantParts&&assistantParts.toolTrace)){bubble='';tools='';}
   var versionNav=pending?'':chatVersionNavHtml(m,i,role);
   // 助手这边翻的是"整轮回复的版本"（重新生成攒出来的），挂在这一组的最后一条上，
   // 和重新生成按钮同一行位置，避免用户在中间某个气泡下面找翻页。
@@ -10431,7 +10405,7 @@ function chatRenderMessageRow(m,i){
   var animKey=chatMessageAnimKey(m);
   var fresh=chatFreshMessageKeys.has(animKey)?' chat-fresh':'';
   var staggered=chatStaggeredMessageKeys.has(animKey)?' chat-staggered':'';
-  return '<div class="chat-msg-row '+(gameView&&!bubble?'notice':role)+(pending?' pending':'')+(m&&m.sendFailed?' send-failed':'')+(m&&m.sendFailed&&m.sendFailureCode?' subscription-failed':'')+(assistantError?' state-error':'')+(assistantStopped?' state-stopped':'')+fresh+staggered+'"'+rowAttrs+'>'+(role==='assistant'?recall+thinking:'')+bubble+chatGameEventHtml(gameView&&gameView.notice)+versionNav+tools+userMeta+time+usage+'</div>';
+  return '<div class="chat-msg-row '+role+(pending?' pending':'')+(m&&m.sendFailed?' send-failed':'')+(m&&m.sendFailed&&m.sendFailureCode?' subscription-failed':'')+(assistantError?' state-error':'')+(assistantStopped?' state-stopped':'')+fresh+staggered+'"'+rowAttrs+'>'+(role==='assistant'?recall+thinking:'')+bubble+versionNav+tools+userMeta+time+usage+'</div>';
 }
 // 三个显示开关（√ / 价格 / 召回记忆框）也进消息签名。渲染路径按它们决定要不要输出
 // 那几个节点，签名里不带的话：关掉时靠 body 上的类还能藏住，重新打开却因为"签名没变"
@@ -10445,7 +10419,7 @@ function chatMessageDisplayGateKey(){
 function chatMessageRenderKey(m,i){
   if(!m)return 'empty-'+String(i);
   var next=chatMessages[i+1];
-   var signature=[chatMessageDisplayGateKey(),chatActiveSessionId,m.role,m.ts,m.text,m.thinking,m.sendFailed,m.sendFailureCode,m.failed,m.error,m.stopped,m.status,m.cacheHit,m.cacheRead,m.cacheCreate,m.cacheState,m.cacheInputTotal,m.cacheRatio,m.waitMs,m.apiCost,m.apiCostStatus,m.apiCostCurrency,m.versionIndex,m.tkIn,m.tkOut,m.tkRead,m.tkCreate,chatAssistantVariantSignature(m,i),chatMessageImages(m).length,m.recall&&m.recall.chars,(m.tools||[]).length,next&&next.role,m.ckGame&&m.ckGame.event,m.gameReply&&m.gameReply.notice].join('|');
+   var signature=[chatMessageDisplayGateKey(),chatActiveSessionId,m.role,m.ts,m.text,m.thinking,m.sendFailed,m.sendFailureCode,m.failed,m.error,m.stopped,m.status,m.cacheHit,m.cacheRead,m.cacheCreate,m.cacheState,m.cacheInputTotal,m.cacheRatio,m.waitMs,m.apiCost,m.apiCostStatus,m.apiCostCurrency,m.versionIndex,m.tkIn,m.tkOut,m.tkRead,m.tkCreate,chatAssistantVariantSignature(m,i),chatMessageImages(m).length,m.recall&&m.recall.chars,(m.tools||[]).length,next&&next.role].join('|');
   var memo=chatMessageRenderMemo.get(m);
   if(memo&&memo.signature===signature)return memo.key;
   var hash=2166136261;
@@ -11041,8 +11015,6 @@ async function chatSubmitPendingMessages(options){
   var requestState=options.requestState||null;
   try{
   chatInit();
-  if(options.gameAutomation&&chatSending)return;
-  if(window.CKGameWindow)window.CKGameWindow.beforeSend(chatCurrentSession());
   chatFlushAssistantRevealQueue();
   if(chatSending&&!options.sendingStarted){
     if(chatSendButtonCanStop())chatStopMessage();
@@ -11162,20 +11134,13 @@ async function chatSubmitPendingMessages(options){
   chatMaybeSyncSystemPrompt({beforeRequest:true});
   var syncedPrompts=chatLoadConfig();
   cfg.system=syncedPrompts.system;cfg.thinkingPrompt=syncedPrompts.thinkingPrompt;cfg.fakeThinkingPrompt=syncedPrompts.fakeThinkingPrompt;
-  // Per-game settings are request-local; never save them over the main window's settings.
-  var gameWindow=window.CKGameWindow&&window.CKGameWindow.profile(chatCurrentSession());
-  if(gameWindow)cfg=window.CKGameWindow.config(cfg,chatCurrentSession());
   if(typeof chatScheduleNightlySync==='function')chatScheduleNightlySync();
   if(requestState&&requestState.stopped)return;
   var timeReminderContext=chatTimeReminderContext(chatCurrentSession(),chatMessages,pending);
-  var trimResult=gameWindow||options.gameAutomation?{trimmed:false}:await chatAwaitPreparation(chatApplyAutoTrimForPendingBatch(cfg,pending,requestState),requestState,'准备上下文');
-  var digestSync=gameWindow?null:chatDigestPendingSync(chatCurrentSession(),cfg);
+  var trimResult=await chatAwaitPreparation(chatApplyAutoTrimForPendingBatch(cfg,pending,requestState),requestState,'准备上下文');
+  var digestSync=chatDigestPendingSync(chatCurrentSession(),cfg);
   if(digestSync){digestSync.turnId=requestTurnId;chatSaveSessions();}
   if(requestState&&requestState.stopped)return;
-  if(window.CKGames&&pending.some(function(m){return m&&m.ckGame})){
-    window.CKGames.preparePending(chatCurrentSession(),pending);
-    text=pending.map(function(m){return String(m.text||'').trim()}).filter(Boolean).join('\n\n');
-  }
   var windowMessagesForRequest=chatWindowContextMessages();
   var minimalClock=cfg.minimalTimeEnabled===true?new Date(submitTs+8*3600000).toISOString().slice(0,16).replace('T',' '):'';
   if(cfg.minimalTimeCleanEachRound===true){
@@ -11359,8 +11324,7 @@ async function chatSubmitPendingMessages(options){
   // 这份可见历史整份发过去——发出去的永远等于屏幕上显示的。
   if(!transportForRequest.length)body.window_messages=windowMessagesForRequest;
   if(typeof chatDigestQueueForReply==='function')body.digest_queue=chatDigestQueueForReply(cfg,currentSession);
-  if(gameWindow)body=window.CKGameWindow.body(body,currentSession);
-  if(!gameWindow&&!regenerateRequest&&typeof chatAutoDigestPrepareChat==='function'){
+  if(!regenerateRequest&&typeof chatAutoDigestPrepareChat==='function'){
     try{
       var autoDigestChat=chatAutoDigestPrepareChat(cfg,currentSession,pending);
       if(autoDigestChat){
@@ -11450,7 +11414,6 @@ async function chatSubmitPendingMessages(options){
     chatRenderCurrentThinking({sessionId:cfg.sessionId,turnId:requestTurnId,text:allThinking});
     var visibleThinking=[cfg.nativeThinkingVisible===false?'':nativeThinkingText,parsed.thinking].filter(Boolean).join('\n\n');
     streamBodyTarget=String(parsed.text||'');
-    if(window.CKGames)streamBodyTarget=window.CKGames.replyText(streamBodyTarget,requestTurnId,true);
     var visibleBody=streamPacer.next(streamBodyTarget,Date.now(),streamForceText||streamReducedMotion);
     var splitReply=chatShouldSplitAssistantReply(visibleBody,cfg.splitAssistantReplies)&&!chatHasMarkdownTable(streamBodyTarget);
     var units=visibleBody?(splitReply?chatNaturalUnits(visibleBody).map(function(unit){return unit.text}):[visibleBody]):[];
@@ -11856,7 +11819,6 @@ function switchPanelTab(tab,opts) {
   if(subTabs)subTabs.style.display=(tab==='apiconfig')?'grid':'none';
   var panel=document.getElementById('tab-'+tab);
   if(panel)panel.classList.add('active');
-  if(window.CKGames){if(tab==='games')window.CKGames.enter();else window.CKGames.leave();}
   if(tab==='records'&&typeof ckActiveMemoryRefresh==='function')ckActiveMemoryRefresh();
   if(tab==='apiconfig'){
     renderApiConfig();
@@ -11993,8 +11955,8 @@ function closeSidebar(){
 }
 function navTo(tab){
   closeSidebar();
-  if(tab==='token-usage'||tab==='games')history.replaceState(null,'',location.pathname+location.search+'#'+tab);
-  else if(location.hash==='#token-usage'||location.hash==='#games')history.replaceState(null,'',location.pathname+location.search);
+  if(tab==='token-usage')history.replaceState(null,'',location.pathname+location.search+'#'+tab);
+  else if(location.hash==='#token-usage')history.replaceState(null,'',location.pathname+location.search);
   switchPanelTab(tab);
 }
 
