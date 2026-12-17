@@ -1,6 +1,6 @@
 {
-  "version": "chat-v447-remove-overview-recall-lab",
+  "version": "chat-v448-mobile-sidebar-fix",
   "notes": [
-    "移除面板总览与召回实验界面及对应后端实验接口。"
+    "修复手机侧栏被聊天页面遮挡，恢复 Codex 入口。"
   ]
 }
