@@ -658,6 +658,104 @@
     return {kind:'upcoming',label:days+' 天后'};
   }
 
+  var PRESETS=[
+    {
+      key:'menstrual',
+      label:'月经周期强提醒',
+      title:'月经周期强提醒',
+      note:'提前备好卫生巾/护垫、暖宝宝与常用止痛药；注意保暖、少喝冰饮、保证休息。',
+      schedule_type:'menstrual',
+      remind_time:'08:00',
+      confirm_phrase:'已来',
+      menstrual:{
+        cycle_length:28,
+        period_length:5,
+        advance_days:2,
+        track_end:true,
+        end_confirm_phrase:'已结束'
+      }
+    },
+    {
+      key:'claude_giftcard',
+      label:'Claude 订阅礼品卡充值',
+      title:'Claude 订阅礼品卡充值',
+      note:'提前检查美区 Apple ID 余额并充值礼品卡，避免 Claude 订阅自动扣款失败。',
+      schedule_type:'monthly',
+      remind_time:'08:00',
+      confirm_phrase:'已续费'
+    },
+    {
+      key:'us_vps',
+      label:'美国 VPS 提前续费',
+      title:'美国 VPS 提前续费',
+      note:'检查美国固定 IP VPS 到期日并提前续费，防止到期停机影响订阅固定出口。',
+      schedule_type:'monthly',
+      remind_time:'08:00',
+      confirm_phrase:'已续费'
+    },
+    {
+      key:'cn_vps',
+      label:'国内 VPS 提前续费',
+      title:'国内 VPS 提前续费',
+      note:'检查国内 VPS 到期日并提前续费，保证网关与任务中心不断线。',
+      schedule_type:'monthly',
+      remind_time:'08:00',
+      confirm_phrase:'已续费'
+    },
+    {
+      key:'domain_yearly',
+      label:'年付域名 / 服务续费',
+      title:'域名提前续费',
+      note:'检查域名到期时间并提前续费。',
+      schedule_type:'yearly',
+      remind_time:'08:00',
+      confirm_phrase:'已续费'
+    }
+  ];
+
+  function normalizePresetMatchText(v){
+    return String(v||'').trim().toLowerCase().replace(/\s+/g,'');
+  }
+
+  function isPresetMatchedByItem(preset,item){
+    if(!preset||!item)return false;
+    var itemTitle=normalizePresetMatchText(item.title);
+    var presetTitle=normalizePresetMatchText(preset.title);
+    var presetLabel=normalizePresetMatchText(preset.label);
+    if(itemTitle&&(itemTitle===presetTitle||itemTitle===presetLabel))return true;
+    var key=String(preset.key||'');
+    if(key==='menstrual'||preset.schedule_type==='menstrual'){
+      if(item.schedule_type==='menstrual')return true;
+      return /(月经|经期|姨妈)/.test(itemTitle);
+    }
+    if(key==='claude_giftcard'){
+      return itemTitle.indexOf('claude')>=0||itemTitle.indexOf('礼品卡')>=0||itemTitle.indexOf('appleid')>=0;
+    }
+    if(key==='us_vps'){
+      return itemTitle.indexOf('美国')>=0&&(itemTitle.indexOf('vps')>=0||itemTitle.indexOf('服务器')>=0);
+    }
+    if(key==='cn_vps'){
+      return itemTitle.indexOf('国内')>=0&&(itemTitle.indexOf('vps')>=0||itemTitle.indexOf('服务器')>=0);
+    }
+    if(key==='domain_yearly'){
+      return itemTitle.indexOf('域名')>=0;
+    }
+    return false;
+  }
+
+  function isPresetAlreadyAdded(preset,items){
+    var list=Array.isArray(items)?items:[];
+    for(var i=0;i<list.length;i++){
+      if(isPresetMatchedByItem(preset,list[i]))return true;
+    }
+    return false;
+  }
+
+  function getAvailablePresets(items){
+    var list=Array.isArray(items)?items:[];
+    return PRESETS.filter(function(preset){return !isPresetAlreadyAdded(preset,list)});
+  }
+
   var exported={
     DEFAULT_CONFIRM_PHRASE:DEFAULT_CONFIRM_PHRASE,
     DEFAULT_REMIND_TIME:DEFAULT_REMIND_TIME,
@@ -687,7 +785,10 @@
     getDueItems:getDueItems,
     sortItemsForDisplay:sortItemsForDisplay,
     describeSchedule:describeSchedule,
-    describeStatus:describeStatus
+    describeStatus:describeStatus,
+    PRESETS:PRESETS,
+    isPresetAlreadyAdded:isPresetAlreadyAdded,
+    getAvailablePresets:getAvailablePresets
   };
 
   if(typeof module==='object'&&module.exports){
@@ -696,56 +797,6 @@
   }
 
   root.CKRemindersCore=exported;
-
-  var PRESETS=[
-    {
-      label:'月经周期强提醒',
-      title:'月经周期强提醒',
-      note:'提前备好卫生巾/护垫、暖宝宝与常用止痛药；注意保暖、少喝冰饮、保证休息。',
-      schedule_type:'menstrual',
-      remind_time:'08:00',
-      confirm_phrase:'已来',
-      menstrual:{
-        cycle_length:28,
-        period_length:5,
-        advance_days:2,
-        track_end:true,
-        end_confirm_phrase:'已结束'
-      }
-    },
-    {
-      label:'Claude 订阅礼品卡充值',
-      title:'Claude 订阅礼品卡充值',
-      note:'提前检查美区 Apple ID 余额并充值礼品卡，避免 Claude 订阅自动扣款失败。',
-      schedule_type:'monthly',
-      remind_time:'08:00',
-      confirm_phrase:'已续费'
-    },
-    {
-      label:'美国 VPS 提前续费',
-      title:'美国 VPS 提前续费',
-      note:'检查美国固定 IP VPS 到期日并提前续费，防止到期停机影响订阅固定出口。',
-      schedule_type:'monthly',
-      remind_time:'08:00',
-      confirm_phrase:'已续费'
-    },
-    {
-      label:'国内 VPS 提前续费',
-      title:'国内 VPS 提前续费',
-      note:'检查国内 VPS 到期日并提前续费，保证网关与任务中心不断线。',
-      schedule_type:'monthly',
-      remind_time:'08:00',
-      confirm_phrase:'已续费'
-    },
-    {
-      label:'年付域名 / 服务续费',
-      title:'域名提前续费',
-      note:'检查域名到期时间并提前续费。',
-      schedule_type:'yearly',
-      remind_time:'08:00',
-      confirm_phrase:'已续费'
-    }
-  ];
 
   var state={
     booted:false,
@@ -1959,6 +2010,8 @@
       bannerEl.textContent=bannerText;
     }
 
+    renderPagePresets(sorted);
+
     var listEl=$('rem-list');
     listEl.replaceChildren();
 
@@ -2224,6 +2277,40 @@
     }
   }
 
+  function renderPagePresets(sorted){
+    var presetsBar=$('rem-page-presets');
+    if(!presetsBar)return;
+    var hasItems=Array.isArray(sorted)&&sorted.length>0;
+    if((!state.loaded&&!state.items.length)||!hasItems){
+      presetsBar.hidden=true;
+      presetsBar.replaceChildren();
+      return;
+    }
+    var available=getAvailablePresets(state.items);
+    presetsBar.replaceChildren();
+    if(!available.length){
+      presetsBar.hidden=true;
+      return;
+    }
+    presetsBar.hidden=false;
+    var label=document.createElement('span');
+    label.className='rem-presets-label';
+    label.textContent='快速添加';
+    presetsBar.appendChild(label);
+    available.forEach(function(preset){
+      var btn=document.createElement('button');
+      btn.type='button';
+      btn.className='rem-preset-chip'+(preset.schedule_type==='menstrual'?' is-menstrual':'');
+      btn.dataset.presetKey=preset.key||'';
+      btn.innerHTML=(preset.schedule_type==='menstrual'?REM_ICONS.moonPetal:REM_ICONS.sparkle);
+      var txt=document.createElement('span');
+      txt.textContent='+ '+preset.label;
+      btn.appendChild(txt);
+      btn.addEventListener('click',function(){openEditorModal(null,preset)});
+      presetsBar.appendChild(btn);
+    });
+  }
+
   function ensurePageScaffold(){
     var section=$('tab-reminders');
     if(!section||$('ck-reminders-app'))return;
@@ -2247,6 +2334,7 @@
           '<div class="rem-stat"><span class="rem-stat-icon is-next">'+REM_ICONS.clock+'</span><div class="rem-stat-body"><span class="rem-stat-label">最近一次提醒</span><strong class="rem-stat-val" id="rem-stat-next">—</strong></div></div>'+
         '</div>'+
         '<div class="rem-banner" id="rem-banner" hidden></div>'+
+        '<div class="rem-presets" id="rem-page-presets" hidden></div>'+
         '<div class="rem-list" id="rem-list"></div>'+
       '</div>';
 

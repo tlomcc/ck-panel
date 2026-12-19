@@ -484,6 +484,10 @@ body:not(.chat-active):has(#tab-reminders.active) .app-header{
 }
 
 /* ── 快捷手账贴纸栏 ── */
+.rem-presets[hidden]{
+  display:none;
+}
+
 .rem-presets{
   display:flex;
   align-items:center;

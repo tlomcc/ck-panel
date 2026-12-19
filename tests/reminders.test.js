@@ -180,3 +180,25 @@ const del = core.applyMenstrualLogLocal(bf.item, {
 assert.equal(del.item.menstrual.records.length, 1);
 
 console.log('reminders + menstrual unit tests: OK');
+
+// 10. Smart quick-add preset filtering: hide existing presets, show only unadded ones
+assert.equal(core.getAvailablePresets([]).length, core.PRESETS.length);
+const liveLikeItems = [
+  { id: '1', title: 'Claude 订阅礼品卡充值', schedule_type: 'monthly' },
+  { id: '2', title: '美国 VPS 提前续费', schedule_type: 'monthly' },
+  { id: '3', title: '主域名 tlomcc.cc.cd 提前续期', schedule_type: 'yearly' },
+  { id: '4', title: '备用域名 tlomcc.us.ci 提前续期', schedule_type: 'yearly' },
+  { id: '5', title: '月经周期强提醒', schedule_type: 'menstrual' },
+];
+const remain = core.getAvailablePresets(liveLikeItems);
+assert.deepEqual(remain.map((x) => x.key), ['cn_vps']);
+
+const allAdded = liveLikeItems.concat([
+  { id: '6', title: '国内 VPS 提前续费', schedule_type: 'monthly' },
+]);
+assert.deepEqual(core.getAvailablePresets(allAdded), []);
+
+// Removing Claude reminder brings claude_giftcard preset back
+const withoutClaude = allAdded.filter((x) => x.id !== '1');
+assert.deepEqual(core.getAvailablePresets(withoutClaude).map((x) => x.key), ['claude_giftcard']);
+console.log('reminders smart quick-add preset tests: OK');

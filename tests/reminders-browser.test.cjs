@@ -305,9 +305,31 @@ async function run() {
       await page.waitForFunction(() => !document.getElementById('ck-rem-mlog-modal').classList.contains('open'));
       assert.equal(items[2].menstrual.phase, 'waiting_start', `${vp.name}: period ended cleanly`);
 
-      // 7. Verify "快速添加" bar is hidden on the page, and create a new menstrual reminder via editor modal preset chip
-      assert.equal(await page.locator('#rem-page-presets').count(), 0, `${vp.name}: #rem-page-presets should not be rendered`);
-      assert(!pageText.includes('快速添加'), `${vp.name}: page should not show 快速添加`);
+      // 7. Verify "快速添加" only displays unadded presets (cn_vps & domain_yearly), hides already-added ones, and hides the whole bar once all are added
+      assert.equal(await page.locator('#rem-page-presets').isVisible(), true, `${vp.name}: #rem-page-presets should be visible when unadded presets exist`);
+      const initialPresetKeys = await page.locator('#rem-page-presets .rem-preset-chip').evaluateAll((els) => els.map((e) => e.dataset.presetKey));
+      assert.deepEqual(initialPresetKeys, ['cn_vps', 'domain_yearly'], `${vp.name}: only unadded presets should show`);
+
+      // Add cn_vps via quick-add -> cn_vps disappears, only domain_yearly remains
+      await page.locator('#rem-page-presets .rem-preset-chip[data-preset-key="cn_vps"]').click();
+      await page.waitForSelector('#ck-reminder-editor-modal.open', { timeout: 5000 });
+      await page.fill('#ck-rem-f-date', '2026-12-28');
+      await page.click('#ck-rem-editor-save');
+      await page.waitForFunction(() => !document.getElementById('ck-reminder-editor-modal').classList.contains('open'));
+      assert.equal(items.length, 4, `${vp.name}: should have 4 items after adding cn_vps`);
+      const afterCnKeys = await page.locator('#rem-page-presets .rem-preset-chip').evaluateAll((els) => els.map((e) => e.dataset.presetKey));
+      assert.deepEqual(afterCnKeys, ['domain_yearly'], `${vp.name}: cn_vps should be hidden after adding`);
+
+      // Add domain_yearly via quick-add -> all presets added -> entire #rem-page-presets bar hides
+      await page.locator('#rem-page-presets .rem-preset-chip[data-preset-key="domain_yearly"]').click();
+      await page.waitForSelector('#ck-reminder-editor-modal.open', { timeout: 5000 });
+      await page.fill('#ck-rem-f-date', '2027-06-01');
+      await page.click('#ck-rem-editor-save');
+      await page.waitForFunction(() => !document.getElementById('ck-reminder-editor-modal').classList.contains('open'));
+      assert.equal(items.length, 5, `${vp.name}: should have 5 items after adding domain_yearly`);
+      assert.equal(await page.locator('#rem-page-presets').isVisible(), false, `${vp.name}: #rem-page-presets should auto-hide once all presets are added`);
+
+      // Editor modal presets still work via "+ 新建提醒"
       await page.click('#rem-add-btn');
       await page.waitForSelector('#ck-reminder-editor-modal.open', { timeout: 5000 });
       await page.locator('#ck-rem-editor-presets .rem-preset-chip.is-menstrual').click();
@@ -317,7 +339,7 @@ async function run() {
       await page.fill('#ck-rem-f-m-last', '2026-12-01');
       await page.click('#ck-rem-editor-save');
       await page.waitForFunction(() => !document.getElementById('ck-reminder-editor-modal').classList.contains('open'));
-      assert.equal(items.length, 4, `${vp.name}: should have 4 items after creating new menstrual reminder`);
+      assert.equal(items.length, 6, `${vp.name}: should have 6 items after creating new menstrual reminder`);
 
       // 8. Verify zero horizontal overflow
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

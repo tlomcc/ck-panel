@@ -1,10 +1,10 @@
 {
-  "version": "chat-v454-reminders-hide-quick-add",
+  "version": "chat-v455-reminders-smart-quick-add",
   "notes": [
-    "隐藏强制提醒管理页的「快速添加」栏，页面更简洁清爽（点「+ 新建提醒」弹窗内仍可使用快捷模板）",
+    "强制提醒「快速添加」改为按已有提醒智能过滤：已经添加过的预设自动隐藏，未添加的继续显示，全部添加后整栏自动隐藏",
     "保持 v453 全屏铺满布局与奶油玫瑰/丝绒梅子柔美手账视觉"
   ],
-  "short_version": "v454",
-  "cache_name": "ck-panel-shell-v468-chat-v454-reminders-hide-quick-add",
-  "updated_at": "2026-12-19T13:30:00+08:00"
+  "short_version": "v455",
+  "cache_name": "ck-panel-shell-v469-chat-v455-reminders-smart-quick-add",
+  "updated_at": "2026-12-19T13:37:00+08:00"
 }
