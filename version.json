@@ -1,10 +1,10 @@
 {
-  "version": "chat-v453-reminders-edge-to-edge",
+  "version": "chat-v454-reminders-hide-quick-add",
   "notes": [
-    "强制提醒管理页 100% 真全屏铺满：直接消除外层 #page-memory 左右边距与限宽，手机端卡片贴边 0px 铺满，平板/电脑端同步全宽",
-    "保留 v452 强制提醒弹窗宽屏表现与奶油玫瑰/丝绒梅子视觉体系"
+    "隐藏强制提醒管理页的「快速添加」栏，页面更简洁清爽（点「+ 新建提醒」弹窗内仍可使用快捷模板）",
+    "保持 v453 全屏铺满布局与奶油玫瑰/丝绒梅子柔美手账视觉"
   ],
-  "short_version": "v453",
-  "cache_name": "ck-panel-shell-v467-chat-v453-reminders-edge-to-edge",
-  "updated_at": "2026-12-19T11:20:00+08:00"
+  "short_version": "v454",
+  "cache_name": "ck-panel-shell-v468-chat-v454-reminders-hide-quick-add",
+  "updated_at": "2026-12-19T13:30:00+08:00"
 }

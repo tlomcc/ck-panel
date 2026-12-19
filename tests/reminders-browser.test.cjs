@@ -305,9 +305,12 @@ async function run() {
       await page.waitForFunction(() => !document.getElementById('ck-rem-mlog-modal').classList.contains('open'));
       assert.equal(items[2].menstrual.phase, 'waiting_start', `${vp.name}: period ended cleanly`);
 
-      // 7. Create a new menstrual reminder via preset chip
-      await page.locator('#rem-page-presets .rem-preset-chip.is-menstrual').click();
+      // 7. Verify "快速添加" bar is hidden on the page, and create a new menstrual reminder via editor modal preset chip
+      assert.equal(await page.locator('#rem-page-presets').count(), 0, `${vp.name}: #rem-page-presets should not be rendered`);
+      assert(!pageText.includes('快速添加'), `${vp.name}: page should not show 快速添加`);
+      await page.click('#rem-add-btn');
       await page.waitForSelector('#ck-reminder-editor-modal.open', { timeout: 5000 });
+      await page.locator('#ck-rem-editor-presets .rem-preset-chip.is-menstrual').click();
       assert.equal(await page.inputValue('#ck-rem-f-schedule'), 'menstrual');
       assert.equal(await page.locator('#ck-rem-f-m-last-wrap').isVisible(), true);
       await page.fill('#ck-rem-f-title', '测试新建月经提醒');

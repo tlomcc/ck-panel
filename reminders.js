@@ -2247,29 +2247,12 @@
           '<div class="rem-stat"><span class="rem-stat-icon is-next">'+REM_ICONS.clock+'</span><div class="rem-stat-body"><span class="rem-stat-label">最近一次提醒</span><strong class="rem-stat-val" id="rem-stat-next">—</strong></div></div>'+
         '</div>'+
         '<div class="rem-banner" id="rem-banner" hidden></div>'+
-        '<div class="rem-presets" id="rem-page-presets"></div>'+
         '<div class="rem-list" id="rem-list"></div>'+
       '</div>';
 
     $('rem-refresh-btn').addEventListener('click',function(){refreshFromServer({silent:false})});
     $('rem-add-btn').addEventListener('click',function(){openEditorModal(null,null)});
 
-    var presetsBar=$('rem-page-presets');
-    var label=document.createElement('span');
-    label.className='rem-presets-label';
-    label.textContent='快速添加';
-    presetsBar.appendChild(label);
-    PRESETS.forEach(function(preset){
-      var btn=document.createElement('button');
-      btn.type='button';
-      btn.className='rem-preset-chip'+(preset.schedule_type==='menstrual'?' is-menstrual':'');
-      btn.innerHTML=(preset.schedule_type==='menstrual'?REM_ICONS.moonPetal:REM_ICONS.sparkle);
-      var txt=document.createElement('span');
-      txt.textContent='+ '+preset.label;
-      btn.appendChild(txt);
-      btn.addEventListener('click',function(){openEditorModal(null,preset)});
-      presetsBar.appendChild(btn);
-    });
   }
 
   function boot(){
