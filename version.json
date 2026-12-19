@@ -1,10 +1,11 @@
 {
-  "version": "chat-v455-reminders-smart-quick-add",
+  "version": "chat-v456-task-attachments",
   "notes": [
-    "强制提醒「快速添加」改为按已有提醒智能过滤：已经添加过的预设自动隐藏，未添加的继续显示，全部添加后整栏自动隐藏",
-    "保持 v453 全屏铺满布局与奶油玫瑰/丝绒梅子柔美手账视觉"
+    "任务中心（Codex / Claude Code）新增图片与文件附件发送：支持相册选图、拍照、选择任意文件、桌面粘贴截图与拖拽上传",
+    "支持图片智能压缩与「原图」一键切换、Codex 视觉直传与「仅传路径」开关、无文字纯附件发送、草稿刷新保留与定时任务附件恢复",
+    "消息气泡新增鉴权安全缩略图、全屏图片灯箱与文件下载，保留 v455 强制提醒全部改动"
   ],
-  "short_version": "v455",
-  "cache_name": "ck-panel-shell-v469-chat-v455-reminders-smart-quick-add",
-  "updated_at": "2026-12-19T13:37:00+08:00"
+  "short_version": "v456",
+  "cache_name": "ck-panel-shell-v470-chat-v456-task-attachments",
+  "updated_at": "2026-12-19T13:45:00+08:00"
 }
