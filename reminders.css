@@ -123,12 +123,38 @@ html.dark .rem-force-backdrop{
   --rem-scrim-dialog:radial-gradient(circle at 50% 28%,rgba(116,60,88,.22),rgba(10,6,14,.64));
 }
 
+/* ── 强制提醒页外层容器全宽铺满（彻底去掉 #page-memory 的左右留白与限宽） ── */
+body.reminders-active #page-memory,
+body:not(.chat-active):has(#tab-reminders.active) #page-memory{
+  width:100% !important;
+  max-width:none !important;
+  margin-left:0 !important;
+  margin-right:0 !important;
+  padding-left:0 !important;
+  padding-right:0 !important;
+  padding-inline:0 !important;
+}
+
+body.reminders-active .app-header,
+body:not(.chat-active):has(#tab-reminders.active) .app-header{
+  padding-left:14px !important;
+  padding-right:14px !important;
+}
+
+#tab-reminders{
+  width:100% !important;
+  max-width:none !important;
+  padding:0 !important;
+  margin:0 !important;
+}
+
 /* ── 页面画布与氛围光晕 ── */
 .rem-page{
   position:relative;
-  max-width:100%;
-  margin:0 auto;
-  padding:8px 0 64px;
+  width:100%;
+  max-width:none;
+  margin:0;
+  padding:10px 16px 64px;
   color:var(--rem-ink);
   overflow-x:clip;
 }
@@ -1781,17 +1807,32 @@ body.ck-rem-force-open{
   letter-spacing:.03em;
 }
 
-/* ── 响应式适配（手机端接近铺满屏宽，320px 极窄屏零横向溢出） ── */
-@media (max-width:640px){
+/* ── 响应式适配（平板宽屏 / 手机端 100% 贴边铺满，弹窗保持 v452，零横向溢出） ── */
+@media (max-width:1024px){
   #tab-reminders .rem-page{
-    width:auto;
+    padding:6px 10px 56px;
+  }
+}
+
+@media (max-width:640px){
+  body.reminders-active .app-header,
+  body:not(.chat-active):has(#tab-reminders.active) .app-header{
+    margin-bottom:8px !important;
+    padding-left:12px !important;
+    padding-right:12px !important;
+  }
+  #tab-reminders .rem-page{
+    width:100%;
     max-width:none;
-    margin-inline:-12px;
-    padding:4px 0 56px;
+    margin:0;
+    padding:0 0 56px;
   }
   .rem-head{
-    padding:16px 14px;
-    border-radius:20px;
+    padding:16px 12px;
+    margin-bottom:12px;
+    border-radius:0 0 20px 20px;
+    border-left:0;
+    border-right:0;
   }
   .rem-head h2{
     font-size:23px;
@@ -1799,40 +1840,79 @@ body.ck-rem-force-open{
   .rem-summary-grid{
     grid-template-columns:repeat(2,minmax(0,1fr));
     gap:8px;
+    padding:0 6px;
+    margin-bottom:12px;
   }
   .rem-summary-grid .rem-stat:last-child{
     grid-column:1 / -1;
   }
   .rem-stat{
-    padding:12px 13px;
-    border-radius:16px;
-    gap:10px;
+    padding:11px 12px;
+    border-radius:14px;
+    gap:9px;
   }
   .rem-stat-icon{
-    width:36px;
-    height:36px;
-    flex:0 0 36px;
-    border-radius:12px;
+    width:34px;
+    height:34px;
+    flex:0 0 34px;
+    border-radius:11px;
   }
   .rem-stat-val{
     font-size:19px;
   }
-  .rem-quick-bar{
-    padding:12px;
-    border-radius:18px;
+  .rem-banner{
+    border-radius:0;
+    border-left:0;
+    border-right:0;
+    padding:10px 12px;
+    margin-bottom:10px;
+  }
+  .rem-presets{
+    border-radius:0;
+    border-left:0;
+    border-right:0;
+    padding:10px 12px;
+    margin-bottom:12px;
+  }
+  .rem-empty{
+    border-radius:0;
+    border-left:0;
+    border-right:0;
+    padding:28px 14px;
+  }
+  .rem-list{
+    gap:10px;
+  }
+  .rem-card{
+    width:100%;
+    padding:14px 12px 14px 14px;
+    border-radius:0;
+    border-left:0;
+    border-right:0;
+  }
+  .rem-card-icon{
+    width:34px;
+    height:34px;
+    flex:0 0 34px;
+    border-radius:11px;
+  }
+  .rem-card-head-left{
+    gap:9px;
+  }
+  .rem-menstrual-panel{
+    margin-top:12px;
+    padding:12px 10px;
+    border-radius:14px;
   }
   .rem-form-grid{
     grid-template-columns:1fr;
   }
   .rem-cycle-grid{
     grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
   }
   .rem-cycle-hero{
-    gap:12px;
-  }
-  .rem-card{
-    padding:15px 13px 14px 16px;
-    border-radius:18px;
+    gap:10px;
   }
   .rem-dialog-backdrop,
   .rem-force-backdrop{
@@ -1865,31 +1945,34 @@ body.ck-rem-force-open{
 
 @media (max-width:360px){
   #tab-reminders .rem-page{
-    width:auto;
+    width:100%;
     max-width:none;
-    margin-inline:-12px;
-    padding:4px 0 48px;
+    margin:0;
+    padding:0 0 48px;
   }
   .rem-head{
-    padding:14px 12px;
+    padding:14px 10px;
+  }
+  .rem-card{
+    padding:13px 10px 13px 12px;
   }
   .rem-stat{
     padding:10px 10px;
     gap:8px;
   }
   .rem-stat-icon{
-    width:32px;
-    height:32px;
-    flex:0 0 32px;
+    width:30px;
+    height:30px;
+    flex:0 0 30px;
   }
   .rem-cycle-ring-wrap,
   .rem-cycle-ring-svg{
-    width:66px;
-    height:66px;
-    flex-basis:66px;
+    width:64px;
+    height:64px;
+    flex-basis:64px;
   }
   .rem-cycle-ring-num{
-    font-size:16px;
+    font-size:15px;
   }
   .rem-head-actions{
     width:100%;

@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v452-reminders-fullwidth';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v453-reminders-edge-to-edge';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -11697,6 +11697,7 @@ function switchPanelTab(tab,opts) {
   if(tab==='reminders'&&typeof ckRemindersEnter==='function')ckRemindersEnter();
   if(typeof memoryWorkbenchEnter==='function')memoryWorkbenchEnter(tab);
   document.body.classList.toggle('chat-active',tab==='chat');
+  document.body.classList.toggle('reminders-active',tab==='reminders');
   document.querySelectorAll('.panel-tab').forEach(function(el){el.classList.remove('active')});
   document.querySelectorAll('.top-tab,.side-nav-item').forEach(function(el){el.classList.toggle('active',el.getAttribute('data-tab')===tab)});
   var subTabs=document.getElementById('sub-tabs');

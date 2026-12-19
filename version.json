@@ -1,10 +1,10 @@
 {
-  "version": "chat-v452-reminders-fullwidth",
+  "version": "chat-v453-reminders-edge-to-edge",
   "notes": [
-    "强制提醒页面与弹窗放宽至近全屏宽：取消手机端双重左右边距，管理页卡片与强制提醒/编辑/补录弹窗均约占手机屏宽 98%，电脑端同步放宽",
-    "保留奶油玫瑰与丝绒梅子柔美视觉、月经周期圆环以及不可跳过口令校验机制"
+    "强制提醒管理页 100% 真全屏铺满：直接消除外层 #page-memory 左右边距与限宽，手机端卡片贴边 0px 铺满，平板/电脑端同步全宽",
+    "保留 v452 强制提醒弹窗宽屏表现与奶油玫瑰/丝绒梅子视觉体系"
   ],
-  "short_version": "v452",
-  "cache_name": "ck-panel-shell-v466-chat-v452-reminders-fullwidth",
-  "updated_at": "2026-12-19T11:10:00+08:00"
+  "short_version": "v453",
+  "cache_name": "ck-panel-shell-v467-chat-v453-reminders-edge-to-edge",
+  "updated_at": "2026-12-19T11:20:00+08:00"
 }
