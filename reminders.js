@@ -3,12 +3,19 @@
 
   var DEFAULT_CONFIRM_PHRASE='已续费';
   var DEFAULT_REMIND_TIME='08:00';
+  var MENSTRUAL_DEFAULT_CYCLE=28;
+  var MENSTRUAL_DEFAULT_PERIOD=5;
+  var MENSTRUAL_DEFAULT_ADVANCE=2;
+  var MENSTRUAL_DEFAULT_START_PHRASE='已来';
+  var MENSTRUAL_DEFAULT_END_PHRASE='已结束';
+  var MENSTRUAL_MAX_RECORDS=24;
   var CACHE_KEY='ckRemindersCacheV1';
   var SCHEDULE_LABELS={
     monthly:'每月固定日',
     interval_days:'每隔固定天数',
     yearly:'每年固定日',
-    once:'单次提醒'
+    once:'单次提醒',
+    menstrual:'月经周期（智能预测）'
   };
 
   function pad2(n){return String(n).padStart(2,'0')}
@@ -70,6 +77,179 @@
     if(!p)return null;
     var t=parseTimeParts(timeStr);
     return Date.UTC(p.year,p.month-1,p.day,t.hour-8,t.minute,0,0);
+  }
+
+  function medianNum(values){
+    if(!values.length)return 0;
+    var arr=values.slice().sort(function(a,b){return a-b});
+    var mid=Math.floor(arr.length/2);
+    return arr.length%2===1?arr[mid]:(arr[mid-1]+arr[mid])/2;
+  }
+
+  function roundHalfUp(v){return Math.floor(Number(v)+0.5)}
+
+  function clampInt(v,min,max,fallback){
+    var n=parseInt(v,10);
+    if(!isFinite(n))return fallback;
+    return Math.max(min,Math.min(max,n));
+  }
+
+  function normalizeMenstrualRecords(rawRecords){
+    var byStart={};
+    if(Array.isArray(rawRecords)){
+      rawRecords.forEach(function(entry){
+        if(!entry||typeof entry!=='object')return;
+        var s=String(entry.start_date||'').trim();
+        if(!parseDateParts(s))return;
+        var e=String(entry.end_date||'').trim();
+        var dur=0;
+        if(e&&parseDateParts(e)&&e>=s){
+          dur=diffDaysStr(s,e)+1;
+        }else{
+          e='';
+        }
+        var prev=byStart[s];
+        if(!prev||(e&&!prev.end_date)){
+          byStart[s]={start_date:s,end_date:e,duration_days:dur,cycle_days:0};
+        }
+      });
+    }
+    var keys=Object.keys(byStart).sort().slice(-MENSTRUAL_MAX_RECORDS);
+    var ordered=keys.map(function(k){return byStart[k]});
+    for(var i=0;i<ordered.length;i++){
+      if(i===0){ordered[i].cycle_days=0}
+      else{
+        var delta=diffDaysStr(ordered[i-1].start_date,ordered[i].start_date);
+        ordered[i].cycle_days=(delta>0&&delta<=365)?delta:0;
+      }
+    }
+    return ordered;
+  }
+
+  function predictMenstrualCycle(records,baseCycleLength,basePeriodLength){
+    var ordered=normalizeMenstrualRecords(records);
+    var plausible=ordered
+      .filter(function(r){return r.cycle_days>=15&&r.cycle_days<=90})
+      .map(function(r){return r.cycle_days})
+      .slice(-12);
+
+    var priorMean=clampInt(baseCycleLength,15,60,MENSTRUAL_DEFAULT_CYCLE);
+    var priorWeight=1.5;
+    var recencyDecay=0.82;
+    var predictedCycle=priorMean;
+    var spreadDays=3;
+
+    if(plausible.length>0){
+      var n=plausible.length;
+      var med=medianNum(plausible);
+      var mad=medianNum(plausible.map(function(x){return Math.abs(x-med)}))*1.4826;
+      var robustScale=Math.max(mad,2.5);
+      var weights=[];
+      var totalW=0;
+      var weightedSum=0;
+      for(var idx=0;idx<n;idx++){
+        var age=(n-1)-idx;
+        var w=Math.pow(recencyDecay,age);
+        if(n>=4&&Math.abs(plausible[idx]-med)>2.5*robustScale)w*=0.2;
+        weights.push(w);
+        totalW+=w;
+        weightedSum+=plausible[idx]*w;
+      }
+      var posteriorMean=(priorWeight*priorMean+weightedSum)/(priorWeight+totalW);
+      predictedCycle=clampInt(roundHalfUp(posteriorMean),15,60,priorMean);
+      if(n>=2){
+        var varNum=0;
+        for(var j=0;j<n;j++){
+          varNum+=weights[j]*Math.pow(plausible[j]-posteriorMean,2);
+        }
+        var variance=(varNum+priorWeight*2.6*2.6)/(totalW+priorWeight);
+        spreadDays=clampInt(roundHalfUp(Math.sqrt(variance)),2,7,3);
+      }
+    }
+
+    var basePeriod=clampInt(basePeriodLength,1,14,MENSTRUAL_DEFAULT_PERIOD);
+    var validDurations=ordered
+      .filter(function(r){return r.duration_days>=1&&r.duration_days<=14})
+      .map(function(r){return r.duration_days})
+      .slice(-6);
+    var predictedPeriod=basePeriod;
+    if(validDurations.length>0){
+      var sumD=validDurations.reduce(function(acc,x){return acc+x},0);
+      predictedPeriod=clampInt(roundHalfUp((basePeriod+sumD)/(1+validDurations.length)),1,14,basePeriod);
+    }
+
+    return {
+      records:ordered,
+      predicted_cycle_length:predictedCycle,
+      predicted_spread_days:spreadDays,
+      predicted_period_length:predictedPeriod,
+      valid_cycle_count:plausible.length
+    };
+  }
+
+  function recomputeMenstrual(cfg,todayStr,clampFutureFromToday){
+    var m=Object.assign({},cfg||{});
+    m.cycle_length=clampInt(m.cycle_length,15,60,MENSTRUAL_DEFAULT_CYCLE);
+    m.period_length=clampInt(m.period_length,1,14,MENSTRUAL_DEFAULT_PERIOD);
+    m.advance_days=clampInt(m.advance_days,0,7,MENSTRUAL_DEFAULT_ADVANCE);
+    m.track_end=(m.track_end!==false);
+    m.end_confirm_phrase=String(m.end_confirm_phrase||MENSTRUAL_DEFAULT_END_PHRASE).trim()||MENSTRUAL_DEFAULT_END_PHRASE;
+
+    var pred=predictMenstrualCycle(m.records||[],m.cycle_length,m.period_length);
+    var records=pred.records;
+    var lastStart=String(m.last_period_start||'').trim();
+    if(!parseDateParts(lastStart)&&records.length)lastStart=records[records.length-1].start_date;
+    if(!parseDateParts(lastStart))lastStart=todayStr;
+    if(!records.length){
+      records=[{start_date:lastStart,end_date:'',duration_days:0,cycle_days:0}];
+    }else if(records[records.length-1].start_date!==lastStart){
+      lastStart=records[records.length-1].start_date;
+    }
+
+    var phase=m.phase==='on_period'?'on_period':'waiting_start';
+    var predictedNextStart=addDaysStr(lastStart,pred.predicted_cycle_length);
+    var currentStart=String(m.current_period_start||'').trim();
+    var predictedEndDate='';
+    var nextDueDate='';
+
+    if(phase==='on_period'&&m.track_end){
+      if(!parseDateParts(currentStart))currentStart=lastStart;
+      predictedEndDate=addDaysStr(currentStart,Math.max(0,pred.predicted_period_length-1));
+      nextDueDate=addDaysStr(currentStart,pred.predicted_period_length);
+    }else{
+      phase='waiting_start';
+      currentStart='';
+      predictedEndDate='';
+      nextDueDate=addDaysStr(predictedNextStart,-m.advance_days);
+      if(clampFutureFromToday){
+        var minDue=addDaysStr(todayStr,1);
+        if(nextDueDate<minDue)nextDueDate=minDue;
+      }
+    }
+
+    m.phase=phase;
+    m.last_period_start=lastStart;
+    m.current_period_start=currentStart;
+    m.predicted_cycle_length=pred.predicted_cycle_length;
+    m.predicted_period_length=pred.predicted_period_length;
+    m.predicted_spread_days=pred.predicted_spread_days;
+    m.valid_cycle_count=pred.valid_cycle_count;
+    m.predicted_next_start=predictedNextStart;
+    m.predicted_end_date=predictedEndDate;
+    m.records=records;
+
+    return {menstrual:m,next_due_date:nextDueDate};
+  }
+
+  function activeConfirmPhrase(item){
+    if(item&&item.schedule_type==='menstrual'){
+      var m=item.menstrual||{};
+      if(m.phase==='on_period'){
+        return String(m.end_confirm_phrase||MENSTRUAL_DEFAULT_END_PHRASE).trim()||MENSTRUAL_DEFAULT_END_PHRASE;
+      }
+      return String(item.confirm_phrase||MENSTRUAL_DEFAULT_START_PHRASE).trim()||MENSTRUAL_DEFAULT_START_PHRASE;
+    }
+    return String(item&&item.confirm_phrase||DEFAULT_CONFIRM_PHRASE).trim()||DEFAULT_CONFIRM_PHRASE;
   }
 
   function effectiveTriggerDate(item){
@@ -135,14 +315,119 @@
     return '';
   }
 
-  function applyResponseLocal(item,text,nowMs){
+  function applyMenstrualTransitionLocal(item,mode,eventDate,replyText,nowMs){
+    var ms=(typeof nowMs==='number'&&isFinite(nowMs))?nowMs:Date.now();
+    var ts=Math.floor(ms/1000);
+    var todayStr=beijingParts(ms).dateStr;
+    var evDate=String(eventDate||'').trim()||todayStr;
+    if(!parseDateParts(evDate))throw new Error('实际日期格式无效');
+    if(evDate>todayStr)throw new Error('实际日期不能晚于今天（'+todayStr+'）');
+
+    var copy=JSON.parse(JSON.stringify(item));
+    var m=Object.assign({},copy.menstrual||{});
+    var records=normalizeMenstrualRecords(m.records||[]);
+    var remindTime=copy.remind_time||DEFAULT_REMIND_TIME;
+    var scheduledDate=copy.next_due_date||'';
+    var phrase='',message='',nextDue='',phaseTag='';
+
+    if(mode==='start'){
+      phrase=String(copy.confirm_phrase||MENSTRUAL_DEFAULT_START_PHRASE).trim()||MENSTRUAL_DEFAULT_START_PHRASE;
+      var lastStart=String(m.last_period_start||(records.length?records[records.length-1].start_date:'')).trim();
+      if(lastStart&&evDate<=lastStart)throw new Error('本次开始日期需晚于上次开始日期（'+lastStart+'）');
+      records.push({start_date:evDate,end_date:'',duration_days:0,cycle_days:0});
+      m.records=records;
+      m.last_period_start=evDate;
+      if(m.track_end!==false){
+        m.phase='on_period';
+        m.current_period_start=evDate;
+        var resOn=recomputeMenstrual(m,todayStr,false);
+        m=resOn.menstrual;
+        nextDue=resOn.next_due_date;
+        message='已记录本次经期开始（'+evDate+'），预计持续 '+m.predicted_period_length+' 天；将于 '+nextDue+' '+remindTime+' 提醒确认「'+m.end_confirm_phrase+'」。预计下次来潮：'+m.predicted_next_start+'（±'+m.predicted_spread_days+' 天）。';
+      }else{
+        m.phase='waiting_start';
+        m.current_period_start='';
+        var resWait=recomputeMenstrual(m,todayStr,true);
+        m=resWait.menstrual;
+        nextDue=resWait.next_due_date;
+        message='已记录本次经期开始（'+evDate+'），预计下次来潮：'+m.predicted_next_start+'（周期约 '+m.predicted_cycle_length+' 天，±'+m.predicted_spread_days+' 天）；下次提前提醒：'+nextDue+' '+remindTime+'。';
+      }
+      phaseTag='start';
+    }else if(mode==='end'){
+      phrase=String(m.end_confirm_phrase||MENSTRUAL_DEFAULT_END_PHRASE).trim()||MENSTRUAL_DEFAULT_END_PHRASE;
+      var curStart=String(m.current_period_start||m.last_period_start||'').trim();
+      if(!curStart)throw new Error('未找到进行中的经期开始日期');
+      if(evDate<curStart)throw new Error('结束日期不能早于本次开始日期（'+curStart+'）');
+      var dur=diffDaysStr(curStart,evDate)+1;
+      var found=false;
+      for(var i=0;i<records.length;i++){
+        if(records[i].start_date===curStart){
+          records[i].end_date=evDate;
+          records[i].duration_days=dur;
+          found=true;
+          break;
+        }
+      }
+      if(!found)records.push({start_date:curStart,end_date:evDate,duration_days:dur,cycle_days:0});
+      m.records=records;
+      m.last_period_start=curStart;
+      m.phase='waiting_start';
+      m.current_period_start='';
+      var resEnd=recomputeMenstrual(m,todayStr,true);
+      m=resEnd.menstrual;
+      nextDue=resEnd.next_due_date;
+      message='已记录本次经期结束（'+evDate+'，共 '+dur+' 天）；预计下次来潮：'+m.predicted_next_start+'（±'+m.predicted_spread_days+' 天），下次提前提醒：'+nextDue+' '+remindTime+'。';
+      phaseTag='end';
+    }else{
+      throw new Error('不支持的经期操作');
+    }
+
+    var logged=String(replyText||phrase).trim()||phrase;
+    copy.menstrual=m;
+    copy.next_due_date=nextDue;
+    copy.interval_days=m.predicted_cycle_length;
+    copy.snooze_until_date='';
+    copy.completed=false;
+    copy.last_confirmed_at=ts;
+    copy.last_response_at=ts;
+    copy.last_response_text=logged;
+    copy.last_response_matched=true;
+    copy.updated_at=ts;
+    if(!Array.isArray(copy.history))copy.history=[];
+    copy.history.push({
+      at:ts,text:logged,matched:true,scheduled_date:scheduledDate,
+      next_trigger_date:nextDue,next_trigger_time:remindTime,
+      event_date:evDate,phase:phaseTag
+    });
+    if(copy.history.length>30)copy.history=copy.history.slice(-30);
+
+    return {
+      item:copy,
+      outcome:{
+        id:copy.id,matched:true,confirm_phrase:phrase,reply_text:logged,
+        event_date:evDate,phase:m.phase,completed:false,
+        next_trigger_date:nextDue,next_trigger_time:remindTime,
+        predicted_next_start:m.predicted_next_start,
+        predicted_cycle_length:m.predicted_cycle_length,
+        message:message
+      }
+    };
+  }
+
+  function applyResponseLocal(item,text,nowMs,eventDate){
     var clean=String(text||'').trim();
     if(!clean)throw new Error('请先在输入框填写内容后再提交');
     var ms=(typeof nowMs==='number'&&isFinite(nowMs))?nowMs:Date.now();
     var ts=Math.floor(ms/1000);
     var todayStr=beijingParts(ms).dateStr;
-    var phrase=String(item.confirm_phrase||DEFAULT_CONFIRM_PHRASE).trim()||DEFAULT_CONFIRM_PHRASE;
+    var phrase=activeConfirmPhrase(item);
     var matched=(clean===phrase);
+
+    if(item&&item.schedule_type==='menstrual'&&matched){
+      var mode=(item.menstrual&&item.menstrual.phase==='on_period')?'end':'start';
+      return applyMenstrualTransitionLocal(item,mode,eventDate,clean,ms);
+    }
+
     var copy=JSON.parse(JSON.stringify(item));
     copy.last_response_at=ts;
     copy.last_response_text=clean;
@@ -167,30 +452,119 @@
       nextDate=addDaysStr(todayStr,1);
       copy.snooze_until_date=nextDate;
       copy.completed=false;
-      message='已记录「'+clean+'」（未输入「'+phrase+'」），将于明天 '+nextDate+' '+(copy.remind_time||DEFAULT_REMIND_TIME)+'（及之后打开 CK 时）继续提醒。';
+      if(copy.schedule_type==='menstrual'&&copy.menstrual&&copy.menstrual.phase==='on_period'){
+        message='已记录「'+clean+'」（未输入「'+phrase+'」），经期继续跟进，将于明天 '+nextDate+' '+(copy.remind_time||DEFAULT_REMIND_TIME)+'（及之后打开 CK 时）继续提醒。';
+      }else{
+        message='已记录「'+clean+'」（未输入「'+phrase+'」），将于明天 '+nextDate+' '+(copy.remind_time||DEFAULT_REMIND_TIME)+'（及之后打开 CK 时）继续提醒。';
+      }
     }
     if(!Array.isArray(copy.history))copy.history=[];
-    copy.history.push({
-      at:ts,
-      text:clean,
-      matched:matched,
+    var hEntry={
+      at:ts,text:clean,matched:matched,
       scheduled_date:item.next_due_date||'',
       next_trigger_date:nextDate,
       next_trigger_time:nextDate?(copy.remind_time||DEFAULT_REMIND_TIME):''
-    });
+    };
+    if(copy.schedule_type==='menstrual')hEntry.phase=(copy.menstrual&&copy.menstrual.phase)||'waiting_start';
+    copy.history.push(hEntry);
     if(copy.history.length>30)copy.history=copy.history.slice(-30);
     return {
       item:copy,
       outcome:{
-        id:copy.id,
-        matched:matched,
-        confirm_phrase:phrase,
-        reply_text:clean,
-        completed:copy.completed,
-        next_trigger_date:nextDate,
+        id:copy.id,matched:matched,confirm_phrase:phrase,reply_text:clean,
+        completed:copy.completed,next_trigger_date:nextDate,
         next_trigger_time:nextDate?(copy.remind_time||DEFAULT_REMIND_TIME):'',
         message:message
       }
+    };
+  }
+
+  function applyMenstrualLogLocal(item,payload,nowMs){
+    var ms=(typeof nowMs==='number'&&isFinite(nowMs))?nowMs:Date.now();
+    var todayStr=beijingParts(ms).dateStr;
+    var mode=String(payload&&payload.mode||'').trim();
+    if(mode==='start'||mode==='end'){
+      return applyMenstrualTransitionLocal(item,mode,payload.event_date,payload.text,ms);
+    }
+    var copy=JSON.parse(JSON.stringify(item));
+    var m=Object.assign({},copy.menstrual||{});
+    var records=normalizeMenstrualRecords(m.records||[]);
+    if(mode==='backfill'){
+      var s=String(payload.start_date||'').trim();
+      if(!parseDateParts(s)||s>todayStr)throw new Error('经期开始日期无效或晚于今天');
+      var e=String(payload.end_date||'').trim();
+      var dur=0;
+      if(e){
+        if(!parseDateParts(e)||e<s||e>todayStr)throw new Error('经期结束日期无效');
+        dur=diffDaysStr(s,e)+1;
+      }
+      var idx=records.findIndex(function(r){return r.start_date===s});
+      if(idx>=0){records[idx].end_date=e;records[idx].duration_days=dur}
+      else records.push({start_date:s,end_date:e,duration_days:dur,cycle_days:0});
+      records=normalizeMenstrualRecords(records);
+      m.records=records;
+      m.last_period_start=records[records.length-1].start_date;
+      if(m.phase==='on_period'&&m.current_period_start===s&&e){m.phase='waiting_start';m.current_period_start=''}
+      var r1=recomputeMenstrual(m,todayStr,false);
+      copy.menstrual=r1.menstrual;
+      copy.next_due_date=r1.next_due_date;
+      copy.interval_days=r1.menstrual.predicted_cycle_length;
+      copy.snooze_until_date='';
+      return {item:copy,outcome:{id:copy.id,mode:'backfill',message:'已保存经期记录并更新预测周期。'}};
+    }
+    if(mode==='delete_record'){
+      var target=String(payload.start_date||'').trim();
+      if(records.length<=1)throw new Error('至少需保留 1 条最近经期记录');
+      var nextRecs=records.filter(function(r){return r.start_date!==target});
+      if(nextRecs.length===records.length)throw new Error('未找到该日期的经期记录');
+      m.records=nextRecs;
+      m.last_period_start=nextRecs[nextRecs.length-1].start_date;
+      if(m.phase==='on_period'&&m.current_period_start===target){m.phase='waiting_start';m.current_period_start=''}
+      var r2=recomputeMenstrual(m,todayStr,false);
+      copy.menstrual=r2.menstrual;
+      copy.next_due_date=r2.next_due_date;
+      copy.interval_days=r2.menstrual.predicted_cycle_length;
+      copy.snooze_until_date='';
+      return {item:copy,outcome:{id:copy.id,mode:'delete_record',message:'已删除该条经期记录并重新计算预测周期。'}};
+    }
+    throw new Error('不支持的经期操作');
+  }
+
+  function describeMenstrualInsight(item,nowMs){
+    if(!item||item.schedule_type!=='menstrual'||!item.menstrual)return null;
+    var ms=(typeof nowMs==='number'&&isFinite(nowMs))?nowMs:Date.now();
+    var todayStr=beijingParts(ms).dateStr;
+    var m=item.menstrual;
+    var lastStart=m.last_period_start||todayStr;
+    var predNext=m.predicted_next_start||addDaysStr(lastStart,m.predicted_cycle_length||MENSTRUAL_DEFAULT_CYCLE);
+    var predCycle=m.predicted_cycle_length||m.cycle_length||MENSTRUAL_DEFAULT_CYCLE;
+    var predPeriod=m.predicted_period_length||m.period_length||MENSTRUAL_DEFAULT_PERIOD;
+    var spread=m.predicted_spread_days||3;
+    var cycleDay=Math.max(1,diffDaysStr(lastStart,todayStr)+1);
+    var daysUntilNext=diffDaysStr(todayStr,predNext);
+    var delayDays=daysUntilNext<0?(-daysUntilNext):0;
+    var periodDay=m.phase==='on_period'?Math.max(1,diffDaysStr(m.current_period_start||lastStart,todayStr)+1):0;
+    var progressPct=Math.max(2,Math.min(100,Math.round((cycleDay/Math.max(1,predCycle))*100)));
+    var periodBandPct=Math.max(6,Math.min(45,Math.round((predPeriod/Math.max(1,predCycle))*100)));
+    var healthNote='';
+    if(m.phase==='on_period'&&periodDay>=9){
+      healthNote='本次经期已持续 '+periodDay+' 天（超过常见 3–7 天），建议留意身体状况，必要时咨询医生。';
+    }else if(m.phase==='waiting_start'&&delayDays>=7){
+      healthNote='已比预计日期推迟 '+delayDays+' 天，受作息/压力等影响常见波动；如持续推迟建议结合自身情况自测或咨询医生。';
+    }
+    return {
+      phase:m.phase||'waiting_start',
+      cycleDay:cycleDay,
+      periodDay:periodDay,
+      daysUntilNext:daysUntilNext,
+      delayDays:delayDays,
+      predictedNextStart:predNext,
+      predictedCycleLength:predCycle,
+      predictedPeriodLength:predPeriod,
+      spreadDays:spread,
+      progressPct:progressPct,
+      periodBandPct:periodBandPct,
+      healthNote:healthNote
     };
   }
 
@@ -226,6 +600,12 @@
   function describeSchedule(item){
     var time=item&&item.remind_time||DEFAULT_REMIND_TIME;
     if(!item)return '';
+    if(item.schedule_type==='menstrual'){
+      var m=item.menstrual||{};
+      var cyc=m.predicted_cycle_length||m.cycle_length||MENSTRUAL_DEFAULT_CYCLE;
+      var adv=typeof m.advance_days==='number'?m.advance_days:MENSTRUAL_DEFAULT_ADVANCE;
+      return '月经周期约 '+cyc+' 天 · 提前 '+adv+' 天 · '+time;
+    }
     if(item.schedule_type==='monthly')return '每月 '+(item.day_of_month||1)+' 日 · '+time;
     if(item.schedule_type==='interval_days')return '每 '+(item.interval_days||30)+' 天 · '+time;
     if(item.schedule_type==='yearly')return '每年 '+(item.month_of_year||1)+' 月 '+(item.day_of_month||1)+' 日 · '+time;
@@ -237,6 +617,29 @@
     var todayStr=beijingParts(ms).dateStr;
     if(item.completed)return {kind:'completed',label:'已完成'};
     if(item.enabled===false)return {kind:'paused',label:'已暂停'};
+    if(item.schedule_type==='menstrual'&&item.menstrual){
+      var info=describeMenstrualInsight(item,ms);
+      if(isItemDue(item,ms)){
+        if(info.phase==='on_period')return {kind:'due',label:'经期第 '+info.periodDay+' 天 · 待确认结束'};
+        if(info.delayDays>0)return {kind:'due',label:'已推迟 '+info.delayDays+' 天 · 待确认'};
+        if(info.daysUntilNext===0)return {kind:'due',label:'今日预计来潮 · 待确认'};
+        return {kind:'due',label:'预计 '+info.daysUntilNext+' 天后 · 提前提醒'};
+      }
+      if(item.snooze_until_date){
+        var sDays=diffDaysStr(todayStr,item.snooze_until_date);
+        var prefix=info.phase==='on_period'?'经期第 '+info.periodDay+' 天':'未到潮';
+        if(sDays===1)return {kind:'snoozed',label:prefix+' · 明天继续提醒'};
+        if(sDays>1)return {kind:'snoozed',label:prefix+' · '+sDays+' 天后继续提醒'};
+        return {kind:'snoozed',label:prefix+' · 今日 '+(item.remind_time||DEFAULT_REMIND_TIME)+' 继续提醒'};
+      }
+      if(info.phase==='on_period'){
+        return {kind:'menstrual-active',label:'经期第 '+info.periodDay+' 天'};
+      }
+      if(info.delayDays>0)return {kind:'snoozed',label:'已推迟 '+info.delayDays+' 天'};
+      if(info.daysUntilNext<=0)return {kind:'upcoming',label:'今日预计来潮'};
+      if(info.daysUntilNext===1)return {kind:'upcoming',label:'明天预计来潮'};
+      return {kind:'upcoming',label:'距预计 '+info.daysUntilNext+' 天'};
+    }
     if(isItemDue(item,ms)){
       var overdue=diffDaysStr(item.next_due_date,todayStr);
       if(overdue>0)return {kind:'due',label:'已逾期 '+overdue+' 天 · 待处理'};
@@ -244,9 +647,10 @@
     }
     if(item.snooze_until_date){
       var snoozeDays=diffDaysStr(todayStr,item.snooze_until_date);
-      if(snoozeDays===1)return {kind:'snoozed',label:'未续费 · 明天继续提醒'};
-      if(snoozeDays>1)return {kind:'snoozed',label:'未续费 · '+snoozeDays+' 天后继续提醒'};
-      return {kind:'snoozed',label:'未续费 · 今日 '+(item.remind_time||DEFAULT_REMIND_TIME)+' 继续提醒'};
+      var tag=(item.confirm_phrase||DEFAULT_CONFIRM_PHRASE)==='已续费'?'未续费':'未完成';
+      if(snoozeDays===1)return {kind:'snoozed',label:tag+' · 明天继续提醒'};
+      if(snoozeDays>1)return {kind:'snoozed',label:tag+' · '+snoozeDays+' 天后继续提醒'};
+      return {kind:'snoozed',label:tag+' · 今日 '+(item.remind_time||DEFAULT_REMIND_TIME)+' 继续提醒'};
     }
     var days=diffDaysStr(todayStr,item.next_due_date);
     if(days<=0)return {kind:'upcoming',label:'今日 '+(item.remind_time||DEFAULT_REMIND_TIME)};
@@ -257,6 +661,11 @@
   var exported={
     DEFAULT_CONFIRM_PHRASE:DEFAULT_CONFIRM_PHRASE,
     DEFAULT_REMIND_TIME:DEFAULT_REMIND_TIME,
+    MENSTRUAL_DEFAULT_CYCLE:MENSTRUAL_DEFAULT_CYCLE,
+    MENSTRUAL_DEFAULT_PERIOD:MENSTRUAL_DEFAULT_PERIOD,
+    MENSTRUAL_DEFAULT_ADVANCE:MENSTRUAL_DEFAULT_ADVANCE,
+    MENSTRUAL_DEFAULT_START_PHRASE:MENSTRUAL_DEFAULT_START_PHRASE,
+    MENSTRUAL_DEFAULT_END_PHRASE:MENSTRUAL_DEFAULT_END_PHRASE,
     SCHEDULE_LABELS:SCHEDULE_LABELS,
     beijingParts:beijingParts,
     parseDateParts:parseDateParts,
@@ -264,11 +673,17 @@
     addDaysStr:addDaysStr,
     diffDaysStr:diffDaysStr,
     beijingEpochMs:beijingEpochMs,
+    normalizeMenstrualRecords:normalizeMenstrualRecords,
+    predictMenstrualCycle:predictMenstrualCycle,
+    recomputeMenstrual:recomputeMenstrual,
+    activeConfirmPhrase:activeConfirmPhrase,
+    describeMenstrualInsight:describeMenstrualInsight,
     effectiveTriggerDate:effectiveTriggerDate,
     effectiveTriggerMs:effectiveTriggerMs,
     isItemDue:isItemDue,
     computeNextDueDate:computeNextDueDate,
     applyResponseLocal:applyResponseLocal,
+    applyMenstrualLogLocal:applyMenstrualLogLocal,
     getDueItems:getDueItems,
     sortItemsForDisplay:sortItemsForDisplay,
     describeSchedule:describeSchedule,
@@ -283,6 +698,21 @@
   root.CKRemindersCore=exported;
 
   var PRESETS=[
+    {
+      label:'月经周期强提醒',
+      title:'月经周期强提醒',
+      note:'提前备好卫生巾/护垫、暖宝宝与常用止痛药；注意保暖、少喝冰饮、保证休息。',
+      schedule_type:'menstrual',
+      remind_time:'08:00',
+      confirm_phrase:'已来',
+      menstrual:{
+        cycle_length:28,
+        period_length:5,
+        advance_days:2,
+        track_end:true,
+        end_confirm_phrase:'已结束'
+      }
+    },
     {
       label:'Claude 订阅礼品卡充值',
       title:'Claude 订阅礼品卡充值',
@@ -335,6 +765,8 @@
     forceItemId:null,
     forcePreviewItem:null,
     forceQueueTotal:0,
+    mLogItemId:null,
+    mLogMode:'start',
     timerId:0,
     fallbackTimerId:0
   };
@@ -353,13 +785,9 @@
     if(!sec)return '—';
     try{
       return new Date(sec*1000).toLocaleString('zh-CN',{
-        timeZone:'Asia/Shanghai',
-        hour12:false,
-        year:'numeric',
-        month:'2-digit',
-        day:'2-digit',
-        hour:'2-digit',
-        minute:'2-digit'
+        timeZone:'Asia/Shanghai',hour12:false,
+        year:'numeric',month:'2-digit',day:'2-digit',
+        hour:'2-digit',minute:'2-digit'
       });
     }catch(e){
       var p=beijingParts(sec*1000);
@@ -393,9 +821,7 @@
     if(!endpoint&&typeof root.GATEWAY_BASE==='string'&&root.GATEWAY_BASE){
       endpoint=root.GATEWAY_BASE.replace(/\/+$/,'')+'/ck/reminders';
     }
-    if(!key&&typeof root.panelAuthKey==='string'){
-      key=root.panelAuthKey.trim();
-    }
+    if(!key&&typeof root.panelAuthKey==='string')key=root.panelAuthKey.trim();
     if(!key&&typeof root.readStoredPanelKey==='function'){
       try{key=String(root.readStoredPanelKey()||'').trim()}catch(e){}
     }
@@ -413,9 +839,7 @@
       if(!parsed||!Array.isArray(parsed.items))return null;
       if(scope&&parsed.scope&&parsed.scope!==scope)return null;
       return parsed;
-    }catch(e){
-      return null;
-    }
+    }catch(e){return null}
   }
 
   function writeLocalCache(scope){
@@ -493,10 +917,15 @@
         '</div>'+
         '<h3 class="rem-force-title" id="ck-rem-force-title"></h3>'+
         '<div class="rem-force-meta" id="ck-rem-force-meta"></div>'+
+        '<div class="rem-force-menstrual-info" id="ck-rem-force-menstrual-info" hidden></div>'+
         '<div class="rem-force-note" id="ck-rem-force-note" hidden></div>'+
         '<div class="rem-force-prev" id="ck-rem-force-prev" hidden></div>'+
         '<div class="rem-force-rule" id="ck-rem-force-rule"></div>'+
         '<form class="rem-force-form" id="ck-rem-force-form" novalidate>'+
+          '<div class="rem-force-date-wrap" id="ck-rem-force-date-wrap" hidden>'+
+            '<label for="ck-rem-force-event-date" id="ck-rem-force-date-label">实际日期</label>'+
+            '<input type="date" id="ck-rem-force-event-date" />'+
+          '</div>'+
           '<input type="text" class="rem-force-input" id="ck-rem-force-input" autocomplete="off" spellcheck="false" enterkeyhint="done" />'+
           '<div class="rem-force-feedback" id="ck-rem-force-feedback" aria-live="polite"></div>'+
           '<button type="submit" class="rem-btn rem-btn-primary rem-force-submit" id="ck-rem-force-submit">提交确认</button>'+
@@ -506,35 +935,158 @@
 
     wrap.addEventListener('click',function(e){
       if(e.target===wrap){
-        if(state.forcePreviewItem){
-          closeForceModal();
-          return;
-        }
+        if(state.forcePreviewItem){closeForceModal();return}
         shakeForceCard('请先在输入框填写内容后再提交，无法跳过。');
       }
     });
-
-    $('ck-rem-force-preview-close').addEventListener('click',function(){
-      closeForceModal();
-    });
-
+    $('ck-rem-force-preview-close').addEventListener('click',closeForceModal);
     $('ck-rem-force-form').addEventListener('submit',function(e){
       e.preventDefault();
       handleForceSubmit();
     });
-
     document.addEventListener('keydown',function(e){
       if(!wrap.classList.contains('open'))return;
       if(e.key==='Escape'){
-        if(state.forcePreviewItem){
-          closeForceModal();
-          return;
-        }
+        if(state.forcePreviewItem){closeForceModal();return}
         e.preventDefault();
         e.stopPropagation();
         shakeForceCard('当前为强制提醒，需在输入框提交后才能继续。');
       }
     },true);
+  }
+
+  function buildMenstrualLogModalOnce(){
+    if($('ck-rem-mlog-modal'))return;
+    var wrap=document.createElement('div');
+    wrap.id='ck-rem-mlog-modal';
+    wrap.className='rem-dialog-backdrop';
+    wrap.setAttribute('role','dialog');
+    wrap.setAttribute('aria-modal','true');
+    wrap.setAttribute('aria-labelledby','ck-rem-mlog-title');
+    wrap.innerHTML=
+      '<div class="rem-dialog-card rem-mlog-card">'+
+        '<div class="rem-dialog-head">'+
+          '<h3 id="ck-rem-mlog-title">记录经期</h3>'+
+          '<button type="button" class="rem-dialog-close" id="ck-rem-mlog-close" aria-label="关闭">×</button>'+
+        '</div>'+
+        '<p class="rem-mlog-desc" id="ck-rem-mlog-desc"></p>'+
+        '<form id="ck-rem-mlog-form" novalidate>'+
+          '<div class="rem-form-grid">'+
+            '<div class="rem-field wide">'+
+              '<label for="ck-rem-mlog-date" id="ck-rem-mlog-date-label">开始日期</label>'+
+              '<input type="date" id="ck-rem-mlog-date" required />'+
+            '</div>'+
+            '<div class="rem-field wide" id="ck-rem-mlog-end-wrap" hidden>'+
+              '<label for="ck-rem-mlog-end">结束日期（可选）</label>'+
+              '<input type="date" id="ck-rem-mlog-end" />'+
+              '<small>记不清可留空，只填开始日期也能用于推算周期天数</small>'+
+            '</div>'+
+          '</div>'+
+          '<div class="rem-form-error" id="ck-rem-mlog-error"></div>'+
+          '<div class="rem-dialog-foot">'+
+            '<button type="button" class="rem-btn" id="ck-rem-mlog-cancel">取消</button>'+
+            '<button type="submit" class="rem-btn rem-btn-primary" id="ck-rem-mlog-save">保存记录</button>'+
+          '</div>'+
+        '</form>'+
+      '</div>';
+    document.body.appendChild(wrap);
+    $('ck-rem-mlog-close').addEventListener('click',closeMenstrualLogModal);
+    $('ck-rem-mlog-cancel').addEventListener('click',closeMenstrualLogModal);
+    wrap.addEventListener('click',function(e){if(e.target===wrap)closeMenstrualLogModal()});
+    $('ck-rem-mlog-form').addEventListener('submit',function(e){
+      e.preventDefault();
+      submitMenstrualLogForm();
+    });
+  }
+
+  function openMenstrualLogModal(item,mode){
+    buildMenstrualLogModalOnce();
+    state.mLogItemId=item.id;
+    state.mLogMode=mode;
+    var today=beijingParts(nowMs()).dateStr;
+    var m=item.menstrual||{};
+    $('ck-rem-mlog-error').textContent='';
+    $('ck-rem-mlog-date').max=today;
+    $('ck-rem-mlog-end').max=today;
+    $('ck-rem-mlog-end').value='';
+    if(mode==='start'){
+      $('ck-rem-mlog-title').textContent='记录本次经期已来';
+      $('ck-rem-mlog-desc').textContent='若比预计提前来了或今天刚来，选择实际第一天提交，系统将自动更新周期预测。';
+      $('ck-rem-mlog-date-label').textContent='实际来潮第一天';
+      $('ck-rem-mlog-date').value=today;
+      $('ck-rem-mlog-end-wrap').hidden=true;
+    }else if(mode==='end'){
+      $('ck-rem-mlog-title').textContent='记录本次经期已结束';
+      $('ck-rem-mlog-desc').textContent='本次经期自 '+(m.current_period_start||m.last_period_start||'')+' 开始，请选择实际彻底结束的日期。';
+      $('ck-rem-mlog-date-label').textContent='实际结束日期';
+      $('ck-rem-mlog-date').value=today;
+      $('ck-rem-mlog-end-wrap').hidden=true;
+    }else{
+      $('ck-rem-mlog-title').textContent='补录往期经期记录';
+      $('ck-rem-mlog-desc').textContent='补录过去 2–3 次经期开始日期后，智能预测会立刻根据你的真实周期自适应校准。';
+      $('ck-rem-mlog-date-label').textContent='往期开始日期';
+      $('ck-rem-mlog-date').value=addDaysStr(m.last_period_start||today,-(m.cycle_length||MENSTRUAL_DEFAULT_CYCLE));
+      $('ck-rem-mlog-end-wrap').hidden=false;
+    }
+    $('ck-rem-mlog-modal').classList.add('open');
+  }
+
+  function closeMenstrualLogModal(){
+    var modal=$('ck-rem-mlog-modal');
+    if(modal)modal.classList.remove('open');
+    state.mLogItemId=null;
+  }
+
+  async function submitMenstrualLogForm(){
+    var errEl=$('ck-rem-mlog-error');
+    var saveBtn=$('ck-rem-mlog-save');
+    errEl.textContent='';
+    var dateVal=String($('ck-rem-mlog-date').value||'').trim();
+    var endVal=String($('ck-rem-mlog-end').value||'').trim();
+    if(!parseDateParts(dateVal)){errEl.textContent='请选择有效日期';return}
+    var payload={action:'log_menstrual',id:state.mLogItemId,mode:state.mLogMode,revision:state.revision};
+    if(state.mLogMode==='backfill'){
+      payload.start_date=dateVal;
+      if(endVal)payload.end_date=endVal;
+    }else{
+      payload.event_date=dateVal;
+    }
+    saveBtn.disabled=true;
+    saveBtn.textContent='保存中…';
+    try{
+      var res=await apiRequest('POST',payload);
+      var msg=(res&&res.outcome&&res.outcome.message)||'经期记录已保存。';
+      closeMenstrualLogModal();
+      showNotice(msg);
+      state.banner=msg;
+      state.bannerKind='';
+      renderPage();
+      checkDueAndEnforce();
+    }catch(err){
+      errEl.textContent='保存失败：'+(err&&err.message||'请稍后重试');
+    }finally{
+      saveBtn.disabled=false;
+      saveBtn.textContent='保存记录';
+    }
+  }
+
+  async function deleteMenstrualRecord(item,startDate){
+    var ok=typeof root.confirm==='function'?root.confirm('确定删除 '+startDate+' 这条经期记录吗？系统会重新计算预测周期。'):true;
+    if(!ok)return;
+    try{
+      var res=await apiRequest('POST',{
+        action:'log_menstrual',id:item.id,mode:'delete_record',
+        start_date:startDate,revision:state.revision
+      });
+      var msg=(res&&res.outcome&&res.outcome.message)||'已删除该条经期记录。';
+      showNotice(msg);
+      state.banner=msg;
+      state.bannerKind='';
+      renderPage();
+      checkDueAndEnforce();
+    }catch(err){
+      setBanner('删除记录失败：'+(err&&err.message||'网络异常'),'is-error');
+    }
   }
 
   function buildEditorModalOnce(){
@@ -556,12 +1108,13 @@
           '<div class="rem-form-grid">'+
             '<div class="rem-field wide">'+
               '<label for="ck-rem-f-title">提醒名称</label>'+
-              '<input id="ck-rem-f-title" type="text" maxlength="80" placeholder="例如：Claude 订阅礼品卡充值" required />'+
+              '<input id="ck-rem-f-title" type="text" maxlength="80" placeholder="例如：月经周期强提醒 / Claude 订阅礼品卡充值" required />'+
             '</div>'+
             '<div class="rem-field">'+
               '<label for="ck-rem-f-schedule">重复周期</label>'+
               '<select id="ck-rem-f-schedule">'+
                 '<option value="monthly">每月固定日</option>'+
+                '<option value="menstrual">月经周期（智能预测）</option>'+
                 '<option value="interval_days">每隔固定天数</option>'+
                 '<option value="yearly">每年固定日</option>'+
                 '<option value="once">单次提醒</option>'+
@@ -571,7 +1124,7 @@
               '<label for="ck-rem-f-time">提醒时间（北京时间）</label>'+
               '<input id="ck-rem-f-time" type="time" value="08:00" required />'+
             '</div>'+
-            '<div class="rem-field">'+
+            '<div class="rem-field" id="ck-rem-f-date-wrap">'+
               '<label for="ck-rem-f-date">下次提醒日期</label>'+
               '<input id="ck-rem-f-date" type="date" required />'+
             '</div>'+
@@ -588,14 +1141,45 @@
               '<label for="ck-rem-f-month">每年几月（1-12）</label>'+
               '<input id="ck-rem-f-month" type="number" min="1" max="12" value="1" />'+
             '</div>'+
+            '<div class="rem-field wide" id="ck-rem-f-m-last-wrap" hidden>'+
+              '<label for="ck-rem-f-m-last">上次月经第一天</label>'+
+              '<input id="ck-rem-f-m-last" type="date" />'+
+              '<small>填最近一次月经来的第一天；不确定大概日期也可先估一个，后面每次记录会自动校准</small>'+
+            '</div>'+
+            '<div class="rem-field" id="ck-rem-f-m-cycle-wrap" hidden>'+
+              '<label for="ck-rem-f-m-cycle">平时周期天数（15-60）</label>'+
+              '<input id="ck-rem-f-m-cycle" type="number" min="15" max="60" value="28" />'+
+              '<small>两次月经第一天相隔的天数，常见 24–38 天，不确定先用 28</small>'+
+            '</div>'+
+            '<div class="rem-field" id="ck-rem-f-m-period-wrap" hidden>'+
+              '<label for="ck-rem-f-m-period">每次持续天数（1-14）</label>'+
+              '<input id="ck-rem-f-m-period" type="number" min="1" max="14" value="5" />'+
+              '<small>每次经期大概几天，常见 3–7 天</small>'+
+            '</div>'+
+            '<div class="rem-field" id="ck-rem-f-m-advance-wrap" hidden>'+
+              '<label for="ck-rem-f-m-advance">提前几天强提醒（0-7）</label>'+
+              '<input id="ck-rem-f-m-advance" type="number" min="0" max="7" value="2" />'+
+              '<small>填 2 表示预计来潮前 2 天起每天提醒准备，填 0 表示预计当天提醒</small>'+
+            '</div>'+
+            '<div class="rem-field" id="ck-rem-f-m-track-wrap" hidden>'+
+              '<label class="rem-check-label" for="ck-rem-f-m-track-end">'+
+                '<input id="ck-rem-f-m-track-end" type="checkbox" checked />'+
+                '<span>预计结束时强提醒记录「已结束」</span>'+
+              '</label>'+
+              '<small>开启后可在经期预计最后一天后提醒记录实际持续天数</small>'+
+            '</div>'+
+            '<div class="rem-field wide" id="ck-rem-f-m-end-phrase-wrap" hidden>'+
+              '<label for="ck-rem-f-m-end-phrase">经期结束确认口令</label>'+
+              '<input id="ck-rem-f-m-end-phrase" type="text" maxlength="30" value="已结束" placeholder="已结束" />'+
+            '</div>'+
             '<div class="rem-field wide">'+
-              '<label for="ck-rem-f-phrase">结束本期确认口令</label>'+
+              '<label for="ck-rem-f-phrase" id="ck-rem-f-phrase-label">结束本期确认口令</label>'+
               '<input id="ck-rem-f-phrase" type="text" maxlength="30" value="已续费" placeholder="已续费" />'+
-              '<small>只有精确输入这个词才会结束本期；输入其他任意内容则明天同时间继续提醒。</small>'+
+              '<small id="ck-rem-f-phrase-hint">只有精确输入这个词才会结束本期；输入其他任意内容则明天同时间继续提醒。</small>'+
             '</div>'+
             '<div class="rem-field wide">'+
               '<label for="ck-rem-f-note">备注说明（可选）</label>'+
-              '<textarea id="ck-rem-f-note" maxlength="500" placeholder="可写到期日、金额、账号提示等（勿存密码）"></textarea>'+
+              '<textarea id="ck-rem-f-note" maxlength="500" placeholder="可写准备清单、到期日、注意事项等（勿存密码）"></textarea>'+
             '</div>'+
           '</div>'+
           '<div class="rem-form-preview" id="ck-rem-f-preview"></div>'+
@@ -616,7 +1200,7 @@
     PRESETS.forEach(function(preset){
       var btn=document.createElement('button');
       btn.type='button';
-      btn.className='rem-preset-chip';
+      btn.className='rem-preset-chip'+(preset.schedule_type==='menstrual'?' is-menstrual':'');
       btn.textContent=preset.label;
       btn.addEventListener('click',function(){applyPresetToEditor(preset)});
       presetsBox.appendChild(btn);
@@ -625,8 +1209,22 @@
     $('ck-rem-editor-close').addEventListener('click',closeEditorModal);
     $('ck-rem-editor-cancel').addEventListener('click',closeEditorModal);
     wrap.addEventListener('click',function(e){if(e.target===wrap)closeEditorModal()});
-    $('ck-rem-f-schedule').addEventListener('change',syncEditorFieldVisibility);
-    ['ck-rem-f-date','ck-rem-f-time','ck-rem-f-day','ck-rem-f-interval','ck-rem-f-month','ck-rem-f-phrase'].forEach(function(id){
+    $('ck-rem-f-schedule').addEventListener('change',function(){
+      var type=$('ck-rem-f-schedule').value;
+      var phraseInput=$('ck-rem-f-phrase');
+      var curPhrase=String(phraseInput.value||'').trim();
+      if(type==='menstrual'&&(!curPhrase||curPhrase===DEFAULT_CONFIRM_PHRASE)){
+        phraseInput.value=MENSTRUAL_DEFAULT_START_PHRASE;
+      }else if(type!=='menstrual'&&(!curPhrase||curPhrase===MENSTRUAL_DEFAULT_START_PHRASE)){
+        phraseInput.value=DEFAULT_CONFIRM_PHRASE;
+      }
+      syncEditorFieldVisibility();
+    });
+    $('ck-rem-f-m-track-end').addEventListener('change',syncEditorFieldVisibility);
+    [
+      'ck-rem-f-date','ck-rem-f-time','ck-rem-f-day','ck-rem-f-interval','ck-rem-f-month','ck-rem-f-phrase',
+      'ck-rem-f-m-last','ck-rem-f-m-cycle','ck-rem-f-m-period','ck-rem-f-m-advance','ck-rem-f-m-end-phrase'
+    ].forEach(function(id){
       $(id).addEventListener('input',function(){
         if(id==='ck-rem-f-date')syncDayMonthFromDate();
         updateEditorPreview();
@@ -655,60 +1253,126 @@
     opts=opts||{};
     buildForceModalOnce();
     var modal=$('ck-reminder-force-modal');
+    var card=$('ck-rem-force-card');
     var preview=!!opts.preview;
     state.forcePreviewItem=preview?item:null;
     state.forceItemId=preview?null:item.id;
     state.forceQueueTotal=preview?1:(opts.total||1);
 
-    var phrase=String(item.confirm_phrase||DEFAULT_CONFIRM_PHRASE).trim()||DEFAULT_CONFIRM_PHRASE;
+    var isM=item.schedule_type==='menstrual'&&item.menstrual;
+    var phrase=activeConfirmPhrase(item);
     var timeStr=item.remind_time||DEFAULT_REMIND_TIME;
     var todayStr=beijingParts(nowMs()).dateStr;
     var overdue=diffDaysStr(item.next_due_date,todayStr);
+    var mInfo=isM?describeMenstrualInsight(item,nowMs()):null;
 
+    card.classList.toggle('is-menstrual',!!isM);
     $('ck-rem-force-preview-bar').hidden=!preview;
-    $('ck-rem-force-pill').textContent=preview
-      ?'演练预览 · 强制提醒'
-      :(overdue>0?'已逾期 '+overdue+' 天 · 强制提醒':'到点强制提醒');
+
+    var pillText=preview?'演练预览 · 强制提醒':(overdue>0?'已逾期 '+overdue+' 天 · 强制提醒':'到点强制提醒');
+    if(isM&&mInfo){
+      if(preview){
+        pillText=mInfo.phase==='on_period'?'演练预览 · 经期结束确认':'演练预览 · 月经强提醒';
+      }else if(mInfo.phase==='on_period'){
+        pillText='经期第 '+mInfo.periodDay+' 天 · 结束确认提醒';
+      }else if(mInfo.delayDays>0){
+        pillText='已推迟 '+mInfo.delayDays+' 天 · 月经强提醒';
+      }else if(mInfo.daysUntilNext===0){
+        pillText='今日预计来潮 · 月经强提醒';
+      }else{
+        pillText='预计还有 '+mInfo.daysUntilNext+' 天 · 月经提前提醒';
+      }
+    }
+    $('ck-rem-force-pill').textContent=pillText;
     $('ck-rem-force-counter').textContent=preview
       ?'预览模式'
       :(state.forceQueueTotal>1?('待处理 1 / '+state.forceQueueTotal+' 条'):'待处理 1 条');
     $('ck-rem-force-title').textContent=item.title||'未命名提醒';
 
-    var metaParts=['周期：'+describeSchedule(item),'原定日期：'+(item.next_due_date||'')+' '+timeStr];
-    if(item.snooze_until_date){
-      metaParts.push('本次顺延提醒：'+item.snooze_until_date+' '+timeStr);
+    var metaParts=[];
+    if(isM&&mInfo){
+      metaParts.push('智能周期约 '+mInfo.predictedCycleLength+' 天（±'+mInfo.spreadDays+' 天）');
+      if(mInfo.phase==='on_period'){
+        metaParts.push('本次开始：'+(item.menstrual.current_period_start||item.menstrual.last_period_start));
+        metaParts.push('预计持续：'+mInfo.predictedPeriodLength+' 天');
+      }else{
+        metaParts.push('上次开始：'+item.menstrual.last_period_start);
+        metaParts.push('预计来潮：'+mInfo.predictedNextStart);
+      }
+    }else{
+      metaParts.push('周期：'+describeSchedule(item));
+      metaParts.push('原定日期：'+(item.next_due_date||'')+' '+timeStr);
     }
+    if(item.snooze_until_date)metaParts.push('本次顺延：'+item.snooze_until_date+' '+timeStr);
     $('ck-rem-force-meta').textContent=metaParts.join(' · ');
 
-    var noteEl=$('ck-rem-force-note');
-    if(item.note){
-      noteEl.hidden=false;
-      noteEl.textContent=item.note;
+    var mInfoEl=$('ck-rem-force-menstrual-info');
+    if(isM&&mInfo){
+      mInfoEl.hidden=false;
+      var statusLine=mInfo.phase==='on_period'
+        ?'当前处于本次经期第 '+mInfo.periodDay+' 天（预计 '+mInfo.predictedPeriodLength+' 天）。'
+        :('当前周期第 '+mInfo.cycleDay+' 天，'+(mInfo.delayDays>0?('已比预计日期推迟 '+mInfo.delayDays+' 天。'):(mInfo.daysUntilNext===0?'今天就是预计来潮日。':'距离预计来潮还有 '+mInfo.daysUntilNext+' 天，可提前备好用品。')));
+      mInfoEl.textContent=statusLine+(mInfo.healthNote?(' '+mInfo.healthNote):'');
     }else{
-      noteEl.hidden=true;
-      noteEl.textContent='';
+      mInfoEl.hidden=true;
+      mInfoEl.textContent='';
     }
+
+    var noteEl=$('ck-rem-force-note');
+    if(item.note){noteEl.hidden=false;noteEl.textContent=item.note}
+    else{noteEl.hidden=true;noteEl.textContent=''}
 
     var prevEl=$('ck-rem-force-prev');
     if(item.last_response_at&&item.last_response_matched===false&&item.last_response_text){
       prevEl.hidden=false;
-      prevEl.textContent='上次（'+formatStamp(item.last_response_at)+'）你回复了「'+item.last_response_text+'」，尚未确认完成。';
+      prevEl.textContent='上次（'+formatStamp(item.last_response_at)+'）你回复了「'+item.last_response_text+'」，尚未确认。';
     }else{
       prevEl.hidden=true;
       prevEl.textContent='';
     }
 
+    var dateWrap=$('ck-rem-force-date-wrap');
+    var dateInput=$('ck-rem-force-event-date');
+    if(isM&&mInfo){
+      dateWrap.hidden=false;
+      $('ck-rem-force-date-label').textContent=mInfo.phase==='on_period'
+        ?'实际结束日期（仅输入「'+phrase+'」时生效，默认今天）'
+        :'实际来潮日期（仅输入「'+phrase+'」时生效，默认今天）';
+      dateInput.max=todayStr;
+      dateInput.value=todayStr;
+    }else{
+      dateWrap.hidden=true;
+      dateInput.value='';
+    }
+
     var ruleEl=$('ck-rem-force-rule');
     ruleEl.innerHTML='';
-    var s1=document.createTextNode('已完成请精确输入 ');
     var b1=document.createElement('strong');
     b1.textContent='「'+phrase+'」';
-    var s2=document.createTextNode('，本期将不再提醒；输入其他任意文字将记为未完成，并于明天 '+timeStr+'（及之后打开 CK 时）继续强制提醒。');
-    ruleEl.append(s1,b1,s2);
+    if(isM&&mInfo){
+      if(mInfo.phase==='on_period'){
+        ruleEl.append(
+          document.createTextNode('已彻底结束请精确输入 '),b1,
+          document.createTextNode('（可在上方调整实际结束日期）；还没干净请输入「还没干净」或其他任意文字，明天 '+timeStr+' 继续提醒。')
+        );
+      }else{
+        ruleEl.append(
+          document.createTextNode('已经来了请精确输入 '),b1,
+          document.createTextNode('（可在上方调整实际来潮日期，系统会自动更新周期）；还没来请输入「还没来」或其他任意文字，明天 '+timeStr+'（及之后打开 CK 时）继续提醒。')
+        );
+      }
+    }else{
+      ruleEl.append(
+        document.createTextNode('已完成请精确输入 '),b1,
+        document.createTextNode('，本期将不再提醒；输入其他任意文字将记为未完成，并于明天 '+timeStr+'（及之后打开 CK 时）继续强制提醒。')
+      );
+    }
 
     var input=$('ck-rem-force-input');
     input.value='';
-    input.placeholder='请输入「'+phrase+'」或填写未续费说明';
+    input.placeholder=isM&&mInfo
+      ?(mInfo.phase==='on_period'?('请输入「'+phrase+'」或「还没干净」'):('请输入「'+phrase+'」或「还没来」'))
+      :('请输入「'+phrase+'」或填写未完成说明');
     input.disabled=false;
 
     var fb=$('ck-rem-force-feedback');
@@ -798,21 +1462,25 @@
     var submitBtn=$('ck-rem-force-submit');
     var text=String(input&&input.value||'').trim();
     var currentItem=state.forcePreviewItem||state.items.find(function(it){return it.id===state.forceItemId});
-    if(!currentItem){
-      closeForceModal();
-      return;
-    }
-    var phrase=String(currentItem.confirm_phrase||DEFAULT_CONFIRM_PHRASE).trim()||DEFAULT_CONFIRM_PHRASE;
+    if(!currentItem){closeForceModal();return}
+    var phrase=activeConfirmPhrase(currentItem);
+    var isM=currentItem.schedule_type==='menstrual';
+    var eventDate=isM?String(($('ck-rem-force-event-date')&&$('ck-rem-force-event-date').value)||'').trim():'';
     if(!text){
-      shakeForceCard('请先输入「'+phrase+'」或说明未续费原因后再提交。');
+      shakeForceCard('请先输入「'+phrase+'」或其他说明后再提交。');
       return;
     }
 
     if(state.forcePreviewItem){
-      var sim=applyResponseLocal(state.forcePreviewItem,text,nowMs());
-      fb.className='rem-force-feedback '+(sim.outcome.matched?'is-ok':'');
-      fb.textContent='【演练结果】'+sim.outcome.message;
-      input.value='';
+      try{
+        var sim=applyResponseLocal(state.forcePreviewItem,text,nowMs(),eventDate);
+        fb.className='rem-force-feedback '+(sim.outcome.matched?'is-ok':'');
+        fb.textContent='【演练结果】'+sim.outcome.message;
+        input.value='';
+      }catch(e){
+        fb.className='rem-force-feedback';
+        fb.textContent='【演练校验】'+(e&&e.message||'输入无效');
+      }
       return;
     }
 
@@ -824,12 +1492,9 @@
     fb.textContent='';
 
     try{
-      var res=await apiRequest('POST',{
-        action:'respond',
-        id:currentItem.id,
-        text:text,
-        revision:state.revision
-      });
+      var reqBody={action:'respond',id:currentItem.id,text:text,revision:state.revision};
+      if(isM&&eventDate)reqBody.event_date=eventDate;
+      var res=await apiRequest('POST',reqBody);
       var msg=(res&&res.outcome&&res.outcome.message)||'已保存处理结果。';
       showNotice(msg);
       state.banner=msg;
@@ -855,8 +1520,18 @@
     $('ck-rem-f-schedule').value=preset.schedule_type||'monthly';
     $('ck-rem-f-time').value=preset.remind_time||DEFAULT_REMIND_TIME;
     $('ck-rem-f-date').value=today;
-    $('ck-rem-f-phrase').value=preset.confirm_phrase||DEFAULT_CONFIRM_PHRASE;
+    $('ck-rem-f-phrase').value=preset.confirm_phrase||(preset.schedule_type==='menstrual'?MENSTRUAL_DEFAULT_START_PHRASE:DEFAULT_CONFIRM_PHRASE);
     $('ck-rem-f-note').value=preset.note||'';
+    if(preset.schedule_type==='menstrual'){
+      var pm=preset.menstrual||{};
+      $('ck-rem-f-m-last').max=today;
+      $('ck-rem-f-m-last').value=addDaysStr(today,-(pm.cycle_length||MENSTRUAL_DEFAULT_CYCLE)+3);
+      $('ck-rem-f-m-cycle').value=String(pm.cycle_length||MENSTRUAL_DEFAULT_CYCLE);
+      $('ck-rem-f-m-period').value=String(pm.period_length||MENSTRUAL_DEFAULT_PERIOD);
+      $('ck-rem-f-m-advance').value=String(typeof pm.advance_days==='number'?pm.advance_days:MENSTRUAL_DEFAULT_ADVANCE);
+      $('ck-rem-f-m-track-end').checked=(pm.track_end!==false);
+      $('ck-rem-f-m-end-phrase').value=pm.end_confirm_phrase||MENSTRUAL_DEFAULT_END_PHRASE;
+    }
     syncDayMonthFromDate();
     syncEditorFieldVisibility();
     updateEditorPreview();
@@ -871,28 +1546,71 @@
 
   function syncEditorFieldVisibility(){
     var type=$('ck-rem-f-schedule').value;
+    var isM=(type==='menstrual');
+    $('ck-rem-f-date-wrap').hidden=isM;
     $('ck-rem-f-day-wrap').hidden=(type!=='monthly'&&type!=='yearly');
     $('ck-rem-f-interval-wrap').hidden=(type!=='interval_days');
     $('ck-rem-f-month-wrap').hidden=(type!=='yearly');
+    $('ck-rem-f-m-last-wrap').hidden=!isM;
+    $('ck-rem-f-m-cycle-wrap').hidden=!isM;
+    $('ck-rem-f-m-period-wrap').hidden=!isM;
+    $('ck-rem-f-m-advance-wrap').hidden=!isM;
+    $('ck-rem-f-m-track-wrap').hidden=!isM;
+    $('ck-rem-f-m-end-phrase-wrap').hidden=!(isM&&$('ck-rem-f-m-track-end').checked);
+
+    $('ck-rem-f-phrase-label').textContent=isM?'经期来潮确认口令':'结束本期确认口令';
+    $('ck-rem-f-phrase').placeholder=isM?MENSTRUAL_DEFAULT_START_PHRASE:DEFAULT_CONFIRM_PHRASE;
+    $('ck-rem-f-phrase-hint').textContent=isM
+      ?'输入这个词才会记录本次经期开始并推算下个周期；输入其他任意文字（如「还没来」）则明天同时间继续提醒。'
+      :'只有精确输入这个词才会结束本期；输入其他任意内容则明天同时间继续提醒。';
     updateEditorPreview();
   }
 
   function updateEditorPreview(){
     var box=$('ck-rem-f-preview');
     if(!box)return;
-    var dateVal=$('ck-rem-f-date').value||beijingParts(nowMs()).dateStr;
+    var today=beijingParts(nowMs()).dateStr;
     var timeVal=$('ck-rem-f-time').value||DEFAULT_REMIND_TIME;
-    var phrase=String($('ck-rem-f-phrase').value||'').trim()||DEFAULT_CONFIRM_PHRASE;
     var type=$('ck-rem-f-schedule').value;
+    if(type==='menstrual'){
+      var lastStart=$('ck-rem-f-m-last').value||today;
+      var cycle=clampInt($('ck-rem-f-m-cycle').value,15,60,MENSTRUAL_DEFAULT_CYCLE);
+      var period=clampInt($('ck-rem-f-m-period').value,1,14,MENSTRUAL_DEFAULT_PERIOD);
+      var adv=clampInt($('ck-rem-f-m-advance').value,0,7,MENSTRUAL_DEFAULT_ADVANCE);
+      var trackEnd=!!$('ck-rem-f-m-track-end').checked;
+      var phrase=String($('ck-rem-f-phrase').value||'').trim()||MENSTRUAL_DEFAULT_START_PHRASE;
+      var endPhrase=String($('ck-rem-f-m-end-phrase').value||'').trim()||MENSTRUAL_DEFAULT_END_PHRASE;
+      var editingItem=state.editingId?state.items.find(function(it){return it.id===state.editingId}):null;
+      var baseRecords=(editingItem&&editingItem.schedule_type==='menstrual'&&editingItem.menstrual&&Array.isArray(editingItem.menstrual.records))
+        ?editingItem.menstrual.records.slice()
+        :[];
+      var previewCalc=recomputeMenstrual({
+        phase:(editingItem&&editingItem.menstrual&&editingItem.menstrual.phase)||'waiting_start',
+        last_period_start:lastStart,
+        current_period_start:(editingItem&&editingItem.menstrual&&editingItem.menstrual.current_period_start)||'',
+        cycle_length:cycle,
+        period_length:period,
+        advance_days:adv,
+        track_end:trackEnd,
+        end_confirm_phrase:endPhrase,
+        records:baseRecords.length>1?baseRecords:[{start_date:lastStart,end_date:'',duration_days:0,cycle_days:0}]
+      },today,false);
+      var pm=previewCalc.menstrual;
+      var txt='智能预测预览：预计下次来潮 '+pm.predicted_next_start+'（周期约 '+pm.predicted_cycle_length+' 天，±'+pm.predicted_spread_days+' 天）。将从 '+previewCalc.next_due_date+' '+timeVal+' 起（提前 '+adv+' 天）每天打开 CK 时强制提醒准备；输入「'+phrase+'」记录本次开始，输入其他内容（如「还没来」）则次日 '+timeVal+' 继续提醒。';
+      if(trackEnd)txt+='进入经期后预计第 '+pm.predicted_period_length+' 天后提醒确认「'+endPhrase+'」。';
+      box.textContent=txt;
+      return;
+    }
+    var dateVal=$('ck-rem-f-date').value||today;
+    var rPhrase=String($('ck-rem-f-phrase').value||'').trim()||DEFAULT_CONFIRM_PHRASE;
     var fake={
-      schedule_type:type,
-      next_due_date:dateVal,
+      schedule_type:type,next_due_date:dateVal,
       day_of_month:Number($('ck-rem-f-day').value)||1,
       month_of_year:Number($('ck-rem-f-month').value)||1,
       interval_days:Number($('ck-rem-f-interval').value)||30,
       remind_time:timeVal
     };
-    box.textContent='规则预览：'+describeSchedule(fake)+'。若 '+dateVal+' '+timeVal+' 未打开 CK，将在该时刻后首次打开 CK 时立刻强制弹窗；输入「'+phrase+'」结束本期，输入其他内容则第二天 '+timeVal+' 继续提醒。';
+    box.textContent='规则预览：'+describeSchedule(fake)+'。若 '+dateVal+' '+timeVal+' 未打开 CK，将在该时刻后首次打开 CK 时立刻强制弹窗；输入「'+rPhrase+'」结束本期，输入其他内容则第二天 '+timeVal+' 继续提醒。';
   }
 
   function openEditorModal(item,preset){
@@ -903,6 +1621,7 @@
     $('ck-rem-editor-presets').hidden=isEdit;
     $('ck-rem-f-error').textContent='';
     var today=beijingParts(nowMs()).dateStr;
+    $('ck-rem-f-m-last').max=today;
     if(isEdit){
       $('ck-rem-f-title').value=item.title||'';
       $('ck-rem-f-schedule').value=item.schedule_type||'monthly';
@@ -911,8 +1630,15 @@
       $('ck-rem-f-day').value=String(item.day_of_month||1);
       $('ck-rem-f-month').value=String(item.month_of_year||1);
       $('ck-rem-f-interval').value=String(item.interval_days||30);
-      $('ck-rem-f-phrase').value=item.confirm_phrase||DEFAULT_CONFIRM_PHRASE;
+      $('ck-rem-f-phrase').value=item.confirm_phrase||(item.schedule_type==='menstrual'?MENSTRUAL_DEFAULT_START_PHRASE:DEFAULT_CONFIRM_PHRASE);
       $('ck-rem-f-note').value=item.note||'';
+      var m=item.menstrual||{};
+      $('ck-rem-f-m-last').value=m.last_period_start||today;
+      $('ck-rem-f-m-cycle').value=String(m.cycle_length||MENSTRUAL_DEFAULT_CYCLE);
+      $('ck-rem-f-m-period').value=String(m.period_length||MENSTRUAL_DEFAULT_PERIOD);
+      $('ck-rem-f-m-advance').value=String(typeof m.advance_days==='number'?m.advance_days:MENSTRUAL_DEFAULT_ADVANCE);
+      $('ck-rem-f-m-track-end').checked=(m.track_end!==false);
+      $('ck-rem-f-m-end-phrase').value=m.end_confirm_phrase||MENSTRUAL_DEFAULT_END_PHRASE;
     }else if(preset){
       applyPresetToEditor(preset);
     }else{
@@ -923,6 +1649,12 @@
       $('ck-rem-f-interval').value='30';
       $('ck-rem-f-phrase').value=DEFAULT_CONFIRM_PHRASE;
       $('ck-rem-f-note').value='';
+      $('ck-rem-f-m-last').value=addDaysStr(today,-25);
+      $('ck-rem-f-m-cycle').value=String(MENSTRUAL_DEFAULT_CYCLE);
+      $('ck-rem-f-m-period').value=String(MENSTRUAL_DEFAULT_PERIOD);
+      $('ck-rem-f-m-advance').value=String(MENSTRUAL_DEFAULT_ADVANCE);
+      $('ck-rem-f-m-track-end').checked=true;
+      $('ck-rem-f-m-end-phrase').value=MENSTRUAL_DEFAULT_END_PHRASE;
       syncDayMonthFromDate();
     }
     syncEditorFieldVisibility();
@@ -941,37 +1673,55 @@
     var errEl=$('ck-rem-f-error');
     var saveBtn=$('ck-rem-editor-save');
     errEl.textContent='';
+    var today=beijingParts(nowMs()).dateStr;
     var title=String($('ck-rem-f-title').value||'').trim();
     var scheduleType=$('ck-rem-f-schedule').value;
     var remindTime=$('ck-rem-f-time').value||DEFAULT_REMIND_TIME;
-    var nextDueDate=$('ck-rem-f-date').value;
-    var phrase=String($('ck-rem-f-phrase').value||'').trim()||DEFAULT_CONFIRM_PHRASE;
+    var defaultPhrase=scheduleType==='menstrual'?MENSTRUAL_DEFAULT_START_PHRASE:DEFAULT_CONFIRM_PHRASE;
+    var phrase=String($('ck-rem-f-phrase').value||'').trim()||defaultPhrase;
     var note=String($('ck-rem-f-note').value||'').trim();
 
     if(!title){errEl.textContent='请填写提醒名称';return}
-    if(!parseDateParts(nextDueDate)){errEl.textContent='请选择有效的下次提醒日期';return}
 
     var itemPayload={
-      title:title,
-      note:note,
-      schedule_type:scheduleType,
-      remind_time:remindTime,
-      next_due_date:nextDueDate,
-      day_of_month:Number($('ck-rem-f-day').value)||parseDateParts(nextDueDate).day,
-      month_of_year:Number($('ck-rem-f-month').value)||parseDateParts(nextDueDate).month,
-      interval_days:Number($('ck-rem-f-interval').value)||30,
-      confirm_phrase:phrase
+      title:title,note:note,schedule_type:scheduleType,
+      remind_time:remindTime,confirm_phrase:phrase
     };
+
+    if(scheduleType==='menstrual'){
+      var lastStart=String($('ck-rem-f-m-last').value||'').trim();
+      if(!parseDateParts(lastStart)){errEl.textContent='请选择有效的「上次月经第一天」';return}
+      if(lastStart>today){errEl.textContent='上次月经第一天不能晚于今天（'+today+'）';return}
+      var cyc=Number($('ck-rem-f-m-cycle').value);
+      var per=Number($('ck-rem-f-m-period').value);
+      var adv=Number($('ck-rem-f-m-advance').value);
+      if(!isFinite(cyc)||cyc<15||cyc>60){errEl.textContent='平时周期天数需在 15 到 60 天之间';return}
+      if(!isFinite(per)||per<1||per>14){errEl.textContent='每次持续天数需在 1 到 14 天之间';return}
+      if(!isFinite(adv)||adv<0||adv>7){errEl.textContent='提前提醒天数需在 0 到 7 天之间';return}
+      var endPhrase=String($('ck-rem-f-m-end-phrase').value||'').trim()||MENSTRUAL_DEFAULT_END_PHRASE;
+      itemPayload.menstrual={
+        last_period_start:lastStart,
+        cycle_length:Math.round(cyc),
+        period_length:Math.round(per),
+        advance_days:Math.round(adv),
+        track_end:!!$('ck-rem-f-m-track-end').checked,
+        end_confirm_phrase:endPhrase
+      };
+    }else{
+      var nextDueDate=$('ck-rem-f-date').value;
+      if(!parseDateParts(nextDueDate)){errEl.textContent='请选择有效的下次提醒日期';return}
+      itemPayload.next_due_date=nextDueDate;
+      itemPayload.day_of_month=Number($('ck-rem-f-day').value)||parseDateParts(nextDueDate).day;
+      itemPayload.month_of_year=Number($('ck-rem-f-month').value)||parseDateParts(nextDueDate).month;
+      itemPayload.interval_days=Number($('ck-rem-f-interval').value)||30;
+    }
+
     if(state.editingId)itemPayload.id=state.editingId;
 
     saveBtn.disabled=true;
     saveBtn.textContent='保存中…';
     try{
-      await apiRequest('POST',{
-        action:'upsert',
-        item:itemPayload,
-        revision:state.revision
-      });
+      await apiRequest('POST',{action:'upsert',item:itemPayload,revision:state.revision});
       var wasEdit=!!state.editingId;
       closeEditorModal();
       showNotice(wasEdit?'提醒已更新':'已添加强制提醒');
@@ -989,12 +1739,7 @@
 
   async function toggleReminder(item){
     try{
-      await apiRequest('POST',{
-        action:'toggle',
-        id:item.id,
-        enabled:item.enabled===false,
-        revision:state.revision
-      });
+      await apiRequest('POST',{action:'toggle',id:item.id,enabled:item.enabled===false,revision:state.revision});
       showNotice(item.enabled===false?'已启用提醒':'已暂停提醒');
       renderPage();
       checkDueAndEnforce();
@@ -1007,17 +1752,75 @@
     var ok=typeof root.confirm==='function'?root.confirm('确定删除提醒「'+item.title+'」吗？删除后无法恢复。'):true;
     if(!ok)return;
     try{
-      await apiRequest('POST',{
-        action:'delete',
-        id:item.id,
-        revision:state.revision
-      });
+      await apiRequest('POST',{action:'delete',id:item.id,revision:state.revision});
       showNotice('已删除提醒');
       renderPage();
       checkDueAndEnforce();
     }catch(err){
       setBanner('删除失败：'+(err&&err.message||'网络异常'),'is-error');
     }
+  }
+
+  function renderMenstrualPanel(item,now){
+    var m=item.menstrual;
+    var info=describeMenstrualInsight(item,now);
+    if(!m||!info)return null;
+
+    var panel=document.createElement('div');
+    panel.className='rem-menstrual-panel';
+
+    var grid=document.createElement('div');
+    grid.className='rem-cycle-grid';
+
+    var stageVal=info.phase==='on_period'
+      ?('经期第 '+info.periodDay+' 天')
+      :(info.delayDays>0?('已推迟 '+info.delayDays+' 天'):('周期第 '+info.cycleDay+' 天'));
+    var nextVal=info.phase==='on_period'
+      ?(m.predicted_end_date?(m.predicted_end_date.slice(5)+' 预计结束'):'经期中')
+      :(info.predictedNextStart.slice(5)+' (±'+info.spreadDays+'天)');
+    var cycleVal='约 '+info.predictedCycleLength+' 天'+(m.valid_cycle_count>0?(' · 已学习 '+m.valid_cycle_count+' 次'):' · 基础值');
+
+    [
+      ['当前阶段',stageVal],
+      [info.phase==='on_period'?'预计结束':'预计下次来潮',nextVal],
+      ['智能周期',cycleVal],
+      ['上次开始',m.last_period_start||'—']
+    ].forEach(function(pair){
+      var tile=document.createElement('div');
+      tile.className='rem-cycle-tile';
+      var lbl=document.createElement('span');
+      lbl.textContent=pair[0];
+      var val=document.createElement('strong');
+      val.textContent=pair[1];
+      tile.append(lbl,val);
+      grid.appendChild(tile);
+    });
+    panel.appendChild(grid);
+
+    var barWrap=document.createElement('div');
+    barWrap.className='rem-cycle-bar-wrap';
+    var bar=document.createElement('div');
+    bar.className='rem-cycle-bar';
+    var band=document.createElement('span');
+    band.className='rem-cycle-bar-period';
+    band.style.width=info.periodBandPct+'%';
+    var prog=document.createElement('span');
+    prog.className='rem-cycle-bar-progress'+(info.delayDays>0?' is-delay':'');
+    prog.style.width=info.progressPct+'%';
+    bar.append(band,prog);
+    var barCaption=document.createElement('div');
+    barCaption.className='rem-cycle-bar-caption';
+    barCaption.textContent='第 1 天 ('+(m.last_period_start||'').slice(5)+') · 预计经期 '+info.predictedPeriodLength+' 天 · 预计下次 '+info.predictedNextStart.slice(5);
+    barWrap.append(bar,barCaption);
+    panel.appendChild(barWrap);
+
+    if(info.healthNote){
+      var tip=document.createElement('div');
+      tip.className='rem-menstrual-tip';
+      tip.textContent=info.healthNote;
+      panel.appendChild(tip);
+    }
+    return panel;
   }
 
   function renderPage(){
@@ -1080,14 +1883,14 @@
       var h3=document.createElement('h3');
       h3.textContent='还没有设置强制提醒';
       var p=document.createElement('p');
-      p.textContent='添加需要按时处理的事项（如 Claude 订阅礼品卡充值、VPS 提前续费）。到日子并过了设定时间后，打开 CK 就会全屏强制提醒，只有输入「已续费」才会结束本期；输入其他内容则明天同时间继续提醒。';
+      p.textContent='支持周期续费与「月经周期智能强提醒」。到日子并过了设定时间后，打开 CK 就会全屏强制提醒，输入确认口令才结束本期，输入其他文字则明天同时间继续提醒。';
       var presetsWrap=document.createElement('div');
       presetsWrap.className='rem-presets';
       presetsWrap.style.justifyContent='center';
       PRESETS.forEach(function(preset){
         var btn=document.createElement('button');
         btn.type='button';
-        btn.className='rem-preset-chip';
+        btn.className='rem-preset-chip'+(preset.schedule_type==='menstrual'?' is-menstrual':'');
         btn.textContent='+ '+preset.label;
         btn.addEventListener('click',function(){openEditorModal(null,preset)});
         presetsWrap.appendChild(btn);
@@ -1098,9 +1901,10 @@
     }
 
     sorted.forEach(function(item){
+      var isM=(item.schedule_type==='menstrual'&&item.menstrual);
       var status=describeStatus(item,now);
       var card=document.createElement('article');
-      card.className='rem-card is-'+status.kind;
+      card.className='rem-card is-'+status.kind+(isM?' is-menstrual-card':'');
       card.setAttribute('data-rem-id',item.id);
 
       var top=document.createElement('div');
@@ -1123,14 +1927,20 @@
       top.append(titleWrap,badge);
       card.appendChild(top);
 
+      if(isM){
+        var mPanel=renderMenstrualPanel(item,now);
+        if(mPanel)card.appendChild(mPanel);
+      }
+
       var meta=document.createElement('div');
       meta.className='rem-meta';
       var effDate=effectiveTriggerDate(item);
       var timeStr=item.remind_time||DEFAULT_REMIND_TIME;
+      var curPhrase=activeConfirmPhrase(item);
       var metaEntries=[
-        ['周期',describeSchedule(item)],
+        ['规则',describeSchedule(item)],
         ['下次弹出',item.completed?'不再提醒':(effDate+' '+timeStr)],
-        ['确认口令','「'+(item.confirm_phrase||DEFAULT_CONFIRM_PHRASE)+'」']
+        ['当前口令','「'+curPhrase+'」']
       ];
       if(item.snooze_until_date&&item.next_due_date){
         metaEntries.splice(1,0,['本期原定',item.next_due_date+' '+timeStr]);
@@ -1148,7 +1958,7 @@
       if(item.last_response_at&&item.last_response_text){
         var last=document.createElement('div');
         last.className='rem-last-reply';
-        last.textContent='最近回复（'+formatStamp(item.last_response_at)+'）：「'+item.last_response_text+'」'+(item.last_response_matched?' · 已确认完成':' · 未匹配口令，已顺延次日提醒');
+        last.textContent='最近回复（'+formatStamp(item.last_response_at)+'）：「'+item.last_response_text+'」'+(item.last_response_matched?' · 已确认':' · 未匹配口令，已顺延次日提醒');
         card.appendChild(last);
       }
 
@@ -1162,6 +1972,27 @@
         handleBtn.textContent='立即处理';
         handleBtn.addEventListener('click',function(){openForceModalFor(item,{preview:false,total:due.length})});
         actions.appendChild(handleBtn);
+      }
+
+      if(isM){
+        var phaseBtn=document.createElement('button');
+        phaseBtn.type='button';
+        phaseBtn.className='rem-btn rem-btn-menstrual rem-btn-sm';
+        if(item.menstrual.phase==='on_period'){
+          phaseBtn.textContent='记录已结束';
+          phaseBtn.addEventListener('click',function(){openMenstrualLogModal(item,'end')});
+        }else{
+          phaseBtn.textContent='记录已来';
+          phaseBtn.addEventListener('click',function(){openMenstrualLogModal(item,'start')});
+        }
+        actions.appendChild(phaseBtn);
+
+        var bfBtn=document.createElement('button');
+        bfBtn.type='button';
+        bfBtn.className='rem-btn rem-btn-sm';
+        bfBtn.textContent='补录往期';
+        bfBtn.addEventListener('click',function(){openMenstrualLogModal(item,'backfill')});
+        actions.appendChild(bfBtn);
       }
 
       var testBtn=document.createElement('button');
@@ -1194,11 +2025,46 @@
 
       card.appendChild(actions);
 
+      if(isM&&Array.isArray(item.menstrual.records)&&item.menstrual.records.length){
+        var recs=item.menstrual.records;
+        var mDet=document.createElement('details');
+        mDet.className='rem-history-box';
+        var mSum=document.createElement('summary');
+        mSum.textContent='经期历史记录（'+recs.length+' 次）与预测逻辑说明';
+        var ulM=document.createElement('ul');
+        ulM.className='rem-history-list';
+        recs.slice().reverse().forEach(function(r){
+          var li=document.createElement('li');
+          li.className='rem-m-rec-row';
+          var span=document.createElement('span');
+          var parts=['开始 '+r.start_date];
+          if(r.end_date)parts.push('结束 '+r.end_date+'（'+r.duration_days+' 天）');
+          else parts.push(item.menstrual.current_period_start===r.start_date?'进行中':'未记结束日');
+          if(r.cycle_days>0)parts.push('距上次 '+r.cycle_days+' 天');
+          span.textContent=parts.join(' · ');
+          li.appendChild(span);
+          if(recs.length>1){
+            var rmBtn=document.createElement('button');
+            rmBtn.type='button';
+            rmBtn.className='rem-m-rec-del';
+            rmBtn.textContent='删除';
+            rmBtn.addEventListener('click',function(){deleteMenstrualRecord(item,r.start_date)});
+            li.appendChild(rmBtn);
+          }
+          ulM.appendChild(li);
+        });
+        var guide=document.createElement('p');
+        guide.className='rem-m-guide';
+        guide.textContent='预测逻辑：以两次来潮第一天的间隔作为周期（默认 28 天），记录多次后自动按近期权重加权预测，并自动降权偶发异常大推迟；数据仅存于你的私有库，预测仅供参考，不作为避孕或医疗依据。';
+        mDet.append(mSum,ulM,guide);
+        card.appendChild(mDet);
+      }
+
       if(Array.isArray(item.history)&&item.history.length){
         var details=document.createElement('details');
         details.className='rem-history-box';
         var summary=document.createElement('summary');
-        summary.textContent='查看处理记录（'+item.history.length+' 条）';
+        summary.textContent='查看弹窗回复记录（'+item.history.length+' 条）';
         var ul=document.createElement('ul');
         ul.className='rem-history-list';
         item.history.slice().reverse().forEach(function(h){
@@ -1206,7 +2072,8 @@
           var tag=document.createElement('span');
           tag.className='rem-history-tag '+(h.matched?'is-ok':'is-defer');
           tag.textContent=h.matched?'已确认':'顺延次日';
-          var txt=formatStamp(h.at)+' · 回复「'+h.text+'」'+(h.next_trigger_date?(' → 下次 '+h.next_trigger_date+' '+(h.next_trigger_time||'')):' → 已结束');
+          var evTxt=h.event_date?('（实际日期 '+h.event_date+'）'):'';
+          var txt=formatStamp(h.at)+' · 回复「'+h.text+'」'+evTxt+(h.next_trigger_date?(' → 下次 '+h.next_trigger_date+' '+(h.next_trigger_time||'')):' → 已结束');
           li.append(tag,document.createTextNode(txt));
           ul.appendChild(li);
         });
@@ -1260,7 +2127,7 @@
         '<header class="rem-head">'+
           '<div>'+
             '<h2 id="reminders-title">强制提醒</h2>'+
-            '<p>到日子并过了设定时间（北京时间），打开 CK 即全屏强制提醒；输入「已续费」结束本期，输入其他文字则明天同时间继续提醒。</p>'+
+            '<p>支持订阅续费与「月经周期智能强提醒」。到点后打开 CK 即全屏强制提醒；输入确认口令结束本阶段，输入其他文字则次日同时间继续提醒。</p>'+
           '</div>'+
           '<div class="rem-head-actions">'+
             '<button type="button" class="rem-btn" id="rem-refresh-btn">刷新同步</button>'+
@@ -1288,7 +2155,7 @@
     PRESETS.forEach(function(preset){
       var btn=document.createElement('button');
       btn.type='button';
-      btn.className='rem-preset-chip';
+      btn.className='rem-preset-chip'+(preset.schedule_type==='menstrual'?' is-menstrual':'');
       btn.textContent='+ '+preset.label;
       btn.addEventListener('click',function(){openEditorModal(null,preset)});
       presetsBar.appendChild(btn);

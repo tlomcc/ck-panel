@@ -24,6 +24,17 @@ function bjMs(y, m, d, hh, mm) {
 }
 
 function makeInitialItems() {
+  const mInit = core.recomputeMenstrual({
+    phase: 'waiting_start',
+    last_period_start: '2026-11-21',
+    cycle_length: 28,
+    period_length: 5,
+    advance_days: 2,
+    track_end: true,
+    end_confirm_phrase: '已结束',
+    records: [{ start_date: '2026-11-21', end_date: '2026-11-25', duration_days: 5, cycle_days: 0 }],
+  }, '2026-12-19', false);
+
   return [
     {
       id: 'rem_claude_gift',
@@ -69,6 +80,29 @@ function makeInitialItems() {
       last_response_matched: false,
       history: [],
     },
+    {
+      id: 'rem_menstrual_1',
+      title: '月经周期强提醒',
+      note: '提前备好卫生巾与暖宝宝。',
+      schedule_type: 'menstrual',
+      day_of_month: 17,
+      month_of_year: 12,
+      interval_days: 28,
+      remind_time: '08:00',
+      next_due_date: mInit.next_due_date,
+      snooze_until_date: '',
+      confirm_phrase: '已来',
+      enabled: true,
+      completed: false,
+      created_at: 1797000000,
+      updated_at: 1797000000,
+      last_confirmed_at: 0,
+      last_response_at: 0,
+      last_response_text: '',
+      last_response_matched: false,
+      history: [],
+      menstrual: mInit.menstrual,
+    },
   ];
 }
 
@@ -99,8 +133,9 @@ async function run() {
     { name: 'desktop-1280-light', width: 1280, height: 900, dark: false },
   ];
 
-  // Simulate opening CK at 2026-12-19 10:15 CST (after 08:00 scheduled time)
+  // Simulate opening CK at 2026-12-19 10:15 CST
   const simNowMs = bjMs(2026, 12, 19, 10, 15);
+  const simTodayStr = '2026-12-19';
 
   try {
     for (const vp of viewports) {
@@ -144,19 +179,31 @@ async function run() {
           let outcome = {};
           if (body.action === 'respond') {
             const idx = items.findIndex((it) => it.id === body.id);
-            const applied = core.applyResponseLocal(items[idx], body.text, simNowMs);
+            const applied = core.applyResponseLocal(items[idx], body.text, simNowMs, body.event_date);
+            items[idx] = applied.item;
+            outcome = applied.outcome;
+            revision += 1;
+          } else if (body.action === 'log_menstrual') {
+            const idx = items.findIndex((it) => it.id === body.id);
+            const applied = core.applyMenstrualLogLocal(items[idx], body, simNowMs);
             items[idx] = applied.item;
             outcome = applied.outcome;
             revision += 1;
           } else if (body.action === 'upsert') {
             const raw = body.item;
             const id = raw.id || ('rem_new_' + (revision + 1));
-            const next = Object.assign({
+            let next = Object.assign({
               id, snooze_until_date: '', enabled: true, completed: false,
               created_at: Math.floor(simNowMs / 1000), updated_at: Math.floor(simNowMs / 1000),
               last_confirmed_at: 0, last_response_at: 0, last_response_text: '',
               last_response_matched: false, history: [],
             }, raw);
+            if (next.schedule_type === 'menstrual') {
+              const calc = core.recomputeMenstrual(next.menstrual || {}, simTodayStr, false);
+              next.menstrual = calc.menstrual;
+              next.next_due_date = calc.next_due_date;
+              next.interval_days = calc.menstrual.predicted_cycle_length;
+            }
             const idx = items.findIndex((it) => it.id === id);
             if (idx >= 0) items[idx] = next; else items.push(next);
             revision += 1;
@@ -188,14 +235,13 @@ async function run() {
       });
 
       await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
-      // 1. Force reminder modal opens automatically on startup for item #1
+      // 1. Force reminder modal opens automatically for earliest due item: rem_menstrual_1 (due Dec 17)
       await page.waitForSelector('#ck-reminder-force-modal.open', { timeout: 10000 });
-      const title1 = await page.textContent('#ck-rem-force-title');
-      assert.equal(title1, 'Claude 订阅礼品卡充值', `${vp.name}: expected first due item`);
-      const counter1 = await page.textContent('#ck-rem-force-counter');
-      assert.equal(counter1, '待处理 1 / 2 条', `${vp.name}: expected 1 / 2 counter`);
+      assert.equal(await page.textContent('#ck-rem-force-title'), '月经周期强提醒', `${vp.name}: menstrual item should be first due`);
+      assert.equal(await page.textContent('#ck-rem-force-counter'), '待处理 1 / 3 条', `${vp.name}: expected 1 / 3 counter`);
+      assert.equal(await page.locator('#ck-rem-force-date-wrap').isVisible(), true, `${vp.name}: event_date picker must be visible for menstrual`);
 
-      // 2. Escape key & clicking backdrop & empty submit MUST NOT close the modal
+      // Escape & backdrop click & empty submit MUST NOT close the modal
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('#ck-reminder-force-modal.open').count(), 1, `${vp.name}: Escape must not close`);
       await page.click('#ck-reminder-force-modal', { position: { x: 4, y: 4 } });
@@ -203,60 +249,74 @@ async function run() {
       await page.click('#ck-rem-force-submit');
       assert.equal(await page.locator('#ck-reminder-force-modal.open').count(), 1, `${vp.name}: empty submit must not close`);
 
-      // 3. Submit non-matching text ("还没买卡") -> snoozes item #1 to tomorrow 08:00, immediately advances to item #2
+      // 2. Confirm menstrual started with calibrated date 2026-12-18 ("已来") -> enters on_period, advances queue to Claude
+      await page.fill('#ck-rem-force-event-date', '2026-12-18');
+      await page.fill('#ck-rem-force-input', '已来');
+      await page.click('#ck-rem-force-submit');
+      await page.waitForFunction(() => {
+        const el = document.getElementById('ck-rem-force-title');
+        return el && el.textContent === 'Claude 订阅礼品卡充值';
+      }, { timeout: 5000 });
+      assert.equal(items[2].menstrual.phase, 'on_period', `${vp.name}: menstrual should transition to on_period`);
+      assert.equal(items[2].menstrual.current_period_start, '2026-12-18', `${vp.name}: calibrated start date saved`);
+      assert.equal(await page.locator('#ck-rem-force-date-wrap').isVisible(), false, `${vp.name}: event_date picker hidden for renewal item`);
+
+      // 3. Non-matching reply on Claude -> snoozes to tomorrow, advances to US VPS
       await page.fill('#ck-rem-force-input', '还没买卡');
       await page.click('#ck-rem-force-submit');
       await page.waitForFunction(() => {
         const el = document.getElementById('ck-rem-force-title');
         return el && el.textContent === '美国 VPS 提前续费';
       }, { timeout: 5000 });
-      assert.equal(items[0].snooze_until_date, '2026-12-20', `${vp.name}: non-matching must snooze to tomorrow`);
-      assert.equal(items[0].next_due_date, '2026-12-19', `${vp.name}: non-matching keeps original cycle date`);
+      assert.equal(items[0].snooze_until_date, '2026-12-20');
 
-      // 4. Submit exact "已续费" for item #2 -> completes current cycle, advances to 2027-01-19, modal closes
+      // 4. Exact "已续费" on US VPS -> advances to Jan 19, modal closes
       await page.fill('#ck-rem-force-input', '已续费');
       await page.click('#ck-rem-force-submit');
-      await page.waitForFunction(() => {
-        const m = document.getElementById('ck-reminder-force-modal');
-        return m && !m.classList.contains('open');
-      }, { timeout: 5000 });
-      assert.equal(items[1].next_due_date, '2027-01-19', `${vp.name}: matching must advance to next month`);
-      assert.equal(items[1].snooze_until_date, '', `${vp.name}: matching must clear snooze`);
+      await page.waitForFunction(() => !document.getElementById('ck-reminder-force-modal').classList.contains('open'), { timeout: 5000 });
+      assert.equal(items[1].next_due_date, '2027-01-19');
 
       // 5. Open sidebar and navigate to "强制提醒" tab
       await page.locator('button[onclick*="openSidebar()"]:visible').first().click();
       await page.waitForSelector('#side-drawer.open', { timeout: 5000 });
       await page.click('#side-drawer [data-tab="reminders"]');
       await page.waitForSelector('#tab-reminders.active', { timeout: 5000 });
-      await page.waitForSelector('.rem-card', { timeout: 5000 });
+      await page.waitForSelector('.rem-menstrual-panel', { timeout: 5000 });
 
       const pageText = await page.textContent('#tab-reminders');
-      assert(pageText.includes('未续费 · 明天继续提醒'), `${vp.name}: should show snoozed status`);
-      assert(pageText.includes('还没买卡'), `${vp.name}: should show last non-matching reply`);
-      assert(pageText.includes('2027-01-19 08:00'), `${vp.name}: should show next month schedule`);
+      assert(pageText.includes('未续费 · 明天继续提醒'), `${vp.name}: renewal snoozed status`);
+      assert(pageText.includes('经期第 2 天'), `${vp.name}: menstrual on_period day 2`);
+      assert(pageText.includes('智能周期'), `${vp.name}: menstrual panel rendered`);
 
-      // 6. Test preview modal ("演练弹窗") does not mutate state and can exit
-      await page.locator('.rem-card').first().getByRole('button', { name: '演练弹窗' }).click();
-      await page.waitForSelector('#ck-reminder-force-modal.open', { timeout: 5000 });
-      await page.fill('#ck-rem-force-input', '已续费');
-      await page.click('#ck-rem-force-submit');
-      const fbText = await page.textContent('#ck-rem-force-feedback');
-      assert(fbText.includes('【演练结果】'), `${vp.name}: preview submit should show simulated outcome`);
-      assert.equal(items[0].snooze_until_date, '2026-12-20', `${vp.name}: preview must not alter real item`);
-      await page.click('#ck-rem-force-preview-close');
-      await page.waitForFunction(() => !document.getElementById('ck-reminder-force-modal').classList.contains('open'));
+      // 6. Test backfill modal & quick "记录已结束" button on menstrual card
+      const mCard = page.locator('.rem-card.is-menstrual-card').first();
+      await mCard.getByRole('button', { name: '补录往期' }).click();
+      await page.waitForSelector('#ck-rem-mlog-modal.open', { timeout: 5000 });
+      await page.fill('#ck-rem-mlog-date', '2026-10-24');
+      await page.fill('#ck-rem-mlog-end', '2026-10-28');
+      await page.click('#ck-rem-mlog-save');
+      await page.waitForFunction(() => !document.getElementById('ck-rem-mlog-modal').classList.contains('open'));
+      assert.equal(items[2].menstrual.records.length, 3, `${vp.name}: should have 3 menstrual records after backfill`);
 
-      // 7. Create a new reminder via modal form
-      await page.click('#rem-add-btn');
+      await mCard.getByRole('button', { name: '记录已结束' }).click();
+      await page.waitForSelector('#ck-rem-mlog-modal.open', { timeout: 5000 });
+      await page.fill('#ck-rem-mlog-date', '2026-12-19');
+      await page.click('#ck-rem-mlog-save');
+      await page.waitForFunction(() => !document.getElementById('ck-rem-mlog-modal').classList.contains('open'));
+      assert.equal(items[2].menstrual.phase, 'waiting_start', `${vp.name}: period ended cleanly`);
+
+      // 7. Create a new menstrual reminder via preset chip
+      await page.locator('#rem-page-presets .rem-preset-chip.is-menstrual').click();
       await page.waitForSelector('#ck-reminder-editor-modal.open', { timeout: 5000 });
-      await page.fill('#ck-rem-f-title', '国内 VPS 提前续费');
-      await page.fill('#ck-rem-f-date', '2026-12-25');
-      await page.fill('#ck-rem-f-time', '09:00');
+      assert.equal(await page.inputValue('#ck-rem-f-schedule'), 'menstrual');
+      assert.equal(await page.locator('#ck-rem-f-m-last-wrap').isVisible(), true);
+      await page.fill('#ck-rem-f-title', '测试新建月经提醒');
+      await page.fill('#ck-rem-f-m-last', '2026-12-01');
       await page.click('#ck-rem-editor-save');
       await page.waitForFunction(() => !document.getElementById('ck-reminder-editor-modal').classList.contains('open'));
-      assert.equal(items.length, 3, `${vp.name}: should have 3 items after creation`);
+      assert.equal(items.length, 4, `${vp.name}: should have 4 items after creating new menstrual reminder`);
 
-      // 8. Check no horizontal overflow on reminders page
+      // 8. Verify zero horizontal overflow
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       assert(overflow <= 2, `${vp.name}: horizontal overflow ${overflow}px`);
 

@@ -743,3 +743,242 @@ body.ck-rem-force-open{
     border-radius:18px;
   }
 }
+
+/* ── 月经周期强提醒专属样式（兼容明暗主题与 320px 小屏） ── */
+.rem-preset-chip.is-menstrual{
+  border-color:color-mix(in srgb,#d94c7a 52%,var(--ck-line));
+  background:color-mix(in srgb,#d94c7a 10%,var(--ck-surface));
+  color:color-mix(in srgb,#b92d5c 85%,var(--ck-text));
+  font-weight:500;
+}
+
+.rem-preset-chip.is-menstrual:hover{
+  background:color-mix(in srgb,#d94c7a 18%,var(--ck-surface));
+  border-color:#d94c7a;
+}
+
+.rem-btn-menstrual{
+  background:color-mix(in srgb,#d94c7a 14%,var(--ck-surface));
+  border-color:color-mix(in srgb,#d94c7a 45%,var(--ck-line));
+  color:color-mix(in srgb,#b92d5c 85%,var(--ck-text));
+}
+
+.rem-btn-menstrual:hover:not(:disabled){
+  background:#d94c7a;
+  border-color:#d94c7a;
+  color:#fff;
+}
+
+.rem-badge.is-menstrual-active{
+  background:color-mix(in srgb,#d94c7a 16%,var(--ck-surface));
+  color:color-mix(in srgb,#b92d5c 85%,var(--ck-text));
+}
+
+.rem-card.is-menstrual-card{
+  border-color:color-mix(in srgb,#d94c7a 36%,var(--ck-line));
+}
+
+.rem-menstrual-panel{
+  margin-top:12px;
+  padding:11px 12px;
+  border-radius:var(--ck-radius-sm,8px);
+  background:color-mix(in srgb,#d94c7a 7%,var(--ck-surface-soft));
+  border:1px solid color-mix(in srgb,#d94c7a 24%,var(--ck-line-soft));
+}
+
+.rem-cycle-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:8px;
+}
+
+.rem-cycle-tile{
+  min-width:0;
+  padding:7px 9px;
+  border-radius:var(--ck-radius-sm,8px);
+  background:var(--ck-surface);
+  border:1px solid var(--ck-line-soft);
+}
+
+.rem-cycle-tile span{
+  display:block;
+  font-size:11px;
+  color:var(--ck-muted);
+}
+
+.rem-cycle-tile strong{
+  display:block;
+  margin-top:3px;
+  font-size:13px;
+  font-weight:600;
+  color:var(--ck-text);
+  word-break:break-word;
+  font-variant-numeric:tabular-nums;
+}
+
+.rem-cycle-bar-wrap{
+  margin-top:10px;
+}
+
+.rem-cycle-bar{
+  position:relative;
+  height:8px;
+  border-radius:999px;
+  background:color-mix(in srgb,var(--ck-line-strong) 45%,transparent);
+  overflow:hidden;
+}
+
+.rem-cycle-bar-period{
+  position:absolute;
+  left:0;
+  top:0;
+  bottom:0;
+  background:color-mix(in srgb,#d94c7a 42%,transparent);
+  border-radius:999px 0 0 999px;
+}
+
+.rem-cycle-bar-progress{
+  position:relative;
+  display:block;
+  height:100%;
+  border-radius:999px;
+  background:#d94c7a;
+}
+
+.rem-cycle-bar-progress.is-delay{
+  background:var(--ck-danger);
+}
+
+.rem-cycle-bar-caption{
+  margin-top:5px;
+  font-size:11.5px;
+  color:var(--ck-muted);
+  line-height:1.45;
+}
+
+.rem-menstrual-tip{
+  margin-top:9px;
+  padding:7px 10px;
+  border-radius:var(--ck-radius-sm,8px);
+  background:var(--ck-amber-wash);
+  color:var(--ck-warn-ink);
+  font-size:12px;
+  line-height:1.5;
+}
+
+.rem-check-label{
+  display:inline-flex !important;
+  flex-direction:row !important;
+  align-items:center;
+  gap:8px;
+  min-height:40px;
+  cursor:pointer;
+}
+
+.rem-check-label input[type="checkbox"]{
+  width:18px;
+  height:18px;
+  min-height:18px;
+  padding:0;
+  margin:0;
+  flex:0 0 auto;
+}
+
+.rem-force-card.is-menstrual{
+  border-color:color-mix(in srgb,#d94c7a 68%,var(--ck-line));
+}
+
+.rem-force-card.is-menstrual .rem-force-pill{
+  background:color-mix(in srgb,#d94c7a 18%,var(--ck-surface));
+  color:color-mix(in srgb,#b92d5c 88%,var(--ck-text));
+}
+
+.rem-force-menstrual-info{
+  margin-top:10px;
+  padding:10px 12px;
+  border-radius:var(--ck-radius-sm,8px);
+  background:color-mix(in srgb,#d94c7a 10%,var(--ck-surface-soft));
+  border:1px solid color-mix(in srgb,#d94c7a 28%,var(--ck-line-soft));
+  color:var(--ck-text);
+  font-size:13px;
+  line-height:1.55;
+}
+
+.rem-force-menstrual-info[hidden]{
+  display:none;
+}
+
+.rem-force-date-wrap{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+
+.rem-force-date-wrap[hidden]{
+  display:none;
+}
+
+.rem-force-date-wrap label{
+  font-size:12px;
+  color:var(--ck-muted);
+}
+
+.rem-force-date-wrap input[type="date"]{
+  width:100%;
+  box-sizing:border-box;
+  min-height:40px;
+  padding:7px 11px;
+  border-radius:var(--ck-radius-sm,8px);
+  border:1px solid var(--ck-line-strong);
+  background:var(--ck-surface-raised);
+  color:var(--ck-text);
+  font:inherit;
+  font-size:15px;
+}
+
+.rem-mlog-card{
+  width:min(420px,calc(100vw - 24px));
+}
+
+.rem-mlog-desc{
+  margin:0 0 12px;
+  font-size:13px;
+  line-height:1.55;
+  color:var(--ck-muted);
+}
+
+.rem-m-rec-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+
+.rem-m-rec-del{
+  border:none;
+  background:transparent;
+  color:var(--ck-danger-ink);
+  font:inherit;
+  font-size:11.5px;
+  cursor:pointer;
+  padding:2px 6px;
+  border-radius:4px;
+  flex:0 0 auto;
+}
+
+.rem-m-rec-del:hover{
+  background:var(--ck-danger-wash);
+}
+
+.rem-m-guide{
+  margin:8px 0 0;
+  font-size:11.5px;
+  line-height:1.55;
+  color:var(--ck-muted);
+}
+
+@media (max-width:600px){
+  .rem-cycle-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}

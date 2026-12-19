@@ -101,3 +101,82 @@ assert.equal(onceDone.completed, true);
 assert.equal(core.isItemDue(onceDone, bjMs(2027, 1, 1, 10, 0)), false);
 
 console.log('reminders unit tests: OK');
+
+// 7. Menstrual two-phase cycle: advance trigger -> snooze -> start w/ date calibration -> end -> next cycle
+const mBase = core.recomputeMenstrual({
+  phase: 'waiting_start',
+  last_period_start: '2026-11-21',
+  cycle_length: 28,
+  period_length: 5,
+  advance_days: 2,
+  track_end: true,
+  end_confirm_phrase: '已结束',
+  records: [{ start_date: '2026-11-21', end_date: '', duration_days: 0, cycle_days: 0 }],
+}, '2026-12-10', false);
+assert.equal(mBase.menstrual.predicted_next_start, '2026-12-19');
+assert.equal(mBase.next_due_date, '2026-12-17');
+
+const mItem = {
+  id: 'rem_period',
+  title: '月经周期强提醒',
+  schedule_type: 'menstrual',
+  remind_time: '08:00',
+  next_due_date: mBase.next_due_date,
+  snooze_until_date: '',
+  confirm_phrase: '已来',
+  enabled: true,
+  completed: false,
+  history: [],
+  menstrual: mBase.menstrual,
+};
+assert.equal(core.isItemDue(mItem, bjMs(2026, 12, 17, 7, 59)), false);
+assert.equal(core.isItemDue(mItem, bjMs(2026, 12, 17, 8, 0)), true);
+
+// Non-matching reply "还没来" -> snooze to Dec 18 08:00
+const mSnooze = core.applyResponseLocal(mItem, '还没来', bjMs(2026, 12, 17, 9, 0));
+assert.equal(mSnooze.outcome.matched, false);
+assert.equal(mSnooze.item.snooze_until_date, '2026-12-18');
+assert.equal(mSnooze.item.menstrual.phase, 'waiting_start');
+
+// Confirm "已来" on Dec 21 with event_date=Dec 20 (yesterday)
+const mStart = core.applyResponseLocal(mSnooze.item, '已来', bjMs(2026, 12, 21, 9, 0), '2026-12-20');
+assert.equal(mStart.outcome.matched, true);
+assert.equal(mStart.item.menstrual.phase, 'on_period');
+assert.equal(mStart.item.menstrual.current_period_start, '2026-12-20');
+assert.equal(mStart.item.next_due_date, '2026-12-25');
+assert.equal(core.activeConfirmPhrase(mStart.item), '已结束');
+
+// Confirm "已结束" on Dec 26 with event_date=Dec 25
+const mEnd = core.applyResponseLocal(mStart.item, '已结束', bjMs(2026, 12, 26, 9, 0), '2026-12-25');
+assert.equal(mEnd.outcome.matched, true);
+assert.equal(mEnd.item.menstrual.phase, 'waiting_start');
+assert.equal(mEnd.item.menstrual.records[1].duration_days, 6);
+assert.equal(mEnd.item.menstrual.records[1].cycle_days, 29);
+assert(mEnd.item.next_due_date > '2026-12-26');
+
+// 8. Adaptive prediction down-weights extreme outlier
+const predOutlier = core.predictMenstrualCycle([
+  { start_date: '2026-05-01', end_date: '2026-05-05' },
+  { start_date: '2026-05-31', end_date: '2026-06-04' },
+  { start_date: '2026-06-30', end_date: '2026-07-04' },
+  { start_date: '2026-07-31', end_date: '2026-08-04' },
+  { start_date: '2026-08-30', end_date: '2026-09-03' },
+  { start_date: '2026-10-27', end_date: '2026-10-31' }, // 58-day outlier
+], 30, 5);
+assert.equal(predOutlier.valid_cycle_count, 5);
+assert(predOutlier.predicted_cycle_length >= 29 && predOutlier.predicted_cycle_length <= 33);
+
+// 9. Manual backfill & delete record
+const bf = core.applyMenstrualLogLocal(mItem, {
+  mode: 'backfill',
+  start_date: '2026-10-22',
+  end_date: '2026-10-26',
+}, bjMs(2026, 12, 15, 9, 0));
+assert.equal(bf.item.menstrual.records.length, 2);
+const del = core.applyMenstrualLogLocal(bf.item, {
+  mode: 'delete_record',
+  start_date: '2026-10-22',
+}, bjMs(2026, 12, 15, 9, 5));
+assert.equal(del.item.menstrual.records.length, 1);
+
+console.log('reminders + menstrual unit tests: OK');
