@@ -897,6 +897,23 @@
     badge.className='';
   }
 
+  var REM_ICONS={
+    sparkle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/></svg>',
+    moonPetal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.8A8.2 8.2 0 0 1 9.2 3.8a8.4 8.4 0 1 0 11 11z"/><path d="M16.5 5.2c.6 1.5 1.3 2.2 2.8 2.8-1.5.6-2.2 1.3-2.8 2.8-.6-1.5-1.3-2.2-2.8-2.8 1.5-.6 2.2-1.3 2.8-2.8z"/></svg>',
+    bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5"/><path d="M13.73 20.5a2 2 0 0 1-3.46 0"/><path d="M19.5 4.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6.6-1.4z"/></svg>',
+    calendar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M12 13.3l.7 1.5 1.5.7-1.5.7-.7 1.5-.7-1.5-1.5-.7 1.5-.7.7-1.5z"/></svg>',
+    clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.8v4.5l3 1.8"/></svg>',
+    heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.3s-6.8-4.4-8.8-8.3C1.7 9.1 3.3 5.5 6.8 5.5c2 0 3.5 1.1 5.2 3 1.7-1.9 3.2-3 5.2-3 3.5 0 5.1 3.6 3.6 6.5-2 3.9-8.8 8.3-8.8 8.3z"/></svg>',
+    heroDeco:'<svg class="rem-head-deco" viewBox="0 0 160 160" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="96" cy="72" r="46" stroke-dasharray="4 6"/><path d="M118 42a34 34 0 1 1-48 48 26 26 0 0 0 48-48z"/><path d="M48 38l3 8 8 3-8 3-3 8-3-8-8-3 8-3 3-8z"/><path d="M128 110l2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5z"/></svg>'
+  };
+
+  function iconForItem(item){
+    if(item&&item.schedule_type==='menstrual')return REM_ICONS.moonPetal;
+    if(item&&(item.schedule_type==='monthly'||item.schedule_type==='yearly'))return REM_ICONS.calendar;
+    if(item&&item.schedule_type==='interval_days')return REM_ICONS.clock;
+    return REM_ICONS.bell;
+  }
+
   function buildForceModalOnce(){
     if($('ck-reminder-force-modal'))return;
     var wrap=document.createElement('div');
@@ -907,29 +924,36 @@
     wrap.setAttribute('aria-labelledby','ck-rem-force-title');
     wrap.innerHTML=
       '<div class="rem-force-card" id="ck-rem-force-card">'+
-        '<div class="rem-force-preview-bar" id="ck-rem-force-preview-bar" hidden>'+
-          '<span>演练预览模式 · 提交不会修改真实提醒日期</span>'+
-          '<button type="button" class="rem-btn rem-btn-sm" id="ck-rem-force-preview-close">退出预览</button>'+
-        '</div>'+
-        '<div class="rem-force-top">'+
-          '<span class="rem-force-pill" id="ck-rem-force-pill">到点强制提醒</span>'+
-          '<span class="rem-force-counter" id="ck-rem-force-counter"></span>'+
-        '</div>'+
-        '<h3 class="rem-force-title" id="ck-rem-force-title"></h3>'+
-        '<div class="rem-force-meta" id="ck-rem-force-meta"></div>'+
-        '<div class="rem-force-menstrual-info" id="ck-rem-force-menstrual-info" hidden></div>'+
-        '<div class="rem-force-note" id="ck-rem-force-note" hidden></div>'+
-        '<div class="rem-force-prev" id="ck-rem-force-prev" hidden></div>'+
-        '<div class="rem-force-rule" id="ck-rem-force-rule"></div>'+
-        '<form class="rem-force-form" id="ck-rem-force-form" novalidate>'+
-          '<div class="rem-force-date-wrap" id="ck-rem-force-date-wrap" hidden>'+
-            '<label for="ck-rem-force-event-date" id="ck-rem-force-date-label">实际日期</label>'+
-            '<input type="date" id="ck-rem-force-event-date" />'+
+        '<div class="rem-force-hero">'+
+          '<div class="rem-force-preview-bar" id="ck-rem-force-preview-bar" hidden>'+
+            '<span>演练预览模式 · 提交不会修改真实提醒日期</span>'+
+            '<button type="button" class="rem-btn rem-btn-sm" id="ck-rem-force-preview-close">退出预览</button>'+
           '</div>'+
-          '<input type="text" class="rem-force-input" id="ck-rem-force-input" autocomplete="off" spellcheck="false" enterkeyhint="done" />'+
-          '<div class="rem-force-feedback" id="ck-rem-force-feedback" aria-live="polite"></div>'+
-          '<button type="submit" class="rem-btn rem-btn-primary rem-force-submit" id="ck-rem-force-submit">提交确认</button>'+
-        '</form>'+
+          '<div class="rem-force-top">'+
+            '<span class="rem-force-pill" id="ck-rem-force-pill">到点强制提醒</span>'+
+            '<span class="rem-force-counter" id="ck-rem-force-counter"></span>'+
+          '</div>'+
+          '<div class="rem-force-center">'+
+            '<div class="rem-force-emblem" id="ck-rem-force-emblem">'+REM_ICONS.bell+'</div>'+
+            '<h3 class="rem-force-title" id="ck-rem-force-title"></h3>'+
+            '<div class="rem-force-meta" id="ck-rem-force-meta"></div>'+
+          '</div>'+
+        '</div>'+
+        '<div class="rem-force-body">'+
+          '<div class="rem-force-menstrual-info" id="ck-rem-force-menstrual-info" hidden></div>'+
+          '<div class="rem-force-note" id="ck-rem-force-note" hidden></div>'+
+          '<div class="rem-force-prev" id="ck-rem-force-prev" hidden></div>'+
+          '<div class="rem-force-rule" id="ck-rem-force-rule"></div>'+
+          '<form class="rem-force-form" id="ck-rem-force-form" novalidate>'+
+            '<div class="rem-force-date-wrap" id="ck-rem-force-date-wrap" hidden>'+
+              '<label for="ck-rem-force-event-date" id="ck-rem-force-date-label">实际日期</label>'+
+              '<input type="date" id="ck-rem-force-event-date" />'+
+            '</div>'+
+            '<input type="text" class="rem-force-input" id="ck-rem-force-input" autocomplete="off" spellcheck="false" enterkeyhint="done" />'+
+            '<div class="rem-force-feedback" id="ck-rem-force-feedback" aria-live="polite"></div>'+
+            '<button type="submit" class="rem-btn rem-btn-primary rem-force-submit" id="ck-rem-force-submit">提交确认</button>'+
+          '</form>'+
+        '</div>'+
       '</div>';
     document.body.appendChild(wrap);
 
@@ -966,7 +990,7 @@
     wrap.innerHTML=
       '<div class="rem-dialog-card rem-mlog-card">'+
         '<div class="rem-dialog-head">'+
-          '<h3 id="ck-rem-mlog-title">记录经期</h3>'+
+          '<div class="rem-dialog-head-title"><span class="rem-dialog-head-icon">'+REM_ICONS.moonPetal+'</span><h3 id="ck-rem-mlog-title">记录经期</h3></div>'+
           '<button type="button" class="rem-dialog-close" id="ck-rem-mlog-close" aria-label="关闭">×</button>'+
         '</div>'+
         '<p class="rem-mlog-desc" id="ck-rem-mlog-desc"></p>'+
@@ -1100,7 +1124,7 @@
     wrap.innerHTML=
       '<div class="rem-dialog-card">'+
         '<div class="rem-dialog-head">'+
-          '<h3 id="ck-rem-editor-title">新建强制提醒</h3>'+
+          '<div class="rem-dialog-head-title"><span class="rem-dialog-head-icon">'+REM_ICONS.sparkle+'</span><h3 id="ck-rem-editor-title">新建强制提醒</h3></div>'+
           '<button type="button" class="rem-dialog-close" id="ck-rem-editor-close" aria-label="关闭">×</button>'+
         '</div>'+
         '<div class="rem-presets" id="ck-rem-editor-presets"></div>'+
@@ -1201,7 +1225,10 @@
       var btn=document.createElement('button');
       btn.type='button';
       btn.className='rem-preset-chip'+(preset.schedule_type==='menstrual'?' is-menstrual':'');
-      btn.textContent=preset.label;
+      btn.innerHTML=(preset.schedule_type==='menstrual'?REM_ICONS.moonPetal:REM_ICONS.sparkle);
+      var sp=document.createElement('span');
+      sp.textContent=preset.label;
+      btn.appendChild(sp);
       btn.addEventListener('click',function(){applyPresetToEditor(preset)});
       presetsBox.appendChild(btn);
     });
@@ -1304,7 +1331,16 @@
       metaParts.push('原定日期：'+(item.next_due_date||'')+' '+timeStr);
     }
     if(item.snooze_until_date)metaParts.push('本次顺延：'+item.snooze_until_date+' '+timeStr);
-    $('ck-rem-force-meta').textContent=metaParts.join(' · ');
+    var emblemEl=$('ck-rem-force-emblem');
+    if(emblemEl)emblemEl.innerHTML=isM?REM_ICONS.moonPetal:REM_ICONS.bell;
+    var metaEl=$('ck-rem-force-meta');
+    metaEl.replaceChildren();
+    metaParts.forEach(function(part){
+      var tag=document.createElement('span');
+      tag.className='rem-force-meta-tag';
+      tag.textContent=part;
+      metaEl.appendChild(tag);
+    });
 
     var mInfoEl=$('ck-rem-force-menstrual-info');
     if(isM&&mInfo){
@@ -1769,6 +1805,60 @@
     var panel=document.createElement('div');
     panel.className='rem-menstrual-panel';
 
+    var ringR=31;
+    var ringCirc=2*Math.PI*ringR;
+    var periodArc=Math.max(4,Math.min(ringCirc,ringCirc*(info.periodBandPct/100)));
+    var progRatio=Math.max(0.05,Math.min(1,info.progressPct/100));
+    var progOffset=ringCirc*(1-progRatio);
+
+    var ringNum=info.phase==='on_period'
+      ?('D'+info.periodDay)
+      :(info.delayDays>0?('+'+info.delayDays):('D'+info.cycleDay));
+    var ringSub=info.phase==='on_period'
+      ?'经期中'
+      :(info.delayDays>0?'推迟天数':'周期天数');
+
+    var heroHeadline=info.phase==='on_period'
+      ?('温柔呵护期 · 经期第 '+info.periodDay+' 天')
+      :(info.delayDays>0
+        ?('预计已推迟 '+info.delayDays+' 天，放宽心留意身体变化')
+        :(info.daysUntilNext===0
+          ?'今天就是预计来潮日，记得备好贴心用品'
+          :('距离预计来潮还有 '+info.daysUntilNext+' 天')));
+    var heroSub=info.phase==='on_period'
+      ?('预计持续约 '+info.predictedPeriodLength+' 天'+(m.predicted_end_date?(' · 预计 '+m.predicted_end_date.slice(5)+' 左右结束'):'')+'，记得多喝温水好好休息')
+      :('预计 '+info.predictedNextStart.slice(5)+' 左右来潮（浮动 ±'+info.spreadDays+' 天 · 智能周期约 '+info.predictedCycleLength+' 天）');
+
+    var cycleHero=document.createElement('div');
+    cycleHero.className='rem-cycle-hero';
+
+    var ringWrap=document.createElement('div');
+    ringWrap.className='rem-cycle-ring-wrap';
+    ringWrap.innerHTML=
+      '<svg class="rem-cycle-ring-svg" viewBox="0 0 76 76" aria-hidden="true">'+
+        '<circle class="rem-cycle-ring-track" cx="38" cy="38" r="'+ringR+'"/>'+
+        '<circle class="rem-cycle-ring-period" cx="38" cy="38" r="'+ringR+'" stroke-dasharray="'+periodArc.toFixed(1)+' '+ringCirc.toFixed(1)+'"/>'+
+        '<circle class="rem-cycle-ring-fill'+(info.delayDays>0?' is-delay':'')+'" cx="38" cy="38" r="'+ringR+'" stroke-dasharray="'+ringCirc.toFixed(1)+'" stroke-dashoffset="'+progOffset.toFixed(1)+'"/>'+
+      '</svg>'+
+      '<div class="rem-cycle-ring-center">'+
+        '<span class="rem-cycle-ring-num"></span>'+
+        '<span class="rem-cycle-ring-sub"></span>'+
+      '</div>';
+    ringWrap.querySelector('.rem-cycle-ring-num').textContent=ringNum;
+    ringWrap.querySelector('.rem-cycle-ring-sub').textContent=ringSub;
+
+    var heroText=document.createElement('div');
+    heroText.className='rem-cycle-hero-text';
+    var hl=document.createElement('div');
+    hl.className='rem-cycle-hero-headline';
+    hl.textContent=heroHeadline;
+    var hs=document.createElement('div');
+    hs.className='rem-cycle-hero-sub';
+    hs.textContent=heroSub;
+    heroText.append(hl,hs);
+    cycleHero.append(ringWrap,heroText);
+    panel.appendChild(cycleHero);
+
     var grid=document.createElement('div');
     grid.className='rem-cycle-grid';
 
@@ -1817,7 +1907,10 @@
     if(info.healthNote){
       var tip=document.createElement('div');
       tip.className='rem-menstrual-tip';
-      tip.textContent=info.healthNote;
+      tip.innerHTML=REM_ICONS.heart;
+      var tipSpan=document.createElement('span');
+      tipSpan.textContent=info.healthNote;
+      tip.appendChild(tipSpan);
       panel.appendChild(tip);
     }
     return panel;
@@ -1880,22 +1973,27 @@
     if(!sorted.length){
       var empty=document.createElement('div');
       empty.className='rem-empty';
+      var emblem=document.createElement('div');
+      emblem.className='rem-empty-emblem';
+      emblem.innerHTML=REM_ICONS.sparkle;
       var h3=document.createElement('h3');
       h3.textContent='还没有设置强制提醒';
       var p=document.createElement('p');
-      p.textContent='支持周期续费与「月经周期智能强提醒」。到日子并过了设定时间后，打开 CK 就会全屏强制提醒，输入确认口令才结束本期，输入其他文字则明天同时间继续提醒。';
+      p.textContent='把重要的小事交给我温柔守候吧。支持周期续费与「月经周期智能强提醒」，到点打开 CK 立即温柔弹窗提醒，确认口令后才会安心收起。';
       var presetsWrap=document.createElement('div');
       presetsWrap.className='rem-presets';
-      presetsWrap.style.justifyContent='center';
       PRESETS.forEach(function(preset){
         var btn=document.createElement('button');
         btn.type='button';
         btn.className='rem-preset-chip'+(preset.schedule_type==='menstrual'?' is-menstrual':'');
-        btn.textContent='+ '+preset.label;
+        btn.innerHTML=(preset.schedule_type==='menstrual'?REM_ICONS.moonPetal:REM_ICONS.sparkle);
+        var txt=document.createElement('span');
+        txt.textContent='+ '+preset.label;
+        btn.appendChild(txt);
         btn.addEventListener('click',function(){openEditorModal(null,preset)});
         presetsWrap.appendChild(btn);
       });
-      empty.append(h3,p,presetsWrap);
+      empty.append(emblem,h3,p,presetsWrap);
       listEl.appendChild(empty);
       return;
     }
@@ -1909,6 +2007,11 @@
 
       var top=document.createElement('div');
       top.className='rem-card-top';
+      var headLeft=document.createElement('div');
+      headLeft.className='rem-card-head-left';
+      var iconBox=document.createElement('span');
+      iconBox.className='rem-card-icon';
+      iconBox.innerHTML=iconForItem(item);
       var titleWrap=document.createElement('div');
       titleWrap.className='rem-card-title-wrap';
       var title=document.createElement('h3');
@@ -1921,10 +2024,11 @@
         note.textContent=item.note;
         titleWrap.appendChild(note);
       }
+      headLeft.append(iconBox,titleWrap);
       var badge=document.createElement('span');
       badge.className='rem-badge is-'+status.kind;
       badge.textContent=status.label;
-      top.append(titleWrap,badge);
+      top.append(headLeft,badge);
       card.appendChild(top);
 
       if(isM){
@@ -1947,6 +2051,7 @@
       }
       metaEntries.forEach(function(pair){
         var sp=document.createElement('span');
+        sp.className='rem-meta-pill';
         sp.append(document.createTextNode(pair[0]+'：'));
         var st=document.createElement('strong');
         st.textContent=pair[1];
@@ -2125,9 +2230,11 @@
     section.innerHTML=
       '<div class="rem-page" id="ck-reminders-app">'+
         '<header class="rem-head">'+
-          '<div>'+
+          REM_ICONS.heroDeco+
+          '<div class="rem-head-copy">'+
+            '<span class="rem-eyebrow">'+REM_ICONS.sparkle+'<span>温柔守候 · 重要不错过</span></span>'+
             '<h2 id="reminders-title">强制提醒</h2>'+
-            '<p>支持订阅续费与「月经周期智能强提醒」。到点后打开 CK 即全屏强制提醒；输入确认口令结束本阶段，输入其他文字则次日同时间继续提醒。</p>'+
+            '<p>把订阅续费与「月经周期智能强提醒」收进温柔手账里。到点打开 CK 立即全屏提醒，输入确认口令才安心收起，未完成则次日同点继续相伴。</p>'+
           '</div>'+
           '<div class="rem-head-actions">'+
             '<button type="button" class="rem-btn" id="rem-refresh-btn">刷新同步</button>'+
@@ -2135,9 +2242,9 @@
           '</div>'+
         '</header>'+
         '<div class="rem-summary-grid">'+
-          '<div class="rem-stat" id="rem-stat-due-card"><span class="rem-stat-label">当前到期未处理</span><strong class="rem-stat-val" id="rem-stat-due">0</strong></div>'+
-          '<div class="rem-stat"><span class="rem-stat-label">启用中提醒</span><strong class="rem-stat-val" id="rem-stat-active">0</strong></div>'+
-          '<div class="rem-stat"><span class="rem-stat-label">最近一次提醒</span><strong class="rem-stat-val" id="rem-stat-next">—</strong></div>'+
+          '<div class="rem-stat" id="rem-stat-due-card"><span class="rem-stat-icon">'+REM_ICONS.bell+'</span><div class="rem-stat-body"><span class="rem-stat-label">当前到期未处理</span><strong class="rem-stat-val" id="rem-stat-due">0</strong></div></div>'+
+          '<div class="rem-stat"><span class="rem-stat-icon is-active">'+REM_ICONS.sparkle+'</span><div class="rem-stat-body"><span class="rem-stat-label">启用中提醒</span><strong class="rem-stat-val" id="rem-stat-active">0</strong></div></div>'+
+          '<div class="rem-stat"><span class="rem-stat-icon is-next">'+REM_ICONS.clock+'</span><div class="rem-stat-body"><span class="rem-stat-label">最近一次提醒</span><strong class="rem-stat-val" id="rem-stat-next">—</strong></div></div>'+
         '</div>'+
         '<div class="rem-banner" id="rem-banner" hidden></div>'+
         '<div class="rem-presets" id="rem-page-presets"></div>'+
@@ -2150,13 +2257,16 @@
     var presetsBar=$('rem-page-presets');
     var label=document.createElement('span');
     label.className='rem-presets-label';
-    label.textContent='快速添加：';
+    label.textContent='快速添加';
     presetsBar.appendChild(label);
     PRESETS.forEach(function(preset){
       var btn=document.createElement('button');
       btn.type='button';
       btn.className='rem-preset-chip'+(preset.schedule_type==='menstrual'?' is-menstrual':'');
-      btn.textContent='+ '+preset.label;
+      btn.innerHTML=(preset.schedule_type==='menstrual'?REM_ICONS.moonPetal:REM_ICONS.sparkle);
+      var txt=document.createElement('span');
+      txt.textContent='+ '+preset.label;
+      btn.appendChild(txt);
       btn.addEventListener('click',function(){openEditorModal(null,preset)});
       presetsBar.appendChild(btn);
     });
