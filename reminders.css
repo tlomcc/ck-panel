@@ -126,9 +126,9 @@ html.dark .rem-force-backdrop{
 /* ── 页面画布与氛围光晕 ── */
 .rem-page{
   position:relative;
-  max-width:880px;
+  max-width:100%;
   margin:0 auto;
-  padding:18px var(--ck-pad,16px) 64px;
+  padding:8px 0 64px;
   color:var(--rem-ink);
   overflow-x:clip;
 }
@@ -1184,8 +1184,8 @@ html.dark #ck-reminders-nav-badge.is-upcoming{
 }
 
 .rem-dialog-card{
-  width:min(536px,calc(100vw - 24px));
-  max-height:calc(100dvh - 32px);
+  width:min(640px,calc(100vw - 20px));
+  max-height:calc(100dvh - 24px);
   overflow-y:auto;
   background:var(--rem-surface-solid);
   color:var(--rem-ink);
@@ -1197,7 +1197,7 @@ html.dark #ck-reminders-nav-badge.is-upcoming{
 }
 
 .rem-mlog-card{
-  width:min(430px,calc(100vw - 24px));
+  width:min(520px,calc(100vw - 20px));
 }
 
 .rem-dialog-head{
@@ -1402,8 +1402,8 @@ body.ck-rem-force-open{
 
 .rem-force-card{
   position:relative;
-  width:min(468px,calc(100vw - 24px));
-  max-height:calc(100dvh - 30px);
+  width:min(580px,calc(100vw - 20px));
+  max-height:calc(100dvh - 24px);
   overflow-y:auto;
   background:var(--rem-surface-solid);
   color:var(--rem-ink);
@@ -1781,18 +1781,45 @@ body.ck-rem-force-open{
   letter-spacing:.03em;
 }
 
-/* ── 响应式适配（手机 / 320px 极窄屏友好，零横向溢出） ── */
+/* ── 响应式适配（手机端接近铺满屏宽，320px 极窄屏零横向溢出） ── */
 @media (max-width:640px){
+  #tab-reminders .rem-page{
+    width:auto;
+    max-width:none;
+    margin-inline:-12px;
+    padding:4px 0 56px;
+  }
   .rem-head{
-    padding:18px;
-    border-radius:22px;
+    padding:16px 14px;
+    border-radius:20px;
   }
   .rem-head h2{
     font-size:23px;
   }
   .rem-summary-grid{
-    grid-template-columns:1fr;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+  }
+  .rem-summary-grid .rem-stat:last-child{
+    grid-column:1 / -1;
+  }
+  .rem-stat{
+    padding:12px 13px;
+    border-radius:16px;
     gap:10px;
+  }
+  .rem-stat-icon{
+    width:36px;
+    height:36px;
+    flex:0 0 36px;
+    border-radius:12px;
+  }
+  .rem-stat-val{
+    font-size:19px;
+  }
+  .rem-quick-bar{
+    padding:12px;
+    border-radius:18px;
   }
   .rem-form-grid{
     grid-template-columns:1fr;
@@ -1804,21 +1831,32 @@ body.ck-rem-force-open{
     gap:12px;
   }
   .rem-card{
-    padding:16px 15px 15px 18px;
+    padding:15px 13px 14px 16px;
+    border-radius:18px;
+  }
+  .rem-dialog-backdrop,
+  .rem-force-backdrop{
+    padding:6px 4px;
+  }
+  .rem-dialog-card,
+  .rem-mlog-card{
+    width:100%;
+    max-width:100%;
+    max-height:calc(100dvh - 12px);
+    padding:18px 14px;
     border-radius:20px;
   }
-  .rem-dialog-card{
-    padding:18px;
+  .rem-force-card{
+    width:100%;
+    max-width:100%;
+    max-height:calc(100dvh - 12px);
     border-radius:22px;
   }
-  .rem-force-card{
-    border-radius:24px;
-  }
   .rem-force-hero{
-    padding:16px 16px 18px;
+    padding:16px 14px 16px;
   }
   .rem-force-body{
-    padding:15px 16px 18px;
+    padding:14px 14px 18px;
   }
   .rem-force-title{
     font-size:20px;
@@ -1826,11 +1864,23 @@ body.ck-rem-force-open{
 }
 
 @media (max-width:360px){
-  .rem-page{
-    padding:12px 10px 48px;
+  #tab-reminders .rem-page{
+    width:auto;
+    max-width:none;
+    margin-inline:-12px;
+    padding:4px 0 48px;
   }
   .rem-head{
-    padding:15px 14px;
+    padding:14px 12px;
+  }
+  .rem-stat{
+    padding:10px 10px;
+    gap:8px;
+  }
+  .rem-stat-icon{
+    width:32px;
+    height:32px;
+    flex:0 0 32px;
   }
   .rem-cycle-ring-wrap,
   .rem-cycle-ring-svg{
