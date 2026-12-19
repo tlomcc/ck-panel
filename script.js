@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v448-mobile-sidebar-fix';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v449-force-reminders';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -690,8 +690,10 @@ function startPanelDataApp(){
     localStorage.removeItem('ckPanelAfterUpdateTab');
   }catch(e){}
   if(location.hash==='#token-usage')startTab='token-usage';
+  if(location.hash==='#reminders')startTab='reminders';
   if(!document.getElementById('tab-'+startTab))startTab='chat';
   switchPanelTab(startTab);
+  if(typeof ckRemindersBoot==='function')ckRemindersBoot();
   // 启动遮罩以前要等 MCP 记忆分类全部读完才收；那套隐藏页已经删掉了，
   // 现在首屏 tab 切好就可以收。别删这两行，否则面板会永远停在启动画面。
   setLoading(100,'已就绪');
@@ -11692,6 +11694,7 @@ function switchPanelTab(tab,opts) {
   currentPanelTab=tab;
   if(tab==='token-usage'&&typeof ckTokenUsageEnter==='function')ckTokenUsageEnter();
   else if(typeof ckTokenUsageLeave==='function')ckTokenUsageLeave();
+  if(tab==='reminders'&&typeof ckRemindersEnter==='function')ckRemindersEnter();
   if(typeof memoryWorkbenchEnter==='function')memoryWorkbenchEnter(tab);
   document.body.classList.toggle('chat-active',tab==='chat');
   document.querySelectorAll('.panel-tab').forEach(function(el){el.classList.remove('active')});
