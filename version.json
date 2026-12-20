@@ -1,11 +1,11 @@
 {
-  "version": "chat-v456-task-attachments",
+  "version": "chat-v457-codex-reopen-bottom",
   "notes": [
-    "任务中心（Codex / Claude Code）新增图片与文件附件发送：支持相册选图、拍照、选择任意文件、桌面粘贴截图与拖拽上传",
-    "支持图片智能压缩与「原图」一键切换、Codex 视觉直传与「仅传路径」开关、无文字纯附件发送、草稿刷新保留与定时任务附件恢复",
-    "消息气泡新增鉴权安全缩略图、全屏图片灯箱与文件下载，保留 v455 强制提醒全部改动"
+    "修复退出 Codex / Claude Code 后再次点进任务窗口不在底部的问题：涵盖点击常驻任务条切回缓存窗口、Safari/WebKit/Firefox 隐藏后滚动归零、退出前上滚或定位旧消息后重进等全部场景",
+    "修复切标签页（任务 / API 配置 / 工作资料）与切换执行引擎时隐藏态读写 scrollTop 失效的问题，保留任务中心内切窗时的消息定位缓存",
+    "优化窗口刷新顺序：在定时任务栏与 Claude Code 实时进度条渲染后再确认贴底，避免底部被新出现的状态栏顶偏"
   ],
-  "short_version": "v456",
-  "cache_name": "ck-panel-shell-v470-chat-v456-task-attachments",
-  "updated_at": "2026-12-19T13:45:00+08:00"
+  "short_version": "v457",
+  "cache_name": "ck-panel-shell-v471-chat-v457-codex-reopen-bottom",
+  "updated_at": "2026-12-20T14:45:00+08:00"
 }
