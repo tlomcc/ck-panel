@@ -1,11 +1,11 @@
 {
-  "version": "chat-v457-codex-reopen-bottom",
+  "version": "chat-v458-usage-month-picker",
   "notes": [
-    "修复退出 Codex / Claude Code 后再次点进任务窗口不在底部的问题：涵盖点击常驻任务条切回缓存窗口、Safari/WebKit/Firefox 隐藏后滚动归零、退出前上滚或定位旧消息后重进等全部场景",
-    "修复切标签页（任务 / API 配置 / 工作资料）与切换执行引擎时隐藏态读写 scrollTop 失效的问题，保留任务中心内切窗时的消息定位缓存",
-    "优化窗口刷新顺序：在定时任务栏与 Claude Code 实时进度条渲染后再确认贴底，避免底部被新出现的状态栏顶偏"
+    "修复聊天用量页月份选择器在手机端弹出原生滚轮后上下拨动卡死的问题：改为面板统一自定义月份列表弹窗，并新增上个月/下个月一键切换按钮",
+    "切换月份与 30 秒自动刷新期间保留已知统计起始月份与选项列表，避免选项闪烁或干扰已打开的月份选择器",
+    "修复按线路/每日明细表格横向滚动时首列表头未随首列粘性对齐的问题"
   ],
-  "short_version": "v457",
-  "cache_name": "ck-panel-shell-v471-chat-v457-codex-reopen-bottom",
-  "updated_at": "2026-12-20T14:45:00+08:00"
+  "short_version": "v458",
+  "cache_name": "ck-panel-shell-v472-chat-v458-usage-month-picker",
+  "updated_at": "2026-12-21T18:45:00+08:00"
 }

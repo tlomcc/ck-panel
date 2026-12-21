@@ -36,3 +36,18 @@ test('date boundaries are always in Shanghai regardless of device timezone',()=>
   assert.equal(usage.day(new Date('2026-12-31T16:01:00Z')),'2027-01-01');
   assert.equal(usage.day(new Date('2026-10-31T15:59:00Z')),'2026-10-31');
 });
+test('month helpers format, step across year boundaries, list descending, and clamp',()=>{
+  assert.equal(usage.formatMonth('2026-12'),'2026年12月');
+  assert.equal(usage.formatMonth('2026-01'),'2026年01月');
+  assert.equal(usage.shiftMonth('2026-12',-1),'2026-11');
+  assert.equal(usage.shiftMonth('2026-01',-1),'2025-12');
+  assert.equal(usage.shiftMonth('2026-12',1),'2027-01');
+  assert.deepEqual(usage.monthList('2026-11','2026-12'),['2026-12','2026-11']);
+  assert.deepEqual(usage.monthList('2025-11','2026-02'),['2026-02','2026-01','2025-12','2025-11']);
+  assert.deepEqual(usage.monthList('2027-05','2026-12'),['2026-12']);
+  assert.equal(usage.monthList('1970-01','2026-12').length,240);
+  assert.equal(usage.clampMonth('2026-10','2026-11','2026-12'),'2026-11');
+  assert.equal(usage.clampMonth('2027-01','2026-11','2026-12'),'2026-12');
+  assert.equal(usage.clampMonth('bad','2026-11','2026-12'),'2026-12');
+  assert.equal(usage.clampMonth('2026-11','2026-11','2026-12'),'2026-11');
+});
