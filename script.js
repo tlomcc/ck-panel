@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v458-usage-month-picker';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v459-punctuation-wrap';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -3976,6 +3976,17 @@ function chatRenderFileCard(file,ctx){
     '<div class="chat-file-content" hidden><pre><code>'+chatEsc(content)+'</code></pre></div>'+
   '</div>';
 }
+function chatInsertPunctuationWbrHtml(html){
+  var s=String(html==null?'':html);
+  if(!s)return '';
+  // Preserve CJK kinsoku for a single punctuation mark while letting runs of
+  // consecutive punctuation (e.g. "了！！！！！！！") wrap without pulling the whole run
+  // to the next line and leaving a wide blank gap inside the bubble.
+  return s.replace(
+    /<[^>]+>|&(?:#\d+|#x[\da-fA-F]+|[a-zA-Z]+);|([！？。，、；：～!?,.;:~）)】》」』〉｝”’\)\]])(?=[！？。，、；：～!?,.;:~）)】》」』〉｝”’\)\]])|([…—]{2})(?=[…—]{2})/g,
+    function(m,p,pair){return p?(p+'<wbr>'):(pair?(pair+'<wbr>'):m);}
+  );
+}
 function chatRenderTaggedFileMessage(raw,mode,ctx){
   var parsed=chatParseTaggedFileMessage(raw);
   if(!parsed)return null;
@@ -3985,7 +3996,7 @@ function chatRenderTaggedFileMessage(raw,mode,ctx){
     if(part.type==='file')html+=chatRenderFileCard(part.file,{messageIndex:ctx.messageIndex,fileIndex:part.index});
     else if(part.text){
       if(mode==='assistant')html+='<div class="chat-file-text chat-md">'+chatRenderMarkdown(part.text)+'</div>';
-      else html+='<span class="chat-file-text chat-user-text">'+esc(part.text)+'</span>';
+      else html+='<span class="chat-file-text chat-user-text">'+chatInsertPunctuationWbrHtml(esc(part.text))+'</span>';
     }
   });
   return html+'</div>';
@@ -3997,7 +4008,7 @@ function chatRenderUserMessageContent(m,messageIndex){
   if(images.length)html+=chatRenderImageGrid(images);
   var tagged=chatRenderTaggedFileMessage(text,'user',{messageIndex:messageIndex});
   if(tagged!==null)html+=tagged;
-  else if(text)html+='<span class="chat-user-text">'+esc(text)+'</span>';
+  else if(text)html+='<span class="chat-user-text">'+chatInsertPunctuationWbrHtml(esc(text))+'</span>';
   return html;
 }
 function chatRenderDraftImages(){
@@ -8568,6 +8579,7 @@ function chatMdInline(raw){
   t=t.replace(/(^|[^_\w])_([^_\n]+)_/g,'$1<em>$2</em>');
   t=t.replace(/~~([^~]+)~~/g,'<del>$1</del>');
   t=t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,function(m,txt,url){if(!/^(https?:|mailto:)/i.test(url))return m;return '<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+txt+'</a>'});
+  if(typeof chatInsertPunctuationWbrHtml==='function')t=chatInsertPunctuationWbrHtml(t);
   t=t.replace(new RegExp(A+'(\\d+)'+B,'g'),function(m,n){return '<code>'+chatEsc(codes[+n])+'</code>'});
   return t;
 }
