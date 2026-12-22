@@ -329,17 +329,93 @@ async function run() {
       assert.equal(items.length, 5, `${vp.name}: should have 5 items after adding domain_yearly`);
       assert.equal(await page.locator('#rem-page-presets').isVisible(), false, `${vp.name}: #rem-page-presets should auto-hide once all presets are added`);
 
-      // Editor modal presets still work via "+ 新建提醒"
+      // 7.5 Redesigned "+ 新建提醒" modal checks (with menstrual already existing):
+      // - Defaults to "once" (单次), default phrase "已完成" collapsed in advanced section
+      // - Zero menstrual text/controls/fields visible when menstrual reminder already exists
+      // - Zero unrelated schedule fields (monthly day, interval, menstrual params) visible in once mode
       await page.click('#rem-add-btn');
       await page.waitForSelector('#ck-reminder-editor-modal.open', { timeout: 5000 });
-      await page.locator('#ck-rem-editor-presets .rem-preset-chip.is-menstrual').click();
-      assert.equal(await page.inputValue('#ck-rem-f-schedule'), 'menstrual');
-      assert.equal(await page.locator('#ck-rem-f-m-last-wrap').isVisible(), true);
-      await page.fill('#ck-rem-f-title', '测试新建月经提醒');
+      assert.equal(await page.inputValue('#ck-rem-f-schedule'), 'once', `${vp.name}: new reminder should default to once`);
+      assert.equal(await page.locator('#ck-rem-editor-presets').isVisible(), false, `${vp.name}: editor presets hidden when all presets already exist`);
+      assert.equal(await page.locator('#ck-rem-schedule-seg').isVisible(), true, `${vp.name}: regular schedule segmented control visible`);
+      assert.equal(await page.locator('#ck-rem-menstrual-auto-banner').isVisible(), false, `${vp.name}: menstrual banner must be hidden in once mode`);
+      assert.equal(await page.locator('#ck-rem-f-day-wrap').isVisible(), false, `${vp.name}: monthly day field must be hidden in once mode`);
+      assert.equal(await page.locator('#ck-rem-f-interval-wrap').isVisible(), false, `${vp.name}: interval field must be hidden in once mode`);
+      assert.equal(await page.locator('#ck-rem-f-m-last-wrap').isVisible(), false, `${vp.name}: menstrual last_period field must be hidden in once mode`);
+      assert.equal(await page.locator('#ck-rem-f-m-cycle-wrap').isVisible(), false, `${vp.name}: menstrual cycle field must be hidden in once mode`);
+      assert.equal(await page.locator('#ck-rem-f-m-period-wrap').isVisible(), false, `${vp.name}: menstrual period field must be hidden in once mode`);
+      assert.equal(await page.locator('#ck-rem-f-m-advance-wrap').isVisible(), false, `${vp.name}: menstrual advance field must be hidden in once mode`);
+      assert.equal(await page.locator('#ck-rem-f-m-track-wrap').isVisible(), false, `${vp.name}: menstrual track_end field must be hidden in once mode`);
+      assert.equal(await page.locator('#ck-rem-f-m-end-phrase-wrap').isVisible(), false, `${vp.name}: menstrual end phrase field must be hidden in once mode`);
+      assert.equal(await page.locator('#ck-rem-f-phrase').isVisible(), false, `${vp.name}: confirm phrase should be collapsed by default`);
+      assert.equal(await page.inputValue('#ck-rem-f-phrase'), '已完成', `${vp.name}: default phrase for once should be 已完成`);
+      const visibleOnceText = await page.locator('#ck-rem-editor-card').innerText();
+      assert(!visibleOnceText.includes('月经'), `${vp.name}: once editor must not display any menstrual text when menstrual reminder exists`);
+
+      // Switch to monthly -> only day field appears; interval & menstrual stay hidden
+      await page.click('#ck-rem-schedule-seg .rem-seg-btn[data-schedule="monthly"]');
+      assert.equal(await page.inputValue('#ck-rem-f-schedule'), 'monthly');
+      assert.equal(await page.locator('#ck-rem-f-day-wrap').isVisible(), true, `${vp.name}: day field visible in monthly`);
+      assert.equal(await page.locator('#ck-rem-f-interval-wrap').isVisible(), false, `${vp.name}: interval hidden in monthly`);
+      assert.equal(await page.locator('#ck-rem-f-m-last-wrap').isVisible(), false, `${vp.name}: menstrual hidden in monthly`);
+
+      // Switch to interval_days -> only interval field appears; day & menstrual stay hidden
+      await page.click('#ck-rem-schedule-seg .rem-seg-btn[data-schedule="interval_days"]');
+      assert.equal(await page.inputValue('#ck-rem-f-schedule'), 'interval_days');
+      assert.equal(await page.locator('#ck-rem-f-interval-wrap').isVisible(), true, `${vp.name}: interval visible in interval_days`);
+      assert.equal(await page.locator('#ck-rem-f-day-wrap').isVisible(), false, `${vp.name}: day hidden in interval_days`);
+      assert.equal(await page.locator('#ck-rem-f-m-last-wrap').isVisible(), false, `${vp.name}: menstrual hidden in interval_days`);
+
+      // Switch to yearly -> clean date+time only (no redundant month/day number inputs)
+      await page.click('#ck-rem-schedule-seg .rem-seg-btn[data-schedule="yearly"]');
+      assert.equal(await page.inputValue('#ck-rem-f-schedule'), 'yearly');
+      assert.equal(await page.locator('#ck-rem-f-day-wrap').isVisible(), false, `${vp.name}: day hidden in yearly`);
+      assert.equal(await page.locator('#ck-rem-f-interval-wrap').isVisible(), false, `${vp.name}: interval hidden in yearly`);
+      assert.equal(await page.locator('#ck-rem-f-m-last-wrap').isVisible(), false, `${vp.name}: menstrual hidden in yearly`);
+
+      // Switch back to once and create a clean one-shot reminder without touching advanced settings
+      await page.click('#ck-rem-schedule-seg .rem-seg-btn[data-schedule="once"]');
+      await page.fill('#ck-rem-f-title', '周三下午取体检报告');
+      await page.fill('#ck-rem-f-date', '2026-12-23');
+      await page.fill('#ck-rem-f-time', '14:30');
+      await page.click('#ck-rem-editor-save');
+      await page.waitForFunction(() => !document.getElementById('ck-reminder-editor-modal').classList.contains('open'));
+      assert.equal(items.length, 6, `${vp.name}: should have 6 items after creating once reminder`);
+      const createdOnce = items.find((it) => it.title === '周三下午取体检报告');
+      assert(createdOnce, `${vp.name}: created once reminder should exist`);
+      assert.equal(createdOnce.schedule_type, 'once');
+      assert.equal(createdOnce.confirm_phrase, '已完成');
+
+      // 7.6 Edit existing menstrual reminder -> dedicated streamlined menstrual view, auto params collapsed by default
+      await mCard.getByRole('button', { name: '编辑' }).click();
+      await page.waitForSelector('#ck-reminder-editor-modal.open', { timeout: 5000 });
+      assert.equal(await page.textContent('#ck-rem-editor-title'), '编辑月经周期提醒');
+      assert.equal(await page.locator('#ck-rem-schedule-seg-wrap').isVisible(), false, `${vp.name}: regular schedule tabs hidden when editing menstrual`);
+      assert.equal(await page.locator('#ck-rem-menstrual-auto-banner').isVisible(), true, `${vp.name}: menstrual auto banner visible`);
+      assert.equal(await page.locator('#ck-rem-f-m-last-wrap').isVisible(), true, `${vp.name}: menstrual last_period visible`);
+      assert.equal(await page.locator('#ck-rem-f-date-wrap').isVisible(), false, `${vp.name}: regular date hidden in menstrual mode`);
+      assert.equal(await page.locator('#ck-rem-f-m-cycle-wrap').isVisible(), false, `${vp.name}: menstrual cycle param collapsed by default`);
+      assert.equal(await page.locator('#ck-rem-f-m-period-wrap').isVisible(), false, `${vp.name}: menstrual period param collapsed by default`);
+      assert.equal(await page.locator('#ck-rem-f-m-advance-wrap').isVisible(), false, `${vp.name}: menstrual advance param collapsed by default`);
+      // Expand advanced settings -> menstrual params become visible
+      await page.click('#ck-rem-f-advanced-summary');
+      assert.equal(await page.locator('#ck-rem-f-m-cycle-wrap').isVisible(), true, `${vp.name}: menstrual cycle visible after expanding advanced`);
+      assert.equal(await page.locator('#ck-rem-f-m-period-wrap').isVisible(), true, `${vp.name}: menstrual period visible after expanding advanced`);
+      await page.click('#ck-rem-editor-close');
+      await page.waitForSelector('#ck-reminder-editor-modal.open', { state: 'hidden' });
+
+      // 7.7 Delete existing menstrual reminder -> quick-add menstrual chip reappears & creates cleanly with zero advanced edits
+      await mCard.getByRole('button', { name: '删除' }).click();
+      await page.waitForSelector('#rem-page-presets .rem-preset-chip.is-menstrual', { state: 'visible', timeout: 5000 });
+      await page.click('#rem-page-presets .rem-preset-chip.is-menstrual');
+      await page.waitForSelector('#ck-reminder-editor-modal.open', { timeout: 5000 });
+      assert.equal(await page.textContent('#ck-rem-editor-title'), '开启月经周期智能提醒');
+      assert.equal(await page.locator('#ck-rem-editor-mode-back').isVisible(), true, `${vp.name}: back-to-regular button visible in new menstrual mode`);
+      assert.equal(await page.locator('#ck-rem-f-m-cycle-wrap').isVisible(), false, `${vp.name}: advanced menstrual params stay collapsed on create`);
       await page.fill('#ck-rem-f-m-last', '2026-12-01');
       await page.click('#ck-rem-editor-save');
       await page.waitForFunction(() => !document.getElementById('ck-reminder-editor-modal').classList.contains('open'));
-      assert.equal(items.length, 6, `${vp.name}: should have 6 items after creating new menstrual reminder`);
+      assert.equal(items.length, 6, `${vp.name}: should have 6 items after re-adding menstrual reminder`);
 
       // 8. Verify zero horizontal overflow
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

@@ -1298,6 +1298,153 @@ html.dark #ck-reminders-nav-badge.is-upcoming{
   color:var(--rem-ink-soft);
 }
 
+.rem-dialog-card.is-menstrual .rem-dialog-head-icon{
+  background:linear-gradient(135deg,var(--rem-rose-soft),var(--rem-lavender-soft));
+  color:var(--rem-lavender-ink);
+}
+
+.rem-editor-mode-back{
+  margin:-4px 0 12px;
+}
+
+.rem-link-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:4px 10px;
+  border:1px solid var(--rem-border);
+  border-radius:999px;
+  background:var(--rem-surface-tint);
+  color:var(--rem-rose-strong);
+  font:inherit;
+  font-size:12.5px;
+  font-weight:600;
+  cursor:pointer;
+  transition:background .15s ease,border-color .15s ease,color .15s ease;
+}
+
+.rem-link-btn:hover{
+  background:var(--rem-rose-soft);
+  border-color:var(--rem-rose);
+  color:var(--rem-rose-deep);
+}
+
+.rem-editor-presets{
+  flex-wrap:nowrap;
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+  padding:8px 10px;
+  margin-bottom:12px;
+  border-radius:14px;
+}
+
+.rem-editor-presets::-webkit-scrollbar{
+  display:none;
+}
+
+.rem-editor-presets .rem-presets-label,
+.rem-editor-presets .rem-preset-chip{
+  flex:0 0 auto;
+  white-space:nowrap;
+}
+
+/* ── 提醒频率四段胶囊切换 ── */
+.rem-schedule-seg-wrap{
+  margin-bottom:14px;
+}
+
+.rem-schedule-seg{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:4px;
+  padding:4px;
+  border-radius:16px;
+  background:var(--rem-surface-tint);
+  border:1px solid var(--rem-border);
+}
+
+.rem-seg-btn{
+  appearance:none;
+  border:1px solid transparent;
+  border-radius:12px;
+  min-height:38px;
+  padding:7px 4px;
+  background:transparent;
+  color:var(--rem-ink-soft);
+  font:inherit;
+  font-size:13.5px;
+  font-weight:600;
+  line-height:1.2;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+
+.rem-seg-btn:hover{
+  color:var(--rem-rose-deep);
+  background:color-mix(in srgb,var(--rem-rose-soft) 55%,transparent);
+}
+
+.rem-seg-btn.is-active{
+  background:var(--rem-surface-solid);
+  border-color:color-mix(in srgb,var(--rem-rose) 36%,var(--rem-border));
+  color:var(--rem-rose-deep);
+  box-shadow:0 3px 10px -4px rgba(171,94,122,.28),var(--rem-inner-sheen);
+}
+
+.rem-seg-btn:focus-visible{
+  outline:none;
+  box-shadow:0 0 0 3px var(--rem-rose-glow);
+}
+
+/* ── 月经智能自动模式提示条 ── */
+.rem-menstrual-auto-banner{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  margin-bottom:14px;
+  padding:11px 13px;
+  border-radius:16px;
+  background:linear-gradient(135deg,var(--rem-rose-soft) 0%,var(--rem-lavender-soft) 100%);
+  border:1px solid color-mix(in srgb,var(--rem-rose) 24%,var(--rem-border));
+}
+
+.rem-menstrual-auto-icon{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:28px;
+  height:28px;
+  flex:0 0 28px;
+  border-radius:10px;
+  background:var(--rem-surface-solid);
+  color:var(--rem-rose-strong);
+}
+
+.rem-menstrual-auto-icon svg{
+  width:15px;
+  height:15px;
+}
+
+.rem-menstrual-auto-banner p{
+  margin:0;
+  font-size:12.5px;
+  line-height:1.58;
+  color:var(--rem-ink-soft);
+}
+
+.rem-form-pair{
+  display:grid;
+  grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr);
+  gap:12px;
+  min-width:0;
+}
+
+.rem-form-pair.wide{
+  grid-column:1 / -1;
+}
+
 .rem-form-grid{
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);
@@ -1338,7 +1485,7 @@ html.dark #ck-reminders-nav-badge.is-upcoming{
 }
 
 .rem-field textarea{
-  min-height:74px;
+  min-height:58px;
   resize:vertical;
 }
 
@@ -1418,6 +1565,66 @@ html.dark #ck-reminders-nav-badge.is-upcoming{
   margin:0;
   flex:0 0 auto;
   accent-color:var(--rem-rose);
+}
+
+.rem-advanced-box{
+  margin-top:13px;
+  border-radius:16px;
+  border:1px dashed var(--rem-border-strong);
+  background:var(--rem-surface-tint);
+  overflow:hidden;
+}
+
+.rem-advanced-summary{
+  position:relative;
+  list-style:none;
+  padding:10px 34px 10px 13px;
+  font-size:12.5px;
+  font-weight:600;
+  color:var(--rem-ink-soft);
+  line-height:1.5;
+  cursor:pointer;
+  user-select:none;
+}
+
+.rem-advanced-summary::-webkit-details-marker{
+  display:none;
+}
+
+.rem-advanced-summary::after{
+  content:"▾";
+  position:absolute;
+  right:13px;
+  top:50%;
+  transform:translateY(-50%);
+  font-size:13px;
+  color:var(--rem-muted);
+  transition:transform .16s ease;
+}
+
+.rem-advanced-box[open] .rem-advanced-summary::after{
+  transform:translateY(-50%) rotate(180deg);
+}
+
+.rem-advanced-box[open] .rem-advanced-summary{
+  border-bottom:1px dashed var(--rem-border);
+  color:var(--rem-rose-strong);
+}
+
+.rem-advanced-body{
+  padding:12px 13px 13px;
+}
+
+.rem-advanced-box:not([open]) .rem-advanced-body{
+  display:none;
+}
+
+/* 兜底确保弹窗和页面内所有带 hidden 属性的字段与区块彻底隐藏 */
+#tab-reminders [hidden],
+.rem-dialog-backdrop [hidden],
+.rem-dialog-backdrop .rem-field[hidden],
+.rem-force-backdrop [hidden]{
+  display:none;
 }
 
 .rem-form-preview{
@@ -1986,6 +2193,16 @@ body.ck-rem-force-open{
   }
   .rem-force-title{
     font-size:20px;
+  }
+}
+
+@media (max-width:375px){
+  .rem-form-pair{
+    grid-template-columns:1fr;
+  }
+  .rem-seg-btn{
+    font-size:12.5px;
+    padding:7px 2px;
   }
 }
 

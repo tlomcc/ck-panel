@@ -110,68 +110,65 @@ async function runViewportSuite(browser, baseUrl, viewport, dark) {
     await page.evaluate(() => document.body.classList.add('dark'));
   }
 
-  // 1. 强制提醒新建弹窗中真实点击「重复周期」下拉框并切换全部 5 种周期类型
+  // 1. 强制提醒新建弹窗：验证四段胶囊频率切换、无关字段严格隐藏、以及弹窗内弹出 #ckActionModal 不被覆盖
   await page.evaluate(() => window.navTo('reminders'));
   await page.waitForSelector('#rem-add-btn', { state: 'visible' });
   await page.click('#rem-add-btn');
   await page.waitForSelector('#ck-reminder-editor-modal.open', { state: 'visible' });
 
-  const scheduleStyle = await page.evaluate(() => {
-    const sel = document.getElementById('ck-rem-f-schedule');
-    const btn = sel && sel.nextElementSibling;
-    const cs = btn && getComputedStyle(btn);
-    return {
-      hasBtn: !!(btn && btn.classList.contains('ck-select-button')),
-      radius: cs ? cs.borderRadius : '',
-      minHeight: cs ? cs.minHeight : ''
-    };
-  });
-  assert.strictEqual(scheduleStyle.hasBtn, true, '重复周期应由自定义 select-ui 按钮代理');
-  assert.strictEqual(scheduleStyle.radius, '14px', '重复周期下拉按钮应采用 reminders 奶油玫瑰 14px 圆角样式');
-
-  const scheduleChoices = [
-    { value: 'menstrual', label: '月经周期（智能预测）' },
-    { value: 'interval_days', label: '每隔固定天数' },
-    { value: 'yearly', label: '每年固定日' },
-    { value: 'once', label: '单次提醒' },
-    { value: 'monthly', label: '每月固定日' }
+  const regularChoices = [
+    { value: 'once', label: '单次', expectDay: false, expectInterval: false },
+    { value: 'monthly', label: '每月', expectDay: true, expectInterval: false },
+    { value: 'interval_days', label: '每隔几天', expectDay: false, expectInterval: true },
+    { value: 'yearly', label: '每年', expectDay: false, expectInterval: false }
   ];
 
-  for (const item of scheduleChoices) {
-    const btn = page.locator('#ck-rem-f-schedule + button.ck-select-button');
-    await btn.click();
-    await page.waitForSelector('#ckActionModal.show', { state: 'visible' });
-
-    // 验证 #ckActionModal 真实位于 #ck-reminder-editor-modal 之上，选项中心点命中的是选项自身
-    const hitInfo = await page.evaluate(() => {
-      const modal = document.getElementById('ckActionModal');
-      const editor = document.getElementById('ck-reminder-editor-modal');
-      const choice = modal.querySelector('.ck-action-choice');
-      const rect = choice.getBoundingClientRect();
-      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      return {
-        modalZ: parseInt(getComputedStyle(modal).zIndex, 10),
-        editorZ: parseInt(getComputedStyle(editor).zIndex, 10),
-        hitInsideModal: !!(hit && modal.contains(hit))
-      };
-    });
-    assert(hitInfo.modalZ > hitInfo.editorZ, `ckActionModal(${hitInfo.modalZ}) 必须高于 rem-dialog-backdrop(${hitInfo.editorZ})`);
-    assert.strictEqual(hitInfo.hitInsideModal, true, '重复周期选项必须可点击且不被编辑弹窗遮挡');
-
-    await page.locator('#ckActionModal .ck-action-choice', { hasText: item.label }).click();
-    await page.waitForSelector('#ckActionModal.show', { state: 'hidden' });
-
+  for (const item of regularChoices) {
+    await page.click(`#ck-rem-schedule-seg .rem-seg-btn[data-schedule="${item.value}"]`);
     const afterVal = await page.evaluate(() => {
       const sel = document.getElementById('ck-rem-f-schedule');
       const card = document.querySelector('#ck-reminder-editor-modal .rem-dialog-card');
+      const vis = (id) => {
+        const el = document.getElementById(id);
+        return !!(el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0);
+      };
       return {
         value: sel.value,
-        overflow: card.scrollWidth > card.clientWidth + 2
+        overflow: card.scrollWidth > card.clientWidth + 2,
+        dayVis: vis('ck-rem-f-day-wrap'),
+        intervalVis: vis('ck-rem-f-interval-wrap'),
+        mLastVis: vis('ck-rem-f-m-last-wrap'),
+        mCycleVis: vis('ck-rem-f-m-cycle-wrap')
       };
     });
     assert.strictEqual(afterVal.value, item.value, `点击 ${item.label} 后应切换为 ${item.value}`);
     assert.strictEqual(afterVal.overflow, false, `周期 ${item.value} 下弹窗不得横向溢出`);
+    assert.strictEqual(afterVal.dayVis, item.expectDay, `周期 ${item.value} 下每月几号显隐不符`);
+    assert.strictEqual(afterVal.intervalVis, item.expectInterval, `周期 ${item.value} 下间隔天数显隐不符`);
+    assert.strictEqual(afterVal.mLastVis, false, `普通周期 ${item.value} 下不得出现月经日期字段`);
+    assert.strictEqual(afterVal.mCycleVis, false, `普通周期 ${item.value} 下不得出现月经周期参数`);
   }
+
+  // 验证编辑弹窗打开状态下，全局 #ckActionModal 仍高于 #ck-reminder-editor-modal 且可真实命中点击
+  const editorModalHit = await page.evaluate(async () => {
+    const p = window.ckChooseDialog('编辑弹窗顶层选择测试', [{ value: 'ok', label: '确认选项' }]);
+    await new Promise((r) => setTimeout(r, 80));
+    const modal = document.getElementById('ckActionModal');
+    const editor = document.getElementById('ck-reminder-editor-modal');
+    const choice = modal.querySelector('.ck-action-choice');
+    const rect = choice.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    const out = {
+      modalZ: parseInt(getComputedStyle(modal).zIndex, 10),
+      editorZ: parseInt(getComputedStyle(editor).zIndex, 10),
+      hitInsideModal: !!(hit && modal.contains(hit))
+    };
+    window.ckDialogCancel();
+    await p;
+    return out;
+  });
+  assert(editorModalHit.modalZ > editorModalHit.editorZ, `ckActionModal(${editorModalHit.modalZ}) 必须高于 rem-dialog-backdrop(${editorModalHit.editorZ})`);
+  assert.strictEqual(editorModalHit.hitInsideModal, true, '编辑弹窗内弹出的通用选择弹窗必须可点击且不被遮挡');
 
   await page.click('#ck-rem-editor-close');
   await page.waitForSelector('#ck-reminder-editor-modal.open', { state: 'hidden' });
