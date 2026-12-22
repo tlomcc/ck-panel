@@ -1,10 +1,11 @@
 {
-  "version": "chat-v459-punctuation-wrap",
+  "version": "chat-v460-overlay-layering",
   "notes": [
-    "修复聊天气泡包含连续标点（如“了！！！！！！！”“。。。。。。。”“？？？？？？？”）时，因行首禁则把整串连同前一个字一并折到下一行、导致气泡右侧空出大片留白的问题",
-    "保留单个中文标点行首禁则与“……”“——”成对不断开，并跳过 HTML 标签、实体、链接与行内代码，不影响复制与编辑原文"
+    "修复强制提醒新建/编辑弹窗中点击「重复周期」下拉框时，选择框被编辑弹窗覆盖无法点击的问题",
+    "统一理顺全站弹窗与提示层级：通用选择/确认弹窗（#ckActionModal / #provDelModal）高于所有业务弹窗、抽屉、大图查看器与版本说明浮层；全局提示条与聊天页错误提示条不再被抽屉、设置面板或强提醒遮罩盖住",
+    "统一强制提醒弹窗内「重复周期」下拉按钮的奶油玫瑰/暗色表单样式并防止窄屏网格挤压"
   ],
-  "short_version": "v459",
-  "cache_name": "ck-panel-shell-v473-chat-v459-punctuation-wrap",
-  "updated_at": "2026-12-21T23:18:00+08:00"
+  "short_version": "v460",
+  "cache_name": "ck-panel-shell-v474-chat-v460-overlay-layering",
+  "updated_at": "2026-12-22T11:30:08+08:00"
 }

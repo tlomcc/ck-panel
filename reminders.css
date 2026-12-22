@@ -1300,7 +1300,7 @@ html.dark #ck-reminders-nav-badge.is-upcoming{
 
 .rem-form-grid{
   display:grid;
-  grid-template-columns:1fr 1fr;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
   gap:13px;
 }
 
@@ -1308,6 +1308,7 @@ html.dark #ck-reminders-nav-badge.is-upcoming{
   display:flex;
   flex-direction:column;
   gap:6px;
+  min-width:0;
 }
 
 .rem-field.wide{
@@ -1346,6 +1347,47 @@ html.dark #ck-reminders-nav-badge.is-upcoming{
 .rem-field textarea:focus{
   outline:none;
   border-color:var(--rem-rose);
+  box-shadow:0 0 0 4px var(--rem-rose-glow);
+}
+
+.rem-dialog-backdrop .rem-field .ck-select-button{
+  box-sizing:border-box;
+  min-height:42px;
+  padding:9px 13px !important;
+  gap:10px !important;
+  border:1.5px solid var(--rem-border-strong) !important;
+  border-radius:14px !important;
+  background:var(--rem-surface-input) !important;
+  color:var(--rem-ink) !important;
+  font-size:15.5px !important;
+  line-height:1.4 !important;
+  transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+
+.rem-dialog-backdrop .rem-field .ck-select-button span{
+  flex:1 1 auto;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+
+.rem-dialog-backdrop .rem-field .ck-select-button svg{
+  width:17px;
+  height:17px;
+  flex:none;
+  color:var(--rem-muted);
+}
+
+.rem-dialog-backdrop .rem-field .ck-select-button:hover{
+  border-color:var(--rem-rose) !important;
+  background:var(--rem-surface-tint) !important;
+}
+
+.rem-dialog-backdrop .rem-field .ck-select-button:focus-visible,
+.rem-dialog-backdrop .rem-field .ck-select-button[aria-expanded="true"]{
+  outline:none !important;
+  border-color:var(--rem-rose) !important;
   box-shadow:0 0 0 4px var(--rem-rose-glow);
 }
 

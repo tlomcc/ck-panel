@@ -155,7 +155,7 @@ button:disabled,
   bottom:max(24px,calc(env(safe-area-inset-bottom) + 16px));
   transform:translateX(-50%);
   display:none;
-  z-index:200;
+  z-index:190000;
   width:max-content;
   max-width:min(320px,calc(100vw - 32px));
   min-height:40px;
@@ -212,7 +212,7 @@ body.chat-active .toast.toast-error{
   font-size:14px;
   line-height:1.55;
   text-align:left;
-  z-index:26;
+  z-index:190000;
   user-select:text;
   -webkit-user-select:text;
   animation:chatErrorToastIn .18s ease-out;
@@ -346,7 +346,7 @@ body.dark.chat-active .toast.toast-closable.toast-error .toast-close:hover{
   align-items:center;
   justify-content:center;
 }
-.modal-bg{z-index:100}
+.modal-bg{z-index:25000}
 .modal-bg.show,
 .confirm-bg.show{display:flex;animation:ckVeilIn .2s var(--ck-ease)}
 .modal-bg.show .modal,
