@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v461-reminder-editor-redesign';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v462-reply-auto-lines';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -1488,6 +1488,7 @@ var chatMessagesScrollEpoch=0;
 var CHAT_ASSISTANT_REVEAL_MIN_DELAY=800;
 var CHAT_ASSISTANT_REVEAL_MAX_DELAY=1200;
 var CHAT_AUTO_WHOLE_REPLY_CHARS=150;
+var CHAT_AUTO_WHOLE_REPLY_LINES=10;
 var CHAT_REQUEST_RETRY_DELAYS=[500,1200,2000];
 var CHAT_PLATFORM_EXIT_ERROR='Process exited unexpectedly before completing request';
 var chatInitialized=false;
@@ -5204,6 +5205,11 @@ function chatShouldSplitAssistantReply(text,mode){
   // 只要正文包含 Markdown 表格，无论当前是分段还是自动模式、无论字数多少，都必须整段渲染。
   if(chatHasMarkdownTable(text))return false;
   if(mode!=='auto')return true;
+  // 正文满 10 个非空行也合并，保留原始换行；空行不增加行数。
+  var lines=String(text||'').split(/\r\n|\r|\n/),lineCount=0;
+  for(var i=0;i<lines.length;i++){
+    if(lines[i].trim()&&++lineCount>=CHAT_AUTO_WHOLE_REPLY_LINES)return false;
+  }
   // 只数正文中的汉字、各语言字母和数字；Unicode 字符按一个字计数。
   // 标点、符号和空白不计；到门槛即停止，长回复无需在每帧扫描全文。
   var count=0,letterOrNumber=/[\p{L}\p{N}]/u;
@@ -5221,7 +5227,7 @@ function chatUpdateSplitReplyButton(cfg){
   btn.classList.toggle('chat-toggle-off',!on);
   btn.removeAttribute('aria-pressed');
   btn.setAttribute('data-reply-mode',mode==='auto'?'auto':on?'split':'whole');
-  btn.title='回复显示：'+chatReplySplitModeLabel(mode)+(mode==='auto'?'（满'+CHAT_AUTO_WHOLE_REPLY_CHARS+'字或含表格整段，不计标点和空白）':mode?'（含表格整段）':'')+'；点击切换为'+chatReplySplitModeLabel(chatNextReplySplitMode(mode));
+  btn.title='回复显示：'+chatReplySplitModeLabel(mode)+(mode==='auto'?'（满'+CHAT_AUTO_WHOLE_REPLY_LINES+'行、满'+CHAT_AUTO_WHOLE_REPLY_CHARS+'字或含表格整段；空行不计行数，标点和空白不计字数）':mode?'（含表格整段）':'')+'；点击切换为'+chatReplySplitModeLabel(chatNextReplySplitMode(mode));
   btn.setAttribute('aria-label',btn.title);
   var label=btn.querySelector('b');
   if(label)label.textContent=chatReplySplitModeLabel(mode);
@@ -5231,7 +5237,7 @@ function chatToggleSplitReplies(){
   cfg.splitAssistantReplies=chatNextReplySplitMode(cfg.splitAssistantReplies);
   chatSaveConfigObject(cfg);
   chatUpdateSplitReplyButton(cfg);
-  toast('小克回复：'+chatReplySplitModeLabel(cfg.splitAssistantReplies)+(cfg.splitAssistantReplies==='auto'?'（满'+CHAT_AUTO_WHOLE_REPLY_CHARS+'字或含表格整段，不计标点和空白）':cfg.splitAssistantReplies?'（含表格整段）':''));
+  toast('小克回复：'+chatReplySplitModeLabel(cfg.splitAssistantReplies)+(cfg.splitAssistantReplies==='auto'?'（满'+CHAT_AUTO_WHOLE_REPLY_LINES+'行、满'+CHAT_AUTO_WHOLE_REPLY_CHARS+'字或含表格整段；空行不计行数，标点和空白不计字数）':cfg.splitAssistantReplies?'（含表格整段）':''));
 }
 function chatEndpoint(cfg){
   var base=(cfg.gatewayUrl||GRAPH_API_BASE).trim().replace(/\/+$/,'');
