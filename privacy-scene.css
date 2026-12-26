@@ -1,0 +1,110 @@
+/* An opaque night landscape appears immediately; only the mist moves. */
+html.ck-still-restoring,
+body.ck-still-active { background: #193c49 !important; }
+html.ck-still-restoring body > :not(#ck-still),
+body.ck-still-active > :not(#ck-still) { visibility: hidden !important; }
+body.ck-still-active { overflow: hidden !important; }
+#tab-chat #chat-messages { touch-action: pan-y pinch-zoom !important; }
+
+#ck-still {
+  --still-ink: #193c49;
+  --still-mist: #40616b;
+  --still-ridge: #76908d;
+  --still-moon: #d7dbc8;
+  --still-silver: #afc4bd;
+  --still-seal: #bd9874;
+  position: fixed;
+  inset: 0;
+  top: var(--ck-still-top, 0px);
+  width: 100%;
+  height: 100%;
+  height: var(--ck-still-height, 100dvh);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--still-ink);
+  color: var(--still-moon);
+  z-index: 2147483647;
+  color-scheme: dark;
+}
+#ck-still::backdrop { background: #193c49; }
+#ck-still-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  outline: none;
+  background: radial-gradient(ellipse at 72% 25%, #40616b 0%, #284b58 32%, #193c49 76%);
+  isolation: isolate;
+}
+.ck-still-moon {
+  position: absolute;
+  top: 23%;
+  left: 68%;
+  width: clamp(42px, 7vw, 76px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--still-moon);
+  box-shadow: 0 0 48px 16px #d7dbc810;
+  opacity: .88;
+}
+.ck-still-landscape { position: absolute; inset: auto 0 0; width: 100%; height: 62%; }
+.ck-still-fog { animation: ckStillDrift 22s ease-in-out infinite alternate; }
+.ck-still-writing {
+  position: absolute;
+  top: 29%;
+  left: 23%;
+  font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+}
+.ck-still-writing h2 {
+  margin: 20px 0 24px;
+  writing-mode: vertical-rl;
+  font: 400 clamp(32px, 4vw, 48px)/1.6 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
+  letter-spacing: .32em;
+}
+.ck-still-caption { margin: 0; font-size: 10px; letter-spacing: .35em; color: var(--still-silver); }
+.ck-still-verse { margin: 0; writing-mode: vertical-rl; font-size: 12px; line-height: 2; letter-spacing: .25em; color: var(--still-silver); }
+.ck-still-seal { display: block; width: 17px; margin-top: 22px; padding: 5px 1px; border: 1px solid #bd987470; color: var(--still-seal); font-size: 9px; line-height: 1.6; text-align: center; }
+.ck-still-entry {
+  position: absolute;
+  left: 50%;
+  bottom: max(11%, calc(28px + env(safe-area-inset-bottom, 0px)));
+  transform: translateX(-50%);
+  width: 124px;
+}
+#ck-still-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid #afc4bd55;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--still-moon);
+  caret-color: var(--still-moon);
+  font: 400 16px/1.5 'Songti SC', 'STSong', serif;
+  letter-spacing: .25em;
+  text-align: center;
+  appearance: none;
+  -webkit-appearance: none;
+}
+#ck-still-input::placeholder { color: var(--still-silver); font-size: 12px; opacity: .8; }
+#ck-still-input:focus { border-bottom-color: var(--still-moon); outline: 1px solid #afc4bd55; outline-offset: 4px; }
+@keyframes ckStillDrift { from { transform: translateX(-1.5%); } to { transform: translateX(1.5%); } }
+@media (max-height: 480px) {
+  .ck-still-writing { top: 13%; left: 20%; }
+  .ck-still-writing h2 { margin: 10px 0; font-size: 28px; }
+  .ck-still-verse { writing-mode: horizontal-tb; font-size: 11px; }
+  .ck-still-seal { display: none; }
+  .ck-still-moon { top: 17%; }
+  .ck-still-entry { bottom: max(7%, env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) { .ck-still-fog { animation: none; } }

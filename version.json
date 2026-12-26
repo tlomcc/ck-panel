@@ -1,10 +1,10 @@
 {
-  "version": "chat-v462-reply-auto-lines",
+  "version": "chat-v463-still-scene",
   "notes": [
-    "自动模式下，回复正文满10个非空行时合并成一个大气泡，保留原有换行和排版。",
-    "流式接收、回复完成及中断恢复使用同一合并规则；满150字或含表格时也继续整段显示。"
+    "聊天界面空白处连续轻点三次，便可暂入一幅月色山水。",
+    "留一字，回到原来的对话；展开画面时保持安静，输入框由你亲自点开。"
   ],
-  "short_version": "v462",
-  "cache_name": "ck-panel-shell-v476-chat-v462-reply-auto-lines",
-  "updated_at": "2026-12-26T16:19:43+08:00"
+  "short_version": "v463",
+  "cache_name": "ck-panel-shell-v477-chat-v463-still-scene",
+  "updated_at": "2026-12-26T16:32:44+08:00"
 }
