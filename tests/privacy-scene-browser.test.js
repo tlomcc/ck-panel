@@ -85,6 +85,9 @@ async function unlock(page) { await page.locator('#ck-still-input').fill('k'); a
       assert.equal(await page.locator('#page-memory').evaluate(node => getComputedStyle(node).visibility), 'hidden');
       assert.equal(await page.locator('#ck-still').evaluate(node => node.matches(':modal')), true);
       assert.equal(await page.locator('#ck-still-input').getAttribute('autocapitalize'), 'none');
+      assert.equal(await page.locator('#ck-still-input').evaluate(node => node.tagName), 'TEXTAREA', 'ordinary text is not a credential field');
+      assert.equal(await page.locator('#ck-still-input').getAttribute('autocomplete'), 'off');
+      assert.equal(await page.locator('#ck-still input[type="password"]').count(), 0, 'no password-manager trigger in scene');
       const text = await page.locator('#ck-still').innerText();
       assert(!/防窥|防护|解锁|密码|输入.*k/i.test(text), 'scene does not announce its purpose or code');
       await page.keyboard.type('k'); assert.equal(await isOpen(page), true, 'typing on the scene does not unlock');
