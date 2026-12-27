@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v464-still-text-entry';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v465-subscription-recovery';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -7366,6 +7366,7 @@ function chatFinalizeStoppedRequest(request){
   (request.pendingMessages||[]).forEach(function(message){
     var index=chatMessages.indexOf(message);
     if(index<0||!message||(message.role!=='user'&&message.role!=='pending_user'))return;
+    if(request.streamStarted&&message.inFlightTurnId)message.deliveryPendingTurnId=message.inFlightTurnId;
     message.role='pending_user';
     message.ts=submitTs;
     message.cacheHit=false;
@@ -8195,8 +8196,31 @@ function chatInterruptedInFlightMessages(){
     if(!chatMessageHasContent(m))return false;
     // 后面已经跟着回复了就不算被打断（极少见：标记没清干净）
     var next=chatMessages[i+1];
-    return !(next&&next.role==='assistant');
+    return !(next&&next.role==='assistant'&&(!m.inFlightTurnId||!next.turnId||next.turnId===m.inFlightTurnId));
   });
+}
+function chatHasPreviousDelivery(){
+  return chatInterruptedInFlightMessages().length>0||chatMessages.some(function(message){
+    return message&&message.deliveryPendingTurnId&&chatMessageHasContent(message);
+  });
+}
+async function chatRecoverBeforeSending(){
+  if(chatSending||chatRecoverInFlightBusy)return false;
+  chatMessages.forEach(function(message){
+    if(!message||!message.deliveryPendingTurnId||!chatMessageHasContent(message))return;
+    message.role='user';
+    message.inFlight=true;
+    message.inFlightAt=Number(message.inFlightAt||message.ts)||Date.now();
+    message.inFlightTurnId=String(message.deliveryPendingTurnId);
+    delete message.deliveryPendingTurnId;
+    delete message.sendFailed;
+    delete message.sendFailureCode;
+    delete message.failedAt;
+  });
+  chatSaveLocalMessages();
+  var result=await chatRecoverInterruptedTurns({silent:false});
+  if(chatHasPreviousDelivery())return false;
+  return result.checked===true&&!result.recovered;
 }
 function chatMarkInterruptedAsFailed(list){
   var changed=false;
@@ -10789,9 +10813,8 @@ async function chatSendMessage(){
   if(window.ckBackendSwitchBusy){toast('正在验证并切换网关，请稍候');return;}
   chatInit();
   chatFlushAssistantRevealQueue();
-  if(!chatSending&&chatInterruptedInFlightMessages().length){
-    await chatRecoverInterruptedTurns({silent:true});
-    if(chatInterruptedInFlightMessages().length){chatStreamProgressSet('补收中');toast('上一轮正在补收，输入内容已保留',3000);return;}
+  if(!chatSending&&chatHasPreviousDelivery()){
+    if(!await chatRecoverBeforeSending())return;
   }
   if(chatSending){
     if(chatSendButtonCanStop())chatStopMessage();
@@ -10986,6 +11009,17 @@ async function chatSubmitPendingMessages(options){
   await chatAwaitPreparation(sessionsReadyPromise,requestState,'读取会话');
   if(typeof chatWakeRefresh==='function')Promise.resolve(chatWakeRefresh()).catch(function(){});
   if(requestState&&requestState.stopped)return;
+  if(chatHasPreviousDelivery()){
+    if(requestState&&chatActiveRequest===requestState&&!requestState.streamStarted){
+      if(out&&out.parentNode)out.parentNode.remove();
+      out=null;
+      chatReleaseSendingUi(requestState);
+    }
+    if(!await chatRecoverBeforeSending())return;
+    requestState=chatBeginSendingUi();
+    requestState.submitTs=submitTs;
+    requestState.pendingMessages=pendingBatchMessages.slice();
+  }
   chatExpireNativeThinking(chatCurrentSession());
   if(requestState){
     var requestSession=chatCurrentSession();

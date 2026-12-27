@@ -19,7 +19,10 @@ function chatStopWaiting(){
   if(chatSending&&chatActiveRequest)chatStopMessage();
   else{
     clearTimeout(chatRecoveryTimer);chatRecoveryTimer=0;
-    chatMarkInterruptedAsFailed(chatInterruptedInFlightMessages());
+    var interrupted=chatInterruptedInFlightMessages();
+    var turns=interrupted.map(function(message){return message.inFlightTurnId||message.turnId||''});
+    chatMarkInterruptedAsFailed(interrupted);
+    interrupted.forEach(function(message,index){if(turns[index])message.deliveryPendingTurnId=turns[index]});
     var session=chatCurrentSession();if(session.replyDraft)session.replyDraft.state='interrupted';
     chatSaveLocalMessages();chatRenderMessages({respectUserScroll:true});
   }

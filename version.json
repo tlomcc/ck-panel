@@ -1,10 +1,10 @@
 {
-  "version": "chat-v464-still-text-entry",
+  "version": "chat-v465-subscription-recovery",
   "notes": [
-    "调整「留一字」的文字输入方式，避免浏览器自动填写提示打断画面。",
-    "留一字即可回到对话，画面打开时保持安静。"
+    "中断或停止等待后，先接收上一条的结果，避免重复发送。",
+    "重试会核对上一条回复的状态，已完成的回复会完整保留。"
   ],
-  "short_version": "v464",
-  "cache_name": "ck-panel-shell-v478-chat-v464-still-text-entry",
-  "updated_at": "2026-12-26T17:26:28+08:00"
+  "short_version": "v465",
+  "cache_name": "ck-panel-shell-v479-chat-v465-subscription-recovery",
+  "updated_at": "2026-12-28T00:37:00+08:00"
 }
