@@ -1,10 +1,10 @@
 {
-  "version": "chat-v468-still-summit",
+  "version": "chat-v469-still-fullscreen",
   "notes": [
-    "聊天空白处三击，只隐藏消息和原文预览，输入、菜单与其他页面照常可用。",
-    "新画面采用暮色云海，时间和日期跟随设备显示。"
+    "聊天空白处三击，雪峰铺满全屏，只显示时间和「留一字」。",
+    "恢复后再显示聊天和输入框，保留原有草稿。"
   ],
-  "short_version": "v468",
-  "cache_name": "ck-panel-shell-v482-chat-v468-still-summit",
-  "updated_at": "2026-12-28T22:05:32+08:00"
+  "short_version": "v469",
+  "cache_name": "ck-panel-shell-v483-chat-v469-still-fullscreen",
+  "updated_at": "2026-12-28T22:16:30+08:00"
 }

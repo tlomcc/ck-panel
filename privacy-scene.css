@@ -9,22 +9,25 @@
 }
 #tab-chat #chat-messages { touch-action: pan-y pinch-zoom !important; }
 #ck-still { display: none; }
-html.ck-still-active #tab-chat #chat-messages {
+/* Keep the whole chat in place under the photo, including controls and incoming replies. */
+html.ck-still-active #tab-chat > .chat-shell,
+html.ck-still-active #tab-chat :is(.chat-compose, #chat-input, .chat-scroll-jumps, .chat-quick-fact-check) {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
 }
-/* Only duplicate message text is suppressed. Keep timestamps, results and navigation. */
-html.ck-still-active #tab-chat .chat-session-preview,
-html.ck-still-active #tab-chat #chat-search .chat-search-result-copy,
-html.ck-still-active #tab-chat #chat-current-thinking-text { display: none !important; }
+html.ck-still-active body.chat-active:not(.panel-auth-locked):not(.panel-update-blocked) #toast {
+  display: none !important;
+}
 
 /* Photo by Wren Chai, https://unsplash.com/photos/YKQKSpKpVZI (Unsplash License).
    The upper sky is extended and toned for the clock. Keep the summit clear in both crops. */
-html.ck-still-active #ck-still {
+html.ck-still-active #tab-chat.active > #ck-still {
   display: block;
-  position: absolute;
+  position: fixed;
   inset: 0;
+  height: 100dvh;
+  z-index: 1;
   overflow: hidden;
   container: still / size;
   background: #27233e;
@@ -47,7 +50,7 @@ html.ck-still-active #ck-still {
   text-align: center;
 }
 .ck-still-clock {
-  top: 21%;
+  top: max(22%, calc(env(safe-area-inset-top, 0px) + 9%));
   transform: translate(-50%, -50%);
   font-family: 'Avenir Next', 'Helvetica Neue', 'Roboto', 'Lato', system-ui, sans-serif;
   white-space: nowrap;
@@ -63,25 +66,8 @@ html.ck-still-active #ck-still {
   font-weight: 300;
   font-variant-numeric: tabular-nums;
 }
-#ck-still-date {
-  display: flex;
-  gap: 12px;
-  margin-top: 10px;
-  align-items: center;
-  justify-content: center;
-  font: 400 14px/1.5 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
-  font-size: clamp(13px, 2.1cqh, 17px);
-  letter-spacing: .1em;
-}
-#ck-still-date::before, #ck-still-date::after {
-  content: '';
-  width: 1.4em;
-  height: 1px;
-  background: currentColor;
-  opacity: .55;
-}
 .ck-still-entry {
-  bottom: 10%;
+  bottom: max(10%, calc(env(safe-area-inset-bottom, 0px) + 16px));
   width: 146px;
 }
 #ck-still-input {
@@ -124,14 +110,13 @@ html.ck-still-active #ck-still {
   .ck-still-entry { bottom: 24%; background: #201f3e44; border-radius: 24px; }
 }
 @container still (max-height: 420px) {
-  #ck-still-date { margin-top: 4px; }
-  .ck-still-entry { bottom: 7%; }
+  .ck-still-entry { bottom: max(10%, calc(env(safe-area-inset-bottom, 0px) + 8px)); }
 }
 @container still (max-height: 240px) {
-  .ck-still-clock { top: 27%; }
-  #ck-still-date { display: none; }
+  .ck-still-clock { top: 25%; }
 }
 @container still (max-height: 150px) {
-  .ck-still-clock { display: none; }
-  .ck-still-entry { bottom: 50%; transform: translate(-50%, 50%); }
+  .ck-still-clock { left: 25%; top: 50%; }
+  #ck-still-time { font-size: min(12cqw, 32cqh); }
+  .ck-still-entry { left: 73%; bottom: 50%; transform: translate(-50%, 50%); }
 }

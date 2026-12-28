@@ -8,13 +8,14 @@
 
   function init() {
     var messages = document.getElementById('chat-messages');
+    var shell = document.querySelector('#tab-chat > .chat-shell');
+    var cover = document.getElementById('ck-still');
     var scene = document.getElementById('ck-still-scene');
     var input = document.getElementById('ck-still-input');
-    if (!messages || !scene || !input) return;
+    if (!messages || !shell || !cover || !scene || !input) return;
     var locked = false, start = null, taps = [], previousInert = false;
 
     var clock = document.getElementById('ck-still-time');
-    var date = document.getElementById('ck-still-date');
     var clockTimer;
 
     // Use the device clock. No polling or new requests when the scene is open.
@@ -23,7 +24,6 @@
       if (!locked || document.hidden) return;
       var now = new Date();
       clock.textContent = now.toTimeString().slice(0, 5);
-      date.textContent = (now.getMonth() + 1) + '月' + now.getDate() + '日　星期' + '日一二三四五六'[now.getDay()];
       clockTimer = setTimeout(updateClock, 60000 - now.getTime() % 60000);
     }
     document.addEventListener('visibilitychange', updateClock);
@@ -36,14 +36,28 @@
         else sessionStorage.removeItem(storageKey);
       } catch (e) {}
     }
-    // Keep the transcript laid out so virtual scrolling and live replies keep their place.
+    // The keyboard may leave less space than the chat layout's 320px minimum.
+    function fitViewport() {
+      var viewport = window.visualViewport;
+      if (!locked || !viewport) return;
+      cover.style.top = viewport.offsetTop + 'px';
+      cover.style.height = viewport.height + 'px';
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', fitViewport);
+      window.visualViewport.addEventListener('scroll', fitViewport);
+    }
+    window.addEventListener('pageshow', fitViewport);
+
+    // Keep chat laid out for live replies. Leave login, updates and other tabs alone.
     function enter() {
       if (locked) return;
       reset();
       input.value = '';
       locked = true;
-      previousInert = messages.inert;
-      messages.inert = true;
+      previousInert = shell.inert;
+      shell.inert = true;
+      fitViewport();
       document.documentElement.classList.add('ck-still-active');
       remember(true);
       updateClock();
@@ -56,7 +70,7 @@
       locked = false;
       input.value = '';
       input.blur();
-      messages.inert = previousInert;
+      shell.inert = previousInert;
       document.documentElement.classList.remove('ck-still-active');
       remember(false);
       clearTimeout(clockTimer);

@@ -66,20 +66,27 @@ async function verifyNavigation(page) {
       messages: [{ role: 'user', text: '仅限消息区' + title, ts: Date.now() }] }));
     chatActiveSessionId = chatSessions[0].id;
     chatMessages = chatSessions[0].messages;
+    switchPanelTab('reminders');
   });
+  await page.locator('#tab-reminders.active').waitFor();
+  assert(!await isOpen(page), 'the cover belongs only to chat');
+  await page.locator('#hamburger-btn').click();
+  await page.locator('#side-drawer [data-tab="chat"]').click();
+  assert(await isOpen(page));
+  assert.equal(await page.locator('#chat-input').isVisible(), false);
+  await unlock(page);
   await page.locator('#chat-session-nav').click();
   const row = page.locator('.chat-session-item').filter({ hasText: '乙' });
   await row.waitFor();
-  assert.equal(await row.locator('.chat-session-preview').isVisible(), false);
+  assert.equal(await row.locator('.chat-session-preview').isVisible(), true);
   assert.equal(await row.locator('.chat-session-title').innerText(), '乙');
   await row.click();
   assert.equal(await page.evaluate(() => chatActiveSessionId), 'fixture1');
-  assert(await isOpen(page));
+  assert(!await isOpen(page));
   await page.locator('#chat-search-toggle').click();
   await page.locator('#chat-search-input').fill('仅限');
   await page.locator('.chat-search-result-meta').waitFor();
-  assert.equal(await page.locator('.chat-search-result-copy').isVisible(), false);
-  assert(!(await page.locator('body').innerText()).includes('仅限消息区'));
+  assert.equal(await page.locator('.chat-search-result-copy').isVisible(), true);
   await page.locator('.chat-search-close').click();
   await page.locator('#chat-settings-open').click();
   await page.locator('#chat-settings.open').waitFor();
@@ -90,9 +97,7 @@ async function verifyNavigation(page) {
   assert(!await isOpen(page));
   await page.locator('#hamburger-btn').click();
   await page.locator('#side-drawer [data-tab="chat"]').click();
-  assert(await isOpen(page));
-  assert.equal(await page.locator('#chat-messages').isVisible(), false);
-  await unlock(page);
+  assert(!await isOpen(page));
   assert((await page.locator('#chat-messages').innerText()).includes('仅限消息区乙'));
 }
 
@@ -124,16 +129,24 @@ async function verifyNavigation(page) {
       await tap(); assert.equal(await isOpen(page), false, 'two taps');
       await tap(); assert.equal(await isOpen(page), true, 'three taps');
       assert.equal(await page.evaluate(() => document.activeElement.id), 'ck-still-scene', 'no input autofocus');
-      assert.equal(await page.locator('#chat-messages').evaluate(node => node.inert), true);
+      assert.equal(await page.locator('.chat-shell').evaluate(node => node.inert), true);
       assert.equal(await page.locator('#chat-messages').isVisible(), false);
       assert.equal(await page.locator('#ck-still').evaluate(node => node.matches(':modal')), false);
-      assert.deepEqual(await page.locator('#ck-still').boundingBox(), await page.locator('#chat-messages').boundingBox());
-      for (const selector of ['#page-memory', '.chat-head', '.chat-compose', '#chat-input', '#chat-plus-btn', '#chat-send-btn']) {
-        assert(await page.locator(selector).isVisible(), selector + ' stays visible');
-        assert.equal(await page.locator(selector).evaluate(node => !!node.closest('[inert]')), false, selector);
+      assert.deepEqual(await page.locator('#ck-still-scene').boundingBox(), { x: 0, y: 0, width, height });
+      const controls = ['.chat-head', '.chat-compose', '#chat-input', '#chat-plus-btn', '#chat-send-btn'];
+      for (const selector of controls) {
+        assert(!await page.locator(selector).isVisible(), selector + ' is covered');
+        assert(await page.locator(selector).evaluate(node => !!node.closest('[inert]')), selector);
       }
+      assert(await page.evaluate(() => [1, innerWidth - 2].every(x =>
+        [1, innerHeight - 2].every(y => document.elementFromPoint(x, y)?.closest('#ck-still')))),
+        'cover owns all four corners');
+      await page.evaluate(() => toast('验证临时提示', 5000, {type: 'error'}));
+      assert(!await page.locator('#toast').isVisible(), 'transient text stays behind the cover');
+      await page.evaluate(() => closeToast());
       assert.match(await page.locator('#ck-still-time').innerText(), /^\d{2}:\d{2}$/);
-      assert.match(await page.locator('#ck-still-date').textContent(), /月.*日.*星期/);
+      assert.match((await page.locator('#ck-still').innerText()).trim(), /^\d{2}:\d{2}$/);
+      assert.equal(await page.locator('#ck-still-input').getAttribute('placeholder'), '留一字');
       assert.equal(await page.locator('#ck-still-input').getAttribute('autocapitalize'), 'none');
       assert.equal(await page.locator('#ck-still-input').evaluate(node => node.tagName), 'TEXTAREA', 'ordinary text is not a credential field');
       assert.equal(await page.locator('#ck-still-input').getAttribute('autocomplete'), 'off');
@@ -155,18 +168,16 @@ async function verifyNavigation(page) {
       assert(clock.y + clock.height < field.y && field.height >= 44, 'clock clears the entry');
       assert(!(await page.locator('body').innerText()).includes('浏览器验证用消息'));
       await page.screenshot({ path: path.join(output, `still-${width}-${height}-${dark ? 'dark' : 'light'}.png`) });
-      await page.locator('#chat-input').fill('k');
-      assert.equal(await isOpen(page), true, 'chat box cannot dismiss the scene');
-      await page.locator('#chat-input').fill('未发送的草稿');
-      await page.locator('#chat-plus-btn').click();
-      assert.equal(await page.locator('#chat-plus-btn').getAttribute('aria-expanded'), 'true');
-      await page.locator('#chat-plus-btn').click();
+      await page.locator('#chat-input').evaluate(node => node.focus());
+      assert.notEqual(await page.evaluate(() => document.activeElement.id), 'chat-input');
       await page.locator('#ck-still-input').click();
-      await page.setViewportSize({ width, height: Math.min(height, 400) });
+      await page.setViewportSize({ width, height: height <= 400 ? 145 : 400 });
       await page.waitForFunction(() => {
         const input = document.getElementById('ck-still-input').getBoundingClientRect();
         const viewport = window.visualViewport;
-        return input.bottom <= viewport.height + viewport.offsetTop && input.top >= viewport.offsetTop;
+        const cover = document.getElementById('ck-still').getBoundingClientRect();
+        return cover.height === viewport.height &&
+          input.bottom <= viewport.height + viewport.offsetTop && input.top >= viewport.offsetTop;
       });
       await page.setViewportSize({ width, height });
       for (const value of ['K', 'x', 'kk', ' k', 'k ']) {
@@ -179,8 +190,12 @@ async function verifyNavigation(page) {
       });
       assert.equal(await page.locator('.chat-msg-row.assistant').isVisible(), false);
       await unlock(page);
-      assert.equal(await page.locator('#chat-messages').evaluate(node => node.inert), false);
+      assert.equal(await page.locator('.chat-shell').evaluate(node => node.inert), false);
+      for (const selector of controls) assert(await page.locator(selector).isVisible(), selector + ' returns');
       assert.equal(await page.locator('#chat-input').inputValue(), '未发送的草稿', 'draft survives');
+      await page.locator('#chat-plus-btn').click();
+      assert.equal(await page.locator('#chat-plus-btn').getAttribute('aria-expanded'), 'true');
+      await page.locator('#chat-plus-btn').click();
       assert.equal(await page.locator('#page-memory').evaluate(node => node.inert), false);
       assert.equal(await page.locator('#page-memory').evaluate(node => getComputedStyle(node).visibility), 'visible');
       assert((await page.locator('#chat-messages').innerText()).includes('遮屏期间到达的验证消息'));
@@ -202,6 +217,8 @@ async function verifyNavigation(page) {
       await fixture(page, base, dark);
       assert.equal(await isOpen(page), true, 'reload preserves scene');
       assert.equal(await page.locator('#chat-messages').isVisible(), false);
+      assert.equal(await page.locator('#chat-send-btn').isVisible(), false);
+      assert.deepEqual(await page.locator('#ck-still').boundingBox(), { x: 0, y: 0, width, height });
       assert.notEqual(await page.evaluate(() => document.activeElement.id), 'ck-still-input', 'no keyboard on restore');
       await unlock(page);
       await page.locator('.chat-bubble').click({ clickCount: 3 });
