@@ -417,6 +417,40 @@ const fixture=async()=>{
  assert(JSON.stringify(chatMessages)===displayBefore&&session.cacheRebuildPending===false,'repeat recovery leaves display edits and cache state unchanged');
  srv.snapshot=null;srv.run=null;srv.window={state:'none',locked:false};
 
+ // A reviewed manual run can cover separate display and transport groups.
+ const extraDisplay=turn(42),expandedRows=originalRows.slice(0,6).concat(extraDisplay);
+ const displayKeys=chatDigestMessageGroups(expandedRows).map(g=>g.key);
+ const ordered=['tr:1','tr:2',sourceKeys[2]],coverage=ordered.concat(displayKeys.filter(k=>!ordered.includes(k)));
+ const extended=JSON.parse(JSON.stringify(snapshot));
+ extended.base.entries[0].covered=coverage;
+ Object.assign(extended.server_trim,{id:'server-'+'d'.repeat(24),run_id:'manual-covered',keys:coverage,canonical_source_keys:ordered});
+ const suffix=originalRows.slice(6).concat(turn(60,last(149000)));
+ const resetExpanded=()=>{
+  delete session.digestServerTrim;delete session.digestLastSync;
+  chatMessages=expandedRows.concat(suffix);session.messages=chatMessages;
+  session.transportMessages=suffix.map(toTransport);
+  session.digestManualTrim={scope:chatNightlyScope(cfg()),keys:displayKeys,keep:1,dropRounds:3,requestedAt:extended.server_trim.completed_at*1000-1000};
+  session.digestModelRun={id:'manual-covered',purpose:'trim',startState:'accepted'};
+ };
+ resetExpanded();
+ for(const canonical of [undefined,ordered.slice(1),ordered.slice().reverse()]){
+  const invalid={...extended,server_trim:{...extended.server_trim,canonical_source_keys:canonical}};
+  assert(chatAutoDigestApplyServerTrim(cfg(),session,invalid)==='conflict'&&session.digestServerTrimCheck.reason==='invalid_receipt'&&chatMessages.length===expandedRows.length+suffix.length,'an oversized source list needs a complete verified turn list');
+ }
+ const incomplete=JSON.parse(JSON.stringify(extended));incomplete.base.entries[0].covered.pop();
+ assert(chatAutoDigestApplyServerTrim(cfg(),session,incomplete)==='conflict'&&session.digestServerTrimCheck.reason==='source_coverage'&&session.digestModelRun,'even the extra display groups require saved coverage');
+ assert(chatAutoDigestApplyServerTrim(cfg(),session,extended)==='applied'&&same(chatMessages,suffix)&&!session.digestManualTrim&&!session.digestModelRun,'the same accepted run is retired with its extra retained turns and newer replies intact');
+ assert(chatAutoDigestApplyServerTrim(cfg(),session,extended)==='current'&&same(chatMessages,suffix)&&session.digestServerTrimCheck.local_drop===0,'extended receipts do not remove a second prefix');
+ resetExpanded();session.digestModelRun.id='other-accepted';
+ chatMessages[0]={...chatMessages[0],text:'保留本机编辑'};
+ chatMessages[2]={...chatMessages[2],versions:[{ts:extended.server_trim.completed_at*1000+1000}]};
+ chatMessages[4]={...chatMessages[4],inFlight:true};
+ assert(chatAutoDigestApplyServerTrim(cfg(),session,extended)==='conflict'&&session.digestServerTrimCheck.reason==='reply_active'&&chatMessages.length===expandedRows.length+suffix.length,'wait for any in-flight turn without changing history');
+ chatMessages[4]={...chatMessages[4],inFlight:false,sendFailed:true};
+ assert(chatAutoDigestApplyServerTrim(cfg(),session,extended)==='applied'&&chatMessages[0].text==='保留本机编辑'&&chatMessages.length===6+suffix.length&&same(chatMessages.slice(6),suffix)&&session.digestModelRun.id==='other-accepted','preserve local edits, newer versions, unsent turns and other accepted runs');
+ resetExpanded();session.transportMessages=originalTransport.slice(0,6).concat(suffix.map(toTransport));
+ assert(chatAutoDigestApplyServerTrim(cfg(),session,extended)==='applied'&&same(chatMessages,suffix)&&same(session.transportMessages,suffix.map(toTransport)),'the original uncut transport loses exactly its proven prefix');
+
  // An offline switch remains visibly pending across local reload, then retries only the setting.
  requests.length=0;srv.fail=true;$('chat-digest-auto-window').checked=false;
  assert(await chatAutoDigestSaveSetting()===false&&session.digestAutoSetting.failed&&chatNormalizeSession(session).digestAutoSetting.id===session.digestAutoSetting.id,'offline control is durable');

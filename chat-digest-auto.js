@@ -183,6 +183,14 @@ function chatAutoDigestRetireCoveredRequest(cfg,session,receipt,coveredKeys,sour
     return true;
   }
   var covered=new Set((receipt.keys||[]).concat(coveredKeys||[]));
+  // An accepted manual cut can finish on the server with extra replies
+  // retained. Only acknowledge that same run and its covered request.
+  if(run&&run.id===receipt.run_id&&run.purpose==='trim'&&run.startState==='accepted'&&
+      req&&req.scope===scope&&Number(req.requestedAt)>0&&Number(req.requestedAt)<=receipt.completed_at*1000&&
+      req.keep>0&&req.keep<=receipt.after_rounds&&req.dropRounds===receipt.drop_rounds&&
+      Array.isArray(req.keys)&&req.keys.length&&req.keys.every(function(k){return receipt.keys.includes(k)})){
+    delete session.digestModelRun;delete session.digestManualTrim;return true;
+  }
   // Before v436 saved manual runs had no startState. A completed, proven
   // source must retire that legacy intent using the same coverage checks.
   if(run&&run.auto!==true&&run.purpose==='trim'&&(run.startState==='unconfirmed'||!run.startState)&&req&&req.scope===scope&&
@@ -228,11 +236,17 @@ function chatAutoDigestApplyServerTrim(cfg,session,snapshot){
   session.digestServerTrimCheck=check;
   function conflict(reason){check.outcome='conflict';check.reason=reason;return 'conflict';}
   var previousReceipt=session.digestServerTrim,isCurrent=previousReceipt&&previousReceipt.scope===scope&&previousReceipt.id===receipt.id;
+  // A reviewed manual cut can have additional display sources. Only the
+  // server-proven turn list is positional. All sources still need coverage.
+  var expanded=receipt.canonical_source_keys!==undefined;
+  var turnKeys=expanded?receipt.canonical_source_keys:receipt.keys;
   if(receipt.session_id!==session.id||!/^server-[a-f0-9]{24}$/.test(receipt.id||'')||
       !Number.isInteger(receipt.drop_rounds)||receipt.drop_rounds<1||!Array.isArray(receipt.keys)||
       !Array.isArray(receipt.turn_stamps)||receipt.turn_stamps.length!==receipt.drop_rounds||
       !Array.isArray(receipt.local_turn_stamps)||receipt.local_turn_stamps.length!==receipt.drop_rounds||
-      receipt.keys.length!==receipt.drop_rounds||new Set(receipt.keys).size!==receipt.keys.length||
+      !Array.isArray(turnKeys)||turnKeys.length!==receipt.drop_rounds||new Set(receipt.keys).size!==receipt.keys.length||
+      expanded&&(receipt.keys.length<=turnKeys.length||!turnKeys.every(function(k,i){return k===receipt.keys[i]})||
+        !receipt.keys.every(function(k){return typeof k==='string'&&k.length>0}))||
       !Number.isInteger(receipt.keep)||receipt.keep<1||!Number.isInteger(receipt.before_rounds)||
       !Number.isInteger(receipt.after_rounds)||receipt.after_rounds<receipt.keep||receipt.before_rounds!==receipt.after_rounds+receipt.drop_rounds||
       !Number.isFinite(receipt.completed_at)||receipt.completed_at<=0||
@@ -305,9 +319,9 @@ function chatAutoDigestApplyServerTrim(cfg,session,snapshot){
   var manifestStamps=sourceManifest.map(function(m){return m.stamp});
   function alreadyRetained(part){return positions(retainedRows,rowStamps(part)).length||positions(retainedWithoutImages,rowStamps(imageFree(part))).length;}
   var sourceCounts={},localCounts={};receipt.local_turn_stamps.forEach(function(s){sourceCounts[s]=(sourceCounts[s]||0)+1});signatures.forEach(function(s){localCounts[s]=(localCounts[s]||0)+1});
-  while(localDrop<groups.length){
+  while(!expanded&&localDrop<groups.length){
     var group=chatDigestMessageGroups(rows.slice(groups[localDrop].startIndex,groups[localDrop].endIndex))[0],sig=signatures[localDrop];
-    var index=group?receipt.keys.indexOf(group.key):-1;
+    var index=group?turnKeys.indexOf(group.key):-1;
     if(index<0&&sourceCounts[sig]===1&&localCounts[sig]===1&&(before||!alreadyRetained(localParts[localDrop])))index=receipt.local_turn_stamps.indexOf(sig);
     var rangeMatched=false;
     if(before&&(index<0||receipt.local_turn_stamps[index]!==sig)){
@@ -338,9 +352,26 @@ function chatAutoDigestApplyServerTrim(cfg,session,snapshot){
   // proven; an unpaired turn is never removed, it simply stays displayed.
   function looseStamp(messages){return chatDigestStamp(displayRows(messages).map(function(m){return {role:m.role,text:m.text.replace(/\s+/g,'')}}))}
   var reference=receipt.local_turn_stamps.concat(CKChatHistory.transportTurnGroups(retainedProtocol).map(function(t){return displayStamp(retainedProtocol.slice(t.startIndex,t.endIndex))}));
-  var matched=chatAutoDigestMatchTurns(signatures,reference,before?localParts.map(looseStamp):[],
+  var matched=expanded?[]:chatAutoDigestMatchTurns(signatures,reference,before?localParts.map(looseStamp):[],
     before?transportGroups.map(function(t){return looseStamp(transport.slice(t.startIndex,t.endIndex))}):[]);
   var exactDrop=localDrop,paired=(matched||[]).map(function(index,i){return i>=exactDrop&&index>=0&&index<drop?i:-1}).filter(function(i){return i>=0});
+  if(expanded){
+    if(!before&&!after)return conflict('transport_boundary');
+    // Display keys bind the original text, timestamps and turn IDs. Keep
+    // unmatched edits, pending messages and any newer versions intact.
+    var seenKeys=new Set(),duplicates=new Set();
+    var displayKeys=groups.map(function(g){
+      var part=rows.slice(g.startIndex,g.endIndex),source=chatDigestMessageGroups(part);
+      if(source.length!==1||!keys.has(source[0].key))return '';
+      var k=source[0].key;
+      if(seenKeys.has(k))duplicates.add(k);
+      seenKeys.add(k);
+      return k;
+    });
+    groups.forEach(function(g,i){
+      if(displayKeys[i]&&!duplicates.has(displayKeys[i])&&rows.slice(g.startIndex,g.endIndex).every(settled))paired.push(i);
+    });
+  }
   if(!transport.length&&!localDrop&&!paired.length&&rows.length){
     var kept=CKChatHistory.transportTurnGroups(receipt.transport_messages).map(function(t){return displayStamp(receipt.transport_messages.slice(t.startIndex,t.endIndex))});
     if(signatures.length<kept.length||!kept.every(function(s,i){return signatures[i]===s}))return conflict('display_without_transport');
@@ -348,22 +379,28 @@ function chatAutoDigestApplyServerTrim(cfg,session,snapshot){
   // Repeated text alone is insufficient to identify a local cut. The
   // original source keys or a unique complete turn must prove every removal.
   check.local_drop=localDrop+paired.length;
-  if(before&&localDrop===0&&!paired.length&&groups.length&&receipt.local_turn_stamps.includes(signatures[0]))return conflict('ambiguous_source');
+  if(!expanded&&before&&localDrop===0&&!paired.length&&groups.length&&receipt.local_turn_stamps.includes(signatures[0]))return conflict('ambiguous_source');
   var cut=localDrop?(localDrop===groups.length?rows.length:groups[localDrop].startIndex):0;
   var dropped=rows.slice(0,cut),droppedKeys=chatDigestMessageGroups(dropped).map(function(g){return g.key});
   var transportCut=before?transportGroups[drop].startIndex:0;
   // localTurnGroups omits assistant-only and stopped records. A proven turn
   // cannot silently authorize the surrounding records that it did not check.
   var checkedGroups=groups.slice(0,localDrop),uncovered=false,placedKeys=[];
-  if(paired.length){
-    var completed=Number(receipt.completed_at)*1000,end=groups[paired[paired.length-1]].endIndex,take=new Set(paired);
+  function settled(m){
+    var latest=(m.versions||[]).reduce(function(at,v){return Math.max(at,Number(v&&v.ts)||0)},Number(m.ts||0));
+    return ['user','assistant'].includes(m.role)&&!m.sendFailed&&!m.inFlight&&m.stopped!==true&&latest<=Number(receipt.completed_at)*1000;
+  }
+  if(expanded){
+    paired.forEach(function(i){
+      var g=groups[i];
+      droppedKeys.push(displayKeys[i]);
+      for(var j=g.startIndex;j<g.endIndex;j++)dropped.push(rows[j]);
+    });
+  }else if(paired.length){
+    var end=groups[paired[paired.length-1]].endIndex,take=new Set(paired);
     var known=new Set(before?rowStamps(transport.slice(0,transportCut)):manifestStamps);
     if(before)sourceRows(transport.slice(0,transportCut)).forEach(function(m){known.add(chatDigestStamp(m))});
     // Unsent, stopped or later material stays even inside a paired turn.
-    function settled(m){
-      var latest=(m.versions||[]).reduce(function(at,v){return Math.max(at,Number(v&&v.ts)||0)},Number(m.ts||0));
-      return ['user','assistant'].includes(m.role)&&!m.sendFailed&&!m.inFlight&&m.stopped!==true&&latest<=completed;
-    }
     dropped=rows.slice(0,end).filter(function(m,i){
       if(!m||!String(m.text||'').trim()&&!(m.images||[]).length&&!(m.files||[]).length)return true;
       var at=groups.findIndex(function(g){return i>=g.startIndex&&i<g.endIndex});
