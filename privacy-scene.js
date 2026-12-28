@@ -3,14 +3,31 @@
   var storageKey = 'ckStillSceneActive';
   var restore = false;
   try { restore = sessionStorage.getItem(storageKey) === '1'; } catch (e) {}
-  if (restore) document.documentElement.classList.add('ck-still-restoring');
+  // This script runs in <head>, before the first paint of a restored conversation.
+  if (restore) document.documentElement.classList.add('ck-still-active');
 
   function init() {
-    var dialog = document.getElementById('ck-still');
+    var messages = document.getElementById('chat-messages');
     var scene = document.getElementById('ck-still-scene');
     var input = document.getElementById('ck-still-input');
-    if (!dialog || !scene || !input) return;
-    var locked = false, start = null, taps = [], inertNodes = [];
+    if (!messages || !scene || !input) return;
+    var locked = false, start = null, taps = [], previousInert = false;
+
+    var clock = document.getElementById('ck-still-time');
+    var date = document.getElementById('ck-still-date');
+    var clockTimer;
+
+    // Use the device clock. No polling or new requests when the scene is open.
+    function updateClock() {
+      clearTimeout(clockTimer);
+      if (!locked || document.hidden) return;
+      var now = new Date();
+      clock.textContent = now.toTimeString().slice(0, 5);
+      date.textContent = (now.getMonth() + 1) + '月' + now.getDate() + '日　星期' + '日一二三四五六'[now.getDay()];
+      clockTimer = setTimeout(updateClock, 60000 - now.getTime() % 60000);
+    }
+    document.addEventListener('visibilitychange', updateClock);
+    window.addEventListener('pageshow', updateClock);
 
     function reset() { start = null; taps = []; }
     function remember(value) {
@@ -19,55 +36,36 @@
         else sessionStorage.removeItem(storageKey);
       } catch (e) {}
     }
-    function fitViewport() {
-      if (!locked || !window.visualViewport) return;
-      dialog.style.setProperty('--ck-still-height', window.visualViewport.height + 'px');
-      dialog.style.setProperty('--ck-still-top', window.visualViewport.offsetTop + 'px');
-    }
-    function show() {
-      fitViewport();
-      if (typeof dialog.showModal === 'function') dialog.showModal();
-      else dialog.setAttribute('open', '');
-      scene.focus({ preventScroll: true });
-    }
+    // Keep the transcript laid out so virtual scrolling and live replies keep their place.
     function enter() {
       if (locked) return;
       reset();
-      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       input.value = '';
       locked = true;
+      previousInert = messages.inert;
+      messages.inert = true;
+      document.documentElement.classList.add('ck-still-active');
       remember(true);
-      document.body.classList.add('ck-still-active');
-      // Preserve any inert state owned by another sheet; the modal also covers new overlays.
-      inertNodes = Array.from(document.body.children).filter(function (node) {
-        return node !== dialog && !/^(SCRIPT|STYLE|LINK)$/.test(node.tagName);
-      }).map(function (node) {
-        var previous = node.inert;
-        node.inert = true;
-        return { node: node, previous: previous };
-      });
-      show();
-      document.documentElement.classList.remove('ck-still-restoring');
+      updateClock();
+      // Restoring a tab must not take focus from login, a drawer or a different page.
+      if (!restore) scene.focus({ preventScroll: true });
+      restore = false;
     }
     function unlock(event) {
       if (!locked || event.isComposing || input.value !== 'k') return;
       locked = false;
-      remember(false);
-      input.blur();
       input.value = '';
-      if (typeof dialog.close === 'function') dialog.close();
-      else dialog.removeAttribute('open');
-      inertNodes.forEach(function (item) { item.node.inert = item.previous; });
-      inertNodes = [];
-      document.body.classList.remove('ck-still-active');
+      input.blur();
+      messages.inert = previousInert;
+      document.documentElement.classList.remove('ck-still-active');
+      remember(false);
+      clearTimeout(clockTimer);
       reset();
     }
     input.addEventListener('input', unlock);
     input.addEventListener('compositionend', unlock);
-    dialog.addEventListener('cancel', function (event) { event.preventDefault(); });
-    dialog.addEventListener('close', function () { if (locked && !dialog.open) show(); });
-    dialog.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') event.preventDefault();
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' && !event.isComposing) event.preventDefault();
       event.stopPropagation();
     });
 
@@ -79,9 +77,8 @@
     }
     function distance(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
     function point(event) {
-      var messages = document.getElementById('chat-messages');
       return { x: event.clientX, y: event.clientY, at: performance.now(),
-        id: event.pointerId, type: event.pointerType, scroll: messages ? messages.scrollTop : 0 };
+        id: event.pointerId, type: event.pointerType, scroll: messages.scrollTop };
     }
     document.addEventListener('pointerdown', function (event) {
       if (locked) return;
@@ -110,11 +107,6 @@
       if (!locked && event.target && event.target.id === 'chat-messages') reset();
     }, { capture: true, passive: true });
     window.addEventListener('blur', reset);
-    window.addEventListener('resize', fitViewport);
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', fitViewport);
-      window.visualViewport.addEventListener('scroll', fitViewport);
-    }
     if (restore) enter();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });

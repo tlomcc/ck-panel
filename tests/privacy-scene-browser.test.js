@@ -15,7 +15,7 @@ const server = http.createServer((request, response) => {
     response.writeHead(404); response.end(); return;
   }
   const types = { '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-    '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+    '.webp': 'image/webp', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
   response.setHeader('Content-Type', types[path.extname(file)] || 'text/html');
   response.end(fs.readFileSync(file));
 });
@@ -24,6 +24,9 @@ async function fixture(page, base, dark) {
   await page.goto(base, { waitUntil: 'load' });
   await page.evaluate(dark => {
     document.body.classList.toggle('dark', dark);
+    // The isolated page has no login. Attach the same viewport handler as chatInit.
+    window.addEventListener('resize', chatHandleViewportChange);
+    window.visualViewport.addEventListener('resize', chatHandleViewportChange);
     document.body.classList.remove('panel-auth-locked', 'panel-update-blocked');
     // No account or API is used; keep authentication sheets out of the isolated gesture fixture.
     document.querySelectorAll('.modal-bg,.panel-update-modal,#loading-wrap').forEach(node => {
@@ -51,8 +54,47 @@ async function blankPoint(page) {
     }));
   });
 }
-async function isOpen(page) { return page.locator('#ck-still').evaluate(node => node.open); }
+async function isOpen(page) { return page.locator('#ck-still').isVisible(); }
 async function unlock(page) { await page.locator('#ck-still-input').fill('k'); assert.equal(await isOpen(page), false); }
+
+async function verifyNavigation(page) {
+  // Only synthetic data in an isolated browser. Use CK's actual drawer, search and tab handlers.
+  await page.evaluate(() => {
+    window.isPanelAuthenticated = () => true;
+    chatInitialized = true;
+    chatSessions = ['甲', '乙'].map((title, i) => ({ title, id: 'fixture' + i,
+      messages: [{ role: 'user', text: '仅限消息区' + title, ts: Date.now() }] }));
+    chatActiveSessionId = chatSessions[0].id;
+    chatMessages = chatSessions[0].messages;
+  });
+  await page.locator('#chat-session-nav').click();
+  const row = page.locator('.chat-session-item').filter({ hasText: '乙' });
+  await row.waitFor();
+  assert.equal(await row.locator('.chat-session-preview').isVisible(), false);
+  assert.equal(await row.locator('.chat-session-title').innerText(), '乙');
+  await row.click();
+  assert.equal(await page.evaluate(() => chatActiveSessionId), 'fixture1');
+  assert(await isOpen(page));
+  await page.locator('#chat-search-toggle').click();
+  await page.locator('#chat-search-input').fill('仅限');
+  await page.locator('.chat-search-result-meta').waitFor();
+  assert.equal(await page.locator('.chat-search-result-copy').isVisible(), false);
+  assert(!(await page.locator('body').innerText()).includes('仅限消息区'));
+  await page.locator('.chat-search-close').click();
+  await page.locator('#chat-settings-open').click();
+  await page.locator('#chat-settings.open').waitFor();
+  await page.locator('#chat-settings .chat-settings-head [title=收起]').click();
+  await page.locator('.chat-panel-nav').click();
+  await page.locator('#side-drawer [data-tab="reminders"]').click();
+  await page.locator('#tab-reminders.active').waitFor();
+  assert(!await isOpen(page));
+  await page.locator('#hamburger-btn').click();
+  await page.locator('#side-drawer [data-tab="chat"]').click();
+  assert(await isOpen(page));
+  assert.equal(await page.locator('#chat-messages').isVisible(), false);
+  await unlock(page);
+  assert((await page.locator('#chat-messages').innerText()).includes('仅限消息区乙'));
+}
 
 (async () => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -71,6 +113,7 @@ async function unlock(page) { await page.locator('#ck-still-input').fill('k'); a
       await context.route('**/*', route => route.request().url().startsWith(base)
         ? route.continue() : route.abort());
       const page = await context.newPage();
+      page.setDefaultTimeout(4500);
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await fixture(page, base, dark);
@@ -81,9 +124,16 @@ async function unlock(page) { await page.locator('#ck-still-input').fill('k'); a
       await tap(); assert.equal(await isOpen(page), false, 'two taps');
       await tap(); assert.equal(await isOpen(page), true, 'three taps');
       assert.equal(await page.evaluate(() => document.activeElement.id), 'ck-still-scene', 'no input autofocus');
-      assert.equal(await page.locator('#page-memory').evaluate(node => node.inert), true);
-      assert.equal(await page.locator('#page-memory').evaluate(node => getComputedStyle(node).visibility), 'hidden');
-      assert.equal(await page.locator('#ck-still').evaluate(node => node.matches(':modal')), true);
+      assert.equal(await page.locator('#chat-messages').evaluate(node => node.inert), true);
+      assert.equal(await page.locator('#chat-messages').isVisible(), false);
+      assert.equal(await page.locator('#ck-still').evaluate(node => node.matches(':modal')), false);
+      assert.deepEqual(await page.locator('#ck-still').boundingBox(), await page.locator('#chat-messages').boundingBox());
+      for (const selector of ['#page-memory', '.chat-head', '.chat-compose', '#chat-input', '#chat-plus-btn', '#chat-send-btn']) {
+        assert(await page.locator(selector).isVisible(), selector + ' stays visible');
+        assert.equal(await page.locator(selector).evaluate(node => !!node.closest('[inert]')), false, selector);
+      }
+      assert.match(await page.locator('#ck-still-time').innerText(), /^\d{2}:\d{2}$/);
+      assert.match(await page.locator('#ck-still-date').textContent(), /月.*日.*星期/);
       assert.equal(await page.locator('#ck-still-input').getAttribute('autocapitalize'), 'none');
       assert.equal(await page.locator('#ck-still-input').evaluate(node => node.tagName), 'TEXTAREA', 'ordinary text is not a credential field');
       assert.equal(await page.locator('#ck-still-input').getAttribute('autocomplete'), 'off');
@@ -92,9 +142,27 @@ async function unlock(page) { await page.locator('#ck-still-input').fill('k'); a
       assert(!/防窥|防护|解锁|密码|输入.*k/i.test(text), 'scene does not announce its purpose or code');
       await page.keyboard.type('k'); assert.equal(await isOpen(page), true, 'typing on the scene does not unlock');
       await page.keyboard.press('Escape'); assert.equal(await isOpen(page), true, 'Escape cannot dismiss');
-      await page.mouse.click(4, 4); assert.equal(await isOpen(page), true, 'background cannot dismiss');
+      await page.mouse.click(point.x, point.y); assert.equal(await isOpen(page), true, 'background cannot dismiss');
+      await page.evaluate(async () => {
+        const background = getComputedStyle(document.querySelector('#ck-still-scene')).backgroundImage;
+        if (!background.includes('still-summit.webp')) throw Error('Missing scene background');
+        const photo = new Image();
+        photo.src = 'still-summit.webp';
+        await photo.decode();
+      });
+      const clock = await page.locator('.ck-still-clock').boundingBox();
+      const field = await page.locator('#ck-still-input').boundingBox();
+      assert(clock.y + clock.height < field.y && field.height >= 44, 'clock clears the entry');
+      assert(!(await page.locator('body').innerText()).includes('浏览器验证用消息'));
       await page.screenshot({ path: path.join(output, `still-${width}-${height}-${dark ? 'dark' : 'light'}.png`) });
-      await page.setViewportSize({ width, height: Math.min(height, 480) });
+      await page.locator('#chat-input').fill('k');
+      assert.equal(await isOpen(page), true, 'chat box cannot dismiss the scene');
+      await page.locator('#chat-input').fill('未发送的草稿');
+      await page.locator('#chat-plus-btn').click();
+      assert.equal(await page.locator('#chat-plus-btn').getAttribute('aria-expanded'), 'true');
+      await page.locator('#chat-plus-btn').click();
+      await page.locator('#ck-still-input').click();
+      await page.setViewportSize({ width, height: Math.min(height, 400) });
       await page.waitForFunction(() => {
         const input = document.getElementById('ck-still-input').getBoundingClientRect();
         const viewport = window.visualViewport;
@@ -109,17 +177,33 @@ async function unlock(page) { await page.locator('#ck-still-input').fill('k'); a
         const incoming = document.createElement('div'); incoming.className = 'chat-msg-row assistant';
         incoming.textContent = '遮屏期间到达的验证消息'; node.append(incoming);
       });
+      assert.equal(await page.locator('.chat-msg-row.assistant').isVisible(), false);
       await unlock(page);
+      assert.equal(await page.locator('#chat-messages').evaluate(node => node.inert), false);
       assert.equal(await page.locator('#chat-input').inputValue(), '未发送的草稿', 'draft survives');
       assert.equal(await page.locator('#page-memory').evaluate(node => node.inert), false);
       assert.equal(await page.locator('#page-memory').evaluate(node => getComputedStyle(node).visibility), 'visible');
       assert((await page.locator('#chat-messages').innerText()).includes('遮屏期间到达的验证消息'));
+      const offset = await page.locator('#chat-messages').evaluate(node => {
+        const space = document.createElement('div');
+        space.className = 'chat-msg-row';
+        space.style.minHeight = '3000px';
+        node.prepend(space);
+        node.scrollTop = 730;
+        return node.scrollTop;
+      });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       await triple(); assert.equal(await isOpen(page), true, 'can enter again');
-      await page.reload({ waitUntil: 'load' });
-      assert.equal(await isOpen(page), true, 'reload preserves scene');
-      assert.equal(await page.evaluate(() => document.activeElement.id), 'ck-still-scene', 'reload does not autofocus input');
+      assert(offset > 0);
+      assert.equal(await page.locator('#chat-messages').evaluate(node => node.scrollTop), offset);
       await unlock(page);
+      assert.equal(await page.locator('#chat-messages').evaluate(node => node.scrollTop), offset);
+      await triple();
       await fixture(page, base, dark);
+      assert.equal(await isOpen(page), true, 'reload preserves scene');
+      assert.equal(await page.locator('#chat-messages').isVisible(), false);
+      assert.notEqual(await page.evaluate(() => document.activeElement.id), 'ck-still-input', 'no keyboard on restore');
+      await unlock(page);
       await page.locator('.chat-bubble').click({ clickCount: 3 });
       assert.equal(await isOpen(page), false, 'message triple click is not a blank-space gesture');
       if (width === 390 && !dark) {
@@ -141,8 +225,12 @@ async function unlock(page) { await page.locator('#ck-still-input').fill('k'); a
         await tap(); await tap(); assert.equal(await isOpen(page), false, 'scroll resets taps');
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.waitForTimeout(480); await triple();
-        assert.equal(await page.locator('.ck-still-fog').evaluate(node => getComputedStyle(node).animationName), 'none');
+        assert.equal(await page.locator('#ck-still-scene').evaluate(node => getComputedStyle(node).animationName), 'none');
         await unlock(page);
+      }
+      if (width === 320 || width === 1280) {
+        await triple();
+        await verifyNavigation(page);
       }
       assert.deepEqual(errors, [], 'no browser JavaScript errors');
       results.push({ width, height, dark, touch, passed: true });

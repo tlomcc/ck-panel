@@ -1,10 +1,10 @@
 {
-  "version": "chat-v467-codex-files",
+  "version": "chat-v468-still-summit",
   "notes": [
-    "Codex 可以在回复中发送文件，点击附件上的「下载」即可保存。",
-    "文件保留在对应任务中，重新打开任务后仍可下载。"
+    "聊天空白处三击，只隐藏消息和原文预览，输入、菜单与其他页面照常可用。",
+    "新画面采用暮色云海，时间和日期跟随设备显示。"
   ],
-  "short_version": "v467",
-  "cache_name": "ck-panel-shell-v481-chat-v467-codex-files",
-  "updated_at": "2026-12-28T22:01:55+08:00"
+  "short_version": "v468",
+  "cache_name": "ck-panel-shell-v482-chat-v468-still-summit",
+  "updated_at": "2026-12-28T22:05:32+08:00"
 }

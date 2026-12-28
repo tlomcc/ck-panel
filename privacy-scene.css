@@ -1,113 +1,137 @@
-/* An opaque night landscape appears immediately; only the mist moves. */
-html.ck-still-restoring,
-body.ck-still-active { background: #193c49 !important; }
-html.ck-still-restoring body > :not(#ck-still),
-body.ck-still-active > :not(#ck-still) { visibility: hidden !important; }
-body.ck-still-active { overflow: hidden !important; }
+/* The transcript keeps its normal flex size, even while a reply is streaming. */
+.chat-transcript {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
 #tab-chat #chat-messages { touch-action: pan-y pinch-zoom !important; }
+#ck-still { display: none; }
+html.ck-still-active #tab-chat #chat-messages {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+/* Only duplicate message text is suppressed. Keep timestamps, results and navigation. */
+html.ck-still-active #tab-chat .chat-session-preview,
+html.ck-still-active #tab-chat #chat-search .chat-search-result-copy,
+html.ck-still-active #tab-chat #chat-current-thinking-text { display: none !important; }
 
-#ck-still {
-  --still-ink: #193c49;
-  --still-mist: #40616b;
-  --still-ridge: #76908d;
-  --still-moon: #d7dbc8;
-  --still-silver: #afc4bd;
-  --still-seal: #bd9874;
-  position: fixed;
+/* Photo by Wren Chai, https://unsplash.com/photos/YKQKSpKpVZI (Unsplash License).
+   The upper sky is extended and toned for the clock. Keep the summit clear in both crops. */
+html.ck-still-active #ck-still {
+  display: block;
+  position: absolute;
   inset: 0;
-  top: var(--ck-still-top, 0px);
-  width: 100%;
-  height: 100%;
-  height: var(--ck-still-height, 100dvh);
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
   overflow: hidden;
-  background: var(--still-ink);
-  color: var(--still-moon);
-  z-index: 2147483647;
+  container: still / size;
+  background: #27233e;
+  color: #fff9f5;
   color-scheme: dark;
 }
-#ck-still::backdrop { background: #193c49; }
 #ck-still-scene {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
+  position: absolute;
+  inset: 0;
   outline: none;
-  background: radial-gradient(ellipse at 72% 25%, #40616b 0%, #284b58 32%, #193c49 76%);
-  isolation: isolate;
+  background: linear-gradient(180deg, #16132f40, transparent 44%, transparent 66%, #10122755),
+              url("still-summit.webp") 88% 45% / cover no-repeat;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.ck-still-moon {
-  position: absolute;
-  top: 23%;
-  left: 68%;
-  width: clamp(42px, 7vw, 76px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--still-moon);
-  box-shadow: 0 0 48px 16px #d7dbc810;
-  opacity: .88;
-}
-.ck-still-landscape { position: absolute; inset: auto 0 0; width: 100%; height: 62%; }
-.ck-still-fog { animation: ckStillDrift 22s ease-in-out infinite alternate; }
-.ck-still-writing {
-  position: absolute;
-  top: 29%;
-  left: 23%;
-  font-family: 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
-}
-.ck-still-writing h2 {
-  margin: 20px 0 24px;
-  writing-mode: vertical-rl;
-  font: 400 clamp(32px, 4vw, 48px)/1.6 'Songti SC', 'STSong', 'Noto Serif CJK SC', serif;
-  letter-spacing: .32em;
-}
-.ck-still-caption { margin: 0; font-size: 10px; letter-spacing: .35em; color: var(--still-silver); }
-.ck-still-verse { margin: 0; writing-mode: vertical-rl; font-size: 12px; line-height: 2; letter-spacing: .25em; color: var(--still-silver); }
-.ck-still-seal { display: block; width: 17px; margin-top: 22px; padding: 5px 1px; border: 1px solid #bd987470; color: var(--still-seal); font-size: 9px; line-height: 1.6; text-align: center; }
-.ck-still-entry {
+.ck-still-clock, .ck-still-entry {
   position: absolute;
   left: 50%;
-  bottom: max(11%, calc(28px + env(safe-area-inset-bottom, 0px)));
   transform: translateX(-50%);
-  width: 124px;
+  text-align: center;
+}
+.ck-still-clock {
+  top: 21%;
+  transform: translate(-50%, -50%);
+  font-family: 'Avenir Next', 'Helvetica Neue', 'Roboto', 'Lato', system-ui, sans-serif;
+  white-space: nowrap;
+  text-shadow: 0 2px 18px #1f172a38;
+  pointer-events: none;
+}
+#ck-still-time {
+  display: block;
+  font-size: 64px;
+  font-size: clamp(36px, min(21cqw, 13cqh), 116px);
+  line-height: 1.08;
+  letter-spacing: -.048em;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+}
+#ck-still-date {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+  align-items: center;
+  justify-content: center;
+  font: 400 14px/1.5 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  font-size: clamp(13px, 2.1cqh, 17px);
+  letter-spacing: .1em;
+}
+#ck-still-date::before, #ck-still-date::after {
+  content: '';
+  width: 1.4em;
+  height: 1px;
+  background: currentColor;
+  opacity: .55;
+}
+.ck-still-entry {
+  bottom: 10%;
+  width: 146px;
 }
 #ck-still-input {
   display: block;
   box-sizing: border-box;
   width: 100%;
-  min-height: 44px;
-  height: 44px;
+  min-height: 46px;
+  height: 46px;
   margin: 0;
-  padding: 8px 12px;
-  border: 0;
-  border-bottom: 1px solid #afc4bd55;
-  border-radius: 0;
+  padding: 10px 8px 10px 13px;
+  border: 1px solid #fff9f57a;
+  border-radius: 24px;
   outline: none;
-  background: transparent;
-  box-shadow: none;
-  color: var(--still-moon);
-  caret-color: var(--still-moon);
-  font: 400 16px/1.5 'Songti SC', 'STSong', serif;
-  letter-spacing: .25em;
+  background: #ffffff14;
+  box-shadow: inset 0 1px 3px #ffffff0f;
+  color: #fff9f5;
+  caret-color: currentColor;
+  font: 400 16px/24px 'Songti SC', 'Noto Serif CJK SC', serif;
+  letter-spacing: .3em;
   text-align: center;
   appearance: none;
   -webkit-appearance: none;
+  -webkit-user-select: text;
+  user-select: text;
   resize: none;
   overflow: hidden;
 }
-#ck-still-input::placeholder { color: var(--still-silver); font-size: 12px; opacity: .8; }
-#ck-still-input:focus { border-bottom-color: var(--still-moon); outline: 1px solid #afc4bd55; outline-offset: 4px; }
-@keyframes ckStillDrift { from { transform: translateX(-1.5%); } to { transform: translateX(1.5%); } }
-@media (max-height: 480px) {
-  .ck-still-writing { top: 13%; left: 20%; }
-  .ck-still-writing h2 { margin: 10px 0; font-size: 28px; }
-  .ck-still-verse { writing-mode: horizontal-tb; font-size: 11px; }
-  .ck-still-seal { display: none; }
-  .ck-still-moon { top: 17%; }
-  .ck-still-entry { bottom: max(7%, env(safe-area-inset-bottom, 0px)); }
+#ck-still-input::placeholder { font-size: 14px; color: #fff9f5; opacity: 1; }
+#ck-still-input:focus { background: #211f3d85; outline: 2px solid #fff9f5; outline-offset: 3px; }
+@container still (min-aspect-ratio: 4/5) {
+  #ck-still-scene { background-position: 100% 45%; }
 }
-@media (prefers-reduced-motion: reduce) { .ck-still-fog { animation: none; } }
+@container still (min-aspect-ratio: 6/5) {
+  #ck-still-scene {
+    background-image: linear-gradient(90deg, #1e1c40a6, transparent 68%), url("still-summit.webp");
+  }
+  .ck-still-clock, .ck-still-entry { left: 26%; }
+  .ck-still-clock { top: 37%; }
+  #ck-still-time { font-size: min(12cqw, 18cqh, 126px); }
+  .ck-still-entry { bottom: 24%; background: #201f3e44; border-radius: 24px; }
+}
+@container still (max-height: 420px) {
+  #ck-still-date { margin-top: 4px; }
+  .ck-still-entry { bottom: 7%; }
+}
+@container still (max-height: 240px) {
+  .ck-still-clock { top: 27%; }
+  #ck-still-date { display: none; }
+}
+@container still (max-height: 150px) {
+  .ck-still-clock { display: none; }
+  .ck-still-entry { bottom: 50%; transform: translate(-50%, 50%); }
+}
