@@ -167,18 +167,104 @@ body.dark #tab-chat,body.theme-dark #tab-chat{--ck-chat-meta-ink:rgba(173,192,18
   background:var(--ck-surface-soft)!important;
   color:var(--ck-text-soft)!important;
 }
-/* 用量数字及符号一起缩小、淡化，窄屏放不下就换行。 */
+/* 用量统计改成两层摘要条。输入/输出是本轮主数据，缓存数据收在右侧，
+   手机屏幕下再自然折成上下两层，避免五项数字挤成难读的一行。 */
 #tab-chat .chat-messages .chat-msg-usage{
-  gap:2px 6px!important;
+  box-sizing:border-box!important;
+  display:grid!important;
+  grid-template-columns:max-content minmax(0,max-content)!important;
+  align-items:stretch!important;
+  width:fit-content!important;
+  max-width:min(700px,82%)!important;
+  min-width:0!important;
+  gap:0!important;
+  margin-left:8px!important;
+  padding:3px 5px!important;
+  border:1px solid var(--ck-line-soft)!important;
+  border-radius:7px!important;
+  background:var(--ck-surface-soft)!important;
   color:var(--ck-chat-meta-ink)!important;
   font-size:var(--ck-chat-meta-fz)!important;
   font-weight:400!important;
   line-height:1.25!important;
   letter-spacing:0!important;
-  white-space:normal!important;
   font-variant-numeric:tabular-nums;
 }
-#tab-chat .chat-messages .chat-msg-usage :is(span,i){color:inherit!important;font-size:inherit!important;font-weight:400!important;line-height:inherit!important;opacity:1!important}
+#tab-chat .chat-messages .chat-usage-core,
+#tab-chat .chat-messages .chat-usage-cache{
+  display:grid!important;
+  align-items:stretch!important;
+  min-width:0!important;
+}
+#tab-chat .chat-messages .chat-usage-core{
+  grid-template-columns:repeat(2,minmax(66px,1fr));
+  gap:4px!important;
+  min-width:140px!important;
+  padding-right:8px!important;
+  border-right:1px solid var(--ck-line)!important;
+}
+#tab-chat .chat-messages .chat-usage-cache{
+  grid-template-columns:repeat(3,minmax(56px,max-content));
+  gap:4px 7px!important;
+  padding-left:8px!important;
+}
+#tab-chat .chat-messages .chat-usage-metric{
+  display:grid!important;
+  grid-template-columns:13px minmax(0,1fr)!important;
+  grid-template-rows:auto auto!important;
+  column-gap:3px!important;
+  align-items:center!important;
+  min-width:0!important;
+  padding:1px 3px!important;
+  border-radius:4px!important;
+  color:var(--ck-text-soft)!important;
+  white-space:nowrap!important;
+}
+#tab-chat .chat-messages .chat-usage-metric i{
+  grid-row:1 / span 2!important;
+  align-self:center!important;
+  color:var(--ck-accent-strong)!important;
+  font:700 11px/1 var(--ck-font-body)!important;
+  font-style:normal!important;
+  opacity:1!important;
+}
+#tab-chat .chat-messages .chat-usage-metric b{
+  min-width:0!important;
+  overflow:hidden!important;
+  color:inherit!important;
+  font:600 10px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace!important;
+  font-variant-numeric:tabular-nums!important;
+  text-overflow:ellipsis!important;
+}
+#tab-chat .chat-messages .chat-usage-metric em{
+  overflow:hidden!important;
+  color:var(--ck-muted)!important;
+  font:400 8px/1.15 var(--ck-font-body)!important;
+  font-style:normal!important;
+  text-overflow:ellipsis!important;
+}
+#tab-chat .chat-messages .chat-usage-read i{color:#267eaa!important}
+#tab-chat .chat-messages .chat-usage-create i{color:#9a752f!important}
+#tab-chat .chat-messages .chat-usage-ratio i{color:var(--ck-text-soft)!important}
+@media (max-width:520px){
+  #tab-chat .chat-messages .chat-msg-usage{
+    grid-template-columns:minmax(0,1fr)!important;
+    width:min(100%,340px)!important;
+    max-width:calc(100% - 8px)!important;
+    padding:4px 5px!important;
+  }
+  #tab-chat .chat-messages .chat-usage-core{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    min-width:0!important;
+    padding:0 0 4px!important;
+    border-right:0!important;
+    border-bottom:1px solid var(--ck-line)!important;
+  }
+  #tab-chat .chat-messages .chat-usage-cache{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    padding:4px 0 0!important;
+  }
+}
 /* 操作键：看起来 28 高，::after 上下各补 8 到 44，最小宽 44，键之间留 8 所以点按盒不重叠 */
 #tab-chat .chat-messages .chat-msg-tools{
   gap:8px!important;

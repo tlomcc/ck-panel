@@ -41,8 +41,9 @@ if(box){
   box.innerHTML=
     '<div class="chat-msg-row assistant"><div class="chat-bubble assistant">答</div>'+
     '<div class="chat-msg-time"><span class="chat-msg-meta-time">12:00:00</span></div>'+
-    '<div class="chat-msg-usage"><span><i>\\u2191</i>1234</span><span><i>\\u2193</i>88</span>'+
-    '<span><i>\\u26a1</i>9000</span><span><i>\\u271a</i>200</span><span><i>\\u25ce</i>81%</span></div></div>';
+    '<div class="chat-msg-usage"><div class="chat-usage-core">'+
+    '<span class="chat-usage-metric"><i>↑</i><b>1234</b><em>输入</em></span><span class="chat-usage-metric"><i>↓</i><b>88</b><em>输出</em></span></div>'+
+    '<div class="chat-usage-cache"><span class="chat-usage-metric"><i>⚡</i><b>9000</b><em>命中</em></span><span class="chat-usage-metric"><i>✚</i><b>200</b><em>创建</em></span><span class="chat-usage-metric"><i>◎</i><b>81%</b><em>命中率</em></span></div></div></div>';
 }
 var list=document.getElementById('chat-worldbook-list');
 if(list){

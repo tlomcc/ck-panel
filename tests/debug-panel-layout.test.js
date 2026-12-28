@@ -136,7 +136,8 @@ assert(costLabel.includes('chatCostAmountText'),'价格本身还是要显示');
 // 免得改了一处、另一处还是旧符号。
 const symbolRows=source.slice(source.indexOf('var CHAT_USAGE_SYMBOL_ROWS='),source.indexOf('function chatUsageTokenText'));
 ['↑','↓','⚡','✚','◎'].forEach(function(symbol){
-  assert(symbolRows.includes("'"+symbol+"'"),'用量统计缺符号 '+symbol);
+  const escapedLightning=symbol==='⚡'&&symbolRows.includes("'\\u26a1\\ufe0e'");
+  assert(symbolRows.includes("'"+symbol+"'")||escapedLightning,'用量统计缺符号 '+symbol);
 });
 ['输入','输出','缓存命中','缓存创建','命中率'].forEach(function(word){
   assert(symbolRows.includes(word),'每个符号都要有一句人话解释：'+word);
@@ -146,6 +147,8 @@ assert(usage.includes('chatUsageStatsEnabled()'),'没开用量统计就不许输
 assert(usage.includes('CHAT_USAGE_SYMBOL_ROWS'),'消息行必须复用那份符号常量，不许再抄一遍');
 assert(functionSource('chatRenderUsageLegend').includes('CHAT_USAGE_SYMBOL_ROWS'),'说明也必须复用同一份符号常量');
 assert(/chat-msg-usage/.test(usage),'用量行要有自己的 class');
+assert(usage.includes('chat-usage-core')&&usage.includes('chat-usage-cache'),'用量行要分成主数据和缓存数据两组');
+assert(usage.includes('chatUsageMetricHtml'),'每个指标要复用统一的结构，避免数字和标签各写一套');
 assert(/font-size:10\.5px/.test(chatCss.slice(chatCss.indexOf('.chat-msg-usage{'),chatCss.indexOf('.chat-msg-usage{')+700)),
   '用量行字号必须和日期那一行一致（10.5px）');
 assert(functionSource('chatAttachAssistantCost').includes('msg.tkRead=cost.read'),

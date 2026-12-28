@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v465-subscription-recovery';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v466-usage-layout';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -10391,6 +10391,10 @@ function chatUsageTokenText(value){
   var n=Math.max(0,Math.round(Number(value)||0));
   return String(n);
 }
+function chatUsageMetricHtml(key,symbol,value,label,title){
+  return '<span class="chat-usage-metric chat-usage-'+key+'" title="'+escAttr(title)+'" aria-label="'+escAttr(title)+'">'+
+    '<i aria-hidden="true">'+esc(symbol)+'</i><b>'+esc(value)+'</b><em>'+esc(label)+'</em></span>';
+}
 function chatAssistantUsageHtml(m){
   if(!chatUsageStatsEnabled())return '';
   if(!m||m.role!=='assistant')return '';
@@ -10412,15 +10416,17 @@ function chatAssistantUsageHtml(m){
     '输入（未命中缓存）','输出','缓存命中','缓存创建',
     '缓存命中率（命中 ÷ 输入总量 '+chatUsageTokenText(total)+'）'
   ];
-  return '<div class="chat-msg-usage" title="输入 '+escAttr(chatUsageTokenText(input))+
-    ' · 输出 '+escAttr(chatUsageTokenText(output))+
-    ' · 缓存命中 '+escAttr(chatUsageTokenText(read))+
-    ' · 缓存创建 '+escAttr(chatUsageTokenText(create))+
-    ' · 命中率 '+escAttr(ratio+'%')+'">'+
-    CHAT_USAGE_SYMBOL_ROWS.map(function(row,index){
-      return '<span class="chat-usage-'+['input','output','read','create','ratio'][index]+'" title="'+escAttr(titles[index])+'"><i aria-hidden="true">'+esc(row[0])+'</i>'+
-        esc(values[index])+'</span>';
-    }).join('')+'</div>';
+  var summary='输入 '+chatUsageTokenText(input)+' · 输出 '+chatUsageTokenText(output)+' · 缓存命中 '+chatUsageTokenText(read)+
+    ' · 缓存创建 '+chatUsageTokenText(create)+' · 命中率 '+ratio+'%';
+  return '<div class="chat-msg-usage" role="group" aria-label="本轮用量统计：'+escAttr(summary)+'" title="'+escAttr(summary)+'">'+
+    '<div class="chat-usage-core" role="group" aria-label="输入与输出">'+
+      chatUsageMetricHtml('input',CHAT_USAGE_SYMBOL_ROWS[0][0],values[0],'输入',titles[0])+
+      chatUsageMetricHtml('output',CHAT_USAGE_SYMBOL_ROWS[1][0],values[1],'输出',titles[1])+
+    '</div><div class="chat-usage-cache" role="group" aria-label="缓存数据">'+
+      chatUsageMetricHtml('read',CHAT_USAGE_SYMBOL_ROWS[2][0],values[2],'命中',titles[2])+
+      chatUsageMetricHtml('create',CHAT_USAGE_SYMBOL_ROWS[3][0],values[3],'创建',titles[3])+
+      chatUsageMetricHtml('ratio',CHAT_USAGE_SYMBOL_ROWS[4][0],values[4],'命中率',titles[4])+
+    '</div></div>';
 }
 function chatCacheTickHtml(m){
   var state=String((m&&m.cacheState)||((m&&m.cacheHit)?'full':'sent'));
