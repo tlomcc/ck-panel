@@ -1073,11 +1073,13 @@
       details.append(summary,copyButton(item.text,'复制日记'),node('div','cx-text',item.text));el.append(details);
     }else{
       var head=node('header','cx-item-head');head.append(node('strong','',titles[item.kind]),node('time','',stamp(item.created)));
-      var msgAtts=item.kind==='userMessage'&&item.data&&Array.isArray(item.data.attachments)?item.data.attachments.filter(function(a){return a&&typeof a.id==='string'&&a.id;}):[];
+      // Only structured attachment records can trigger downloads. Never interpret file paths in prose.
+      var replyFiles=engine==='codex'&&item.kind==='agentMessage';
+      var msgAtts=(item.kind==='userMessage'||replyFiles)&&item.data&&Array.isArray(item.data.attachments)?item.data.attachments.filter(function(a){return a&&typeof a.id==='string'&&a.id;}):[];
       if(item.text)head.append(copyButton(item.text));
       if(!statusNote)el.append(head); // A status record is a single quiet line, not a titled card.
       if(item.kind==='agentMessage'&&item.text)appendAssistantText(el,item.text);
-      else if(item.kind==='userMessage'){
+      else if(item.kind==='userMessage'||(replyFiles&&msgAtts.length)){
         if(item.text)el.append(node('div','cx-text',item.text));
         else if(!msgAtts.length)el.append(node('div','cx-text','正在处理…'));
       }

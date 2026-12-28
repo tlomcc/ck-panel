@@ -1,10 +1,10 @@
 {
-  "version": "chat-v466-usage-layout",
+  "version": "chat-v467-codex-files",
   "notes": [
-    "重新排版聊天消息下方的用量统计，输入与输出优先展示。",
-    "缓存命中、缓存创建和命中率在手机端自动折为第二层。"
+    "Codex 可以在回复中发送文件，点击附件上的「下载」即可保存。",
+    "文件保留在对应任务中，重新打开任务后仍可下载。"
   ],
-  "short_version": "v466",
-  "cache_name": "ck-panel-shell-v480-chat-v466-usage-layout",
-  "updated_at": "2026-12-28T14:51:37+08:00"
+  "short_version": "v467",
+  "cache_name": "ck-panel-shell-v481-chat-v467-codex-files",
+  "updated_at": "2026-12-28T22:01:55+08:00"
 }

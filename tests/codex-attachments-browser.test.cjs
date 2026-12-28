@@ -403,9 +403,17 @@ async function runViewportSuite(browser, baseUrl, profile) {
   await page.route('https://codex.test/codex/**', codexMock.handleRoute);
   await page.route('https://claude.test/claude/**', claudeMock.handleRoute);
 
+  const output = Buffer.from('mode: rule\n');
+  const file = { id: 'att_output', kind: 'file', name: '手机配置-自动切换.yaml', mime: 'application/octet-stream', size: output.length };
+  codexMock.state.stored.set('win-1|' + file.id, { meta: file, buffer: output });
+  codexMock.state.itemsByWindow['win-1'].push({
+    id: 'm-output', kind: 'agentMessage', text: '', created: Math.floor(Date.now() / 1000) - 250,
+    data: { phase: 'commentary', attachments: [file] },
+  });
+
   await page.goto(`${baseUrl}/#codex-tasks`, { waitUntil: 'domcontentloaded' });
   await page.locator('#cx-root').waitFor({ state: 'visible' });
-  await page.locator('.cx-msg-attachments').waitFor({ state: 'visible' });
+  await page.locator('.cx-item-userMessage .cx-msg-attachments').first().waitFor({ state: 'visible' });
   if (profile.dark) {
     await page.evaluate(() => {
       document.documentElement.classList.add('dark');
@@ -434,6 +442,18 @@ async function runViewportSuite(browser, baseUrl, profile) {
     return b && b.dataset.feedback === 'ok';
   });
   assert(codexMock.state.downloads.some((d) => d.attId === 'att-seed-pdf'), `[${profile.name}] Expected authenticated GET for seed PDF download`);
+
+  const result = page.locator('.cx-item-agentMessage[data-item-id="m-output"]');
+  assert(!(await result.innerText()).includes('正在处理…'));
+  assert.equal(await result.locator('.cx-att-name').textContent(), file.name);
+  assert(!codexMock.state.downloads.some((d) => d.attId === file.id));
+  const save = result.locator('.cx-att-download');
+  assert(await save.evaluate(el => el.getBoundingClientRect().right <= window.innerWidth));
+  const [download] = await Promise.all([page.waitForEvent('download'), save.click()]);
+  assert.equal(download.suggestedFilename(), file.name);
+  assert(fs.readFileSync(await download.path()).equals(output));
+  assert(codexMock.state.downloads.some((d) => d.wid === 'win-1' && d.attId === file.id));
+  assert.equal(await page.locator('.cx-item-agentMessage .cx-att-download').count(), 1);
 
   // 2. Image lightbox open + Escape close
   await firstUserMsg.locator('.cx-msg-att-img-card').click();
