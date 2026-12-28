@@ -27,6 +27,58 @@ async function run(name,fn){
   try{
     await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));base='http://127.0.0.1:'+server.address().port;
     browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+    await run('subscription sends only the new turn and never labels initial silence as thinking',async()=>{
+      const {context,page}=await boot();try{
+        await page.evaluate(()=>{
+          const original=fetch,base=chatCurrentSession().transportMessages;
+          window.__delta={base:JSON.stringify(base),posts:0,checks:0};
+          window.fetch=async function(input,opts={}){
+            const url=new URL(typeof input==='string'?input:input.url,location.href);
+            if(url.pathname.endsWith('/ck/subscription/status')&&url.searchParams.has('sync_session')){
+              __delta.checks++;
+              return fixtureJson({ready:true,chat_sync:{version:1,session:url.searchParams.get('sync_session'),parts:{
+                transport_messages:{count:base.length,sha256:await chatContentHash(chatRecoveryCanonical(base))}
+              }}});
+            }
+            if(!url.pathname.endsWith('/ck/chat')||opts.method!=='POST')return original(input,opts);
+            const wire=JSON.parse(opts.body),b=wire.ck_changes_v1;
+            __delta.posts++;
+            __delta.reused=!!(b&&wire.refs.transport_messages&&b.transport_messages.length===0&&b.text==='增量测试');
+            if(!__delta.reused)return fixtureJson({},400);
+            const encoder=new TextEncoder();
+            return new Response(new ReadableStream({start(controller){
+              function emit(ev,data){controller.enqueue(encoder.encode('event: '+ev+'\ndata: '+JSON.stringify(data)+'\n\n'))}
+              __delta.send=()=>{
+                emit('delta',{text:'收到'});
+                emit('transport',{session_id:b.session_id,base_count:base.length,count:base.length+2,
+                    append_messages:[{role:'user',content:b.text},{role:'assistant',content:'收到'}]});
+                emit('done',{usage:{output_tokens:2}});controller.close();
+              };
+              emit('background_wait',{state:'waiting',purpose:'digest',waited_seconds:0});
+              emit('background_wait',{state:'ready',purpose:'digest',waited_seconds:0.7});
+              emit('memory',{memory_chars:0});
+            }}),{headers:{'Content-Type':'text/event-stream'}});
+          };
+        });
+        await page.fill('#chat-input','增量测试');await page.click('#chat-send-btn');
+        await page.waitForFunction(()=>__delta.posts===1);
+        assert.equal(await page.evaluate(()=>__delta.reused),true);
+        await page.waitForFunction(()=>chatStreamProgress&&chatStreamProgress.stage==='等待回复');
+        await page.evaluate(()=>{chatStreamProgress.startTs=Date.now()-100000;chatStreamProgressRender()});
+        assert.match(await page.locator('#chat-head-progress').textContent(),/^等待回复 10[01]s$/);
+        assert(await page.locator('#chat-wait-actions').isHidden());
+        await page.screenshot({path:path.join(out,'normal-wait.png')});
+        await page.evaluate(()=>__delta.send());
+        await page.waitForFunction(()=>!chatSending&&!chatRecoverInFlightBusy);
+        const result=await page.evaluate(()=>{
+          const rows=chatCurrentSession().transportMessages;
+          return {posts:__delta.posts,checks:__delta.checks,prefix:JSON.stringify(rows.slice(0,-2))===__delta.base,
+            last:rows.at(-1).content,errors:__fixtureErrors};
+        });
+        assert.deepEqual(result,{posts:1,checks:1,prefix:true,last:'收到',errors:[]});
+        return result;
+      }finally{await context.close()}
+    });
     await run('reopened waiting receipt shows the actual phase and completes without a model POST',async()=>{
       const {context,page}=await boot();try{
         await page.evaluate(()=>{
@@ -191,7 +243,7 @@ async function run(name,fn){
         assert.match(stageResults[0].note,/等待本次记忆调用结束/);
         assert.match(stageResults[0].headerStatus,/等待本次记忆结束/);
         assert.doesNotMatch(stageResults[0].headerStatus,/在线/);
-        assert.match(stageResults[1].note,/本次记忆调用已结束.*正在等小克回复/);
+        assert.match(stageResults[1].note,/消息已发送，后台请求尚未返回正文/);
         assert.match(stageResults[1].headerStatus,/对方正在输入/);
         assert.doesNotMatch(stageResults[1].headerStatus,/在线/);
         assert.match(stageResults[2].note,/小克正在思考/);

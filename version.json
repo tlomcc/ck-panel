@@ -1,10 +1,10 @@
 {
-  "version": "chat-v469-still-fullscreen",
+  "version": "chat-v470-compact-turns",
   "notes": [
-    "聊天空白处三击，雪峰铺满全屏，只显示时间和「留一字」。",
-    "恢复后再显示聊天和输入框，保留原有草稿。"
+    "正常聊天只显示等待进度，收到思考内容后才显示正在思考。",
+    "订阅聊天核对历史后只传新增内容。断线后仍可检查和补收回复。"
   ],
-  "short_version": "v469",
-  "cache_name": "ck-panel-shell-v483-chat-v469-still-fullscreen",
-  "updated_at": "2026-12-28T22:16:30+08:00"
+  "short_version": "v470",
+  "cache_name": "ck-panel-shell-v484-chat-v470-compact-turns",
+  "updated_at": "2026-12-28T23:48:37+08:00"
 }

@@ -41,6 +41,8 @@ body.dark #tab-chat,body.theme-dark #tab-chat{--ck-chat-meta-ink:rgba(173,192,18
 #tab-chat .chat-head .chat-quick-fact-menu button{min-height:var(--ck-tap);padding:0 var(--ck-space-3);gap:var(--ck-space-3);border-radius:var(--ck-radius-sm);font-size:var(--ck-fz-md);font-weight:400;line-height:1.4}
 #tab-chat .chat-head .chat-quick-fact-menu button[aria-checked="true"]{font-weight:600}
 /* 等待操作条：13px、圆角 8、内边距 8 12；键可见高 32，::after 把点按盒补到 44 */
+/* The recovery notice already includes the wait time. */
+#tab-chat:has(#chat-wait-actions:not([hidden])) #chat-head-progress{display:none!important}
 #tab-chat .chat-wait-actions{margin:var(--ck-space-2) var(--ck-space-3);padding:var(--ck-space-2) var(--ck-space-3);border-radius:var(--ck-radius-sm);font-size:var(--ck-fz-sm);line-height:1.4}
 #tab-chat .chat-wait-actions>div{gap:var(--ck-space-2);margin-top:var(--ck-space-2)}
 #tab-chat .chat-wait-actions button{position:relative;min-width:var(--ck-tap);min-height:32px;padding:0 var(--ck-space-3);border-radius:var(--ck-radius-sm);line-height:1}

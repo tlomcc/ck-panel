@@ -3,7 +3,7 @@ var chatRecoveryTimer=0,chatRecoveryReceiptTimer=0,chatRecoveryProgress={};
 function chatUpdateWaitActions(message){
   var box=document.getElementById('chat-wait-actions');if(!box)return;
   var text=String(message||'');
-  var show=!/^(?:已补收完整回复|已停止等待)/.test(text)&&/等待本次|本次.*调用已结束|消息已发送|小克仍在生成|小克正在思考|小克已回复|补收|后台仍在生成|后台请求|后台正在保存|正在确认这一轮|正在检查回复状态|网络暂时中断|长时间没有/.test(text);
+  var show=!/^(?:已补收完整回复|已停止等待)/.test(text)&&/等待本次|消息已发送|小克仍在生成|小克正在思考|小克已回复|补收|后台仍在生成|后台请求|后台正在保存|正在确认这一轮|正在检查回复状态|网络暂时中断|长时间没有/.test(text);
   box.hidden=!show;
   if(show){
     var note=document.getElementById('chat-wait-note');if(note)note.textContent=message;
@@ -133,8 +133,46 @@ async function chatRecoveryTransportHint(cfg){
   var session=chatSessions.find(function(s){return s.id===cfg.sessionId}),rows=session&&session.transportMessages;
   if(!Array.isArray(rows)||!rows.length||!window.crypto||!window.crypto.subtle)return null;
   var canonical=chatRecoveryCanonical(rows);
+  return {session:session,count:rows.length,canonical:canonical,hash:await chatContentHash(canonical)};
+}
+async function chatContentHash(canonical){
   var hash=await window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical));
-  return {session:session,count:rows.length,canonical:canonical,hash:Array.from(new Uint8Array(hash)).map(function(b){return b.toString(16).padStart(2,'0')}).join('')};
+  return Array.from(new Uint8Array(hash)).map(function(b){return b.toString(16).padStart(2,'0')}).join('');
+}
+// Work from a frozen JSON snapshot. Late edits to the live session must never
+// become part of this request or the base for a streamed response.
+async function chatPrepareChanges(original,offer){
+  if(!offer||offer.version!==1||!offer.parts||!window.crypto||!window.crypto.subtle)return original;
+  try{
+    var body=JSON.parse(original),refs={};
+    if(body.execution_backend!=='claude_code_subscription'||!body.session_id||body.session_id!==offer.session||!body.turn_id)return original;
+    var paths=['transport_messages','system','worldbook_pack','daily_digest_pack','thinking_prompt','ck_thinking_prompt',
+      'auto_digest_seed.body.groups','auto_digest_seed.body.candidate_keys','auto_digest_seed.body.base',
+      'digest_queue.groups','digest_queue.candidate_keys','digest_queue.base'];
+    await Promise.all(paths.map(async function(path){
+      var hint=offer.parts[path];if(!hint||typeof hint.sha256!=='string')return;
+      var names=path.split('.'),key=names.pop(),parent=names.reduce(function(obj,name){return obj&&obj[name]},body);
+      if(!parent||parent[key]==null)return;
+      var value=parent[key],list=Array.isArray(value);
+      if(list&&(!Number.isSafeInteger(hint.count)||hint.count<1||hint.count>value.length))return;
+      if(path==='transport_messages'&&(!list||hint.count!==value.length))return;
+      var shared=list?value.slice(0,hint.count):value;
+      if(await chatContentHash(chatRecoveryCanonical(shared))!==hint.sha256)return;
+      refs[path]=hint.sha256;
+      if(list)parent[key]=value.slice(hint.count);
+      else delete parent[key];
+    }));
+    var key=body.key;delete body.key;
+    return JSON.stringify({key:key,ck_changes_v1:body,refs:refs});
+  }catch(e){return original}
+}
+function chatRestoreTransport(data,original){
+  var body=JSON.parse(original),base=body.transport_messages;
+  if(body.session_id!==data.session_id||!Array.isArray(base)||base.length!==data.base_count||
+      !Array.isArray(data.append_messages)||data.count!==base.length+data.append_messages.length){
+    throw chatMarkNetworkFailure(new Error('历史同步不完整，正在读取原回复'));
+  }
+  return base.concat(data.append_messages);
 }
 async function chatReadDelivery(cfg,turnId,full){
   var controller=new AbortController(),timer;
@@ -166,17 +204,13 @@ function chatRecoveryStatus(reply,turnId,networkError){
   var phaseSeconds=phaseStartMs?Math.max(0,Math.floor((Date.now()-phaseStartMs)/1000)):seconds;
   if(reply&&(reply.state==='finalizing'||reply.phase==='finalizing'))return '小克已回复，后台正在保存并同步 · 已等待 '+phaseSeconds+'秒';
   if(reply&&reply.pending){
-    var wait=reply.background_wait,doneWait=reply.background_wait_done,chars=Array.from(reply.assistant_text||'').length,thinking=Array.from(reply.assistant_thinking||'').length;
+    var wait=reply.background_wait,chars=Array.from(reply.assistant_text||'').length,thinking=Array.from(reply.assistant_thinking||'').length;
     if(reply.phase==='waiting_background'&&wait){
       var name=wait.purpose==='memory'?'记忆':wait.purpose==='digest'?'总结':wait.purpose==='wake'?'缓存唤醒':'后台';
       var elapsed=Math.max(Number(wait.waited_seconds)||0,typeof wait.started_at==='number'?(Date.now()/1000-wait.started_at):0);
       return '等待本次'+name+'调用结束 · 你的消息尚未发送 · 已等待 '+Math.max(0,Math.floor(elapsed))+'秒';
     }
     if(!chars&&!thinking&&reply.phase!=='generating'){
-      if(doneWait&&doneWait.purpose){
-        var doneName=doneWait.purpose==='memory'?'记忆':doneWait.purpose==='digest'?'总结':doneWait.purpose==='wake'?'缓存唤醒':'后台';
-        return '本次'+doneName+'调用已结束 · 消息已发送，正在等小克回复 · 已等待 '+phaseSeconds+'秒';
-      }
       if(reply.phase==='requesting')return '消息已发送，后台请求尚未返回正文 · 已等待 '+phaseSeconds+'秒';
       return '后台请求尚未返回正文 · 已等待 '+seconds+'秒，正在检查状态';
     }

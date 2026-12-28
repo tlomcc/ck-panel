@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v469-still-fullscreen';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v470-compact-turns';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -3487,8 +3487,8 @@ function chatEnsureMainRouteReady(){
   chatSyncPanelKeyToApiStorage();
   if(typeof CKBackendRoute==='object'&&typeof CKBackendRoute.isSubscription==='function'&&CKBackendRoute.isSubscription()){
     var control=new AbortController(),timer=setTimeout(function(){control.abort()},20000);
-    return CKBackendRoute.subscriptionStatus(CKBackendRoute.current,storedPanelKey(),window.fetch.bind(window),control.signal).then(function(status){
-      return status.ready?CKBackendRoute.subscriptionRoute():{ok:false,source:'claude_subscription',reason:status.message||'订阅未登录'};
+    return CKBackendRoute.subscriptionStatus(CKBackendRoute.current,storedPanelKey(),window.fetch.bind(window),control.signal,typeof chatActiveSessionId==='string'?chatActiveSessionId:'').then(function(status){
+      return status.ready?Object.assign(CKBackendRoute.subscriptionRoute(),{chatSync:status.chat_sync}):{ok:false,source:'claude_subscription',reason:status.message||'订阅未登录'};
     }).catch(function(){return {ok:false,source:'claude_subscription',connectionError:true,reason:'订阅连接暂时无法确认，请稍后重试；原网关未改变'}}).finally(function(){clearTimeout(timer)});
   }
   var p=apiProvidersLoaded?Promise.resolve(true):loadApiProviders();
@@ -5342,13 +5342,13 @@ function chatBackgroundWaitState(value){
     var waited=Math.max(0,Math.floor(Number(value.waited_seconds)||0));
     delete chatStreamProgress.backgroundWait;
     chatStreamProgressSet('等'+name,Date.now()-waited*1000);
-    chatSetStatus('等待本次'+name+'调用结束 · 你的消息尚未发送 · 已等待 '+waited+'秒',Date.now()-waited*1000);
+    if(waited>=5)chatSetStatus('等待本次'+name+'调用结束 · 你的消息尚未发送 · 已等待 '+waited+'秒',Date.now()-waited*1000);
   }else if(value.state==='ready'){
     delete chatStreamProgress.backgroundWait;
     var now=Date.now();
     chatStreamProgress.startTs=now;
     chatStreamProgressSet('等待回复',now);
-    chatSetStatus('本次'+name+'调用已结束 · 消息已发送，正在等小克回复',now);
+    chatSetStatus('等待回复',now);
     chatRefreshSubscriptionStatusSoon();
   }
   chatStreamProgressRender();
@@ -5360,7 +5360,7 @@ function chatSetStatus(text,progressStartTs){
   var recoveryStages=['等记忆','等总结','等缓存唤醒','等后台','等待回复','正在思考','正在回复','同步回复','重连中','检查状态','补收中'];
   if(bgMatch){
     if(!chatStreamProgress)chatStreamProgressStart();chatStreamProgressSet('等'+bgMatch[1],progressStartTs);
-  }else if(/本次.*调用已结束|消息已发送，后台请求尚未返回正文|后台请求尚未返回正文/.test(str)){
+  }else if(/等待回复|后台请求尚未返回正文/.test(str)){
     if(!chatStreamProgress)chatStreamProgressStart();chatStreamProgressSet('等待回复',progressStartTs);
   }else if(/小克正在思考/.test(str)){
     if(!chatStreamProgress)chatStreamProgressStart();chatStreamProgressSet('正在思考',progressStartTs);
@@ -5381,7 +5381,7 @@ function chatSetStatus(text,progressStartTs){
   if(/回复已生成，正在同步|后台正在保存|小克已回复，正在同步/.test(str)){el.textContent='正在同步回复...';return}
   if(/网络暂时中断|补收连接重试|补收连接未连通/.test(str)){el.textContent='连接恢复中...';return}
   if(/正在检查回复状态|正在确认这一轮/.test(str)){el.textContent='正在检查状态...';return}
-  var waiting=/请求网关|正在请求|对方正在输入|等待回复|发送中|本次.*调用已结束|消息已发送|后台请求尚未返回正文|小克正在思考|小克仍在生成回复|后台仍在生成/.test(str);
+  var waiting=/请求网关|正在请求|对方正在输入|等待回复|发送中|消息已发送|后台请求尚未返回正文|小克正在思考|小克仍在生成回复|后台仍在生成/.test(str);
   el.innerHTML=waiting?'对方正在输入...':'<span class="chat-online-dot"></span>在线';
 }
 function chatWorldbookPack(cfg){
@@ -11436,12 +11436,17 @@ async function chatSubmitPendingMessages(options){
   }
   try{
     var requestSignal=requestState&&requestState.controller?requestState.controller.signal:undefined;
+    var wireBody=requestBodyText;
+    if(typeof route!=='undefined'&&route&&route.chatSync&&typeof chatPrepareChanges==='function'){
+      wireBody=await chatPrepareChanges(requestBodyText,route.chatSync);
+      if(requestState&&requestState.stopped)throw chatCreateAbortError();
+    }
     latencyTrace.panel_request_started_ms=Date.now();
     if(requestState)requestState.streamStarted=true;
     await chatFetchWithSilentRetry(chatEndpoint(cfg),{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:requestBodyText,
+      body:wireBody,
       ckNoReplay:true,
       signal:requestSignal
     },async function(resp,attemptState){
@@ -11545,9 +11550,12 @@ async function chatSubmitPendingMessages(options){
           recallInfo={chars:data.memory_chars||(data.memory_pack?String(data.memory_pack).length:0),preview:String(data.memory_pack||data.memory_preview||'')};
           recallInfo.state=data.recall_error?'error':data.recall_enabled===false?'off':recallInfo.preview?'ready':'empty';
           chatStoreSessionRecall(cfg.sessionId,recallInfo,responseUserTs,requestTurnId);
-          chatStreamProgressSet(recallInfo.chars?('记忆 '+recallInfo.chars+' 字 · 思考'):'无记忆 · 思考');
+          chatStreamProgressSet(recallInfo.chars?('记忆 '+recallInfo.chars+' 字 · 等待回复'):'等待回复');
           chatDebug(ev,{memory_chars:recallInfo.chars,has_memory:!!recallInfo.preview,recall_query:data.recall_query||'',debug_id:data.debug_id||'',recall_diag:data.recall_diag||{}});
         }else if(ev==='transport'){
+          if(data&&data.base_count!==undefined){
+            data.messages=chatRestoreTransport(data,requestBodyText);
+          }
           if(data&&Array.isArray(data.messages)){
             var ts=chatCurrentSession();
             ts.transportMessages=chatLimitArray(data.messages,CHAT_MAX_TRANSPORT_MESSAGES);

@@ -36,8 +36,8 @@ test('memory-done handoff distinguishes memory ended, thinking, generating, and 
     pending:true,state:'running',phase:'requesting',phase_started_at:now-5,
     assistant_text:'',background_wait_done:{purpose:'memory',ended_at:now-5,waited_seconds:42}
   },'handoff-turn',false);
-  assert.match(afterMem,/本次记忆调用已结束/);
-  assert.match(afterMem,/消息已发送，正在等小克回复/);
+  assert.doesNotMatch(afterMem,/调用已结束/);
+  assert.match(afterMem,/消息已发送，后台请求尚未返回正文/);
   assert.doesNotMatch(afterMem,/补收/);
 
   const thinking=ctx.chatRecoveryStatus({
@@ -79,6 +79,6 @@ test('force checkReceipt keeps healthy live pending SSE connected and shows real
   await request.checkReceipt(true);
   stop();
   assert.equal(aborted,false,'healthy live SSE must not be aborted on manual check');
-  assert.ok(statuses.some(s=>s.includes('本次记忆调用已结束')&&s.includes('正在等小克回复')),JSON.stringify(statuses));
+  assert.ok(statuses.some(s=>s.includes('后台请求尚未返回正文')&&!s.includes('调用已结束')),JSON.stringify(statuses));
   assert.ok(statuses.every(s=>!s.includes('补收')),JSON.stringify(statuses));
 });

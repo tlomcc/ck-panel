@@ -92,8 +92,8 @@ function testStagesAndElapsedSecondsShowUp() {
   assert.strictEqual(shown(), '翻记忆 3s');
 
   fakeNow += 5000;
-  vm.runInContext('chatStreamProgressSet("记忆 143 字 · 思考")', ctx);
-  assert.strictEqual(shown(), '记忆 143 字 · 思考 8s');
+  vm.runInContext('chatStreamProgressSet("记忆 143 字 · 等待回复")', ctx);
+  assert.strictEqual(shown(), '记忆 143 字 · 等待回复 8s');
 
   fakeNow += 4000;
   vm.runInContext('chatStreamProgressSet("正在写")', ctx);

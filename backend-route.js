@@ -100,8 +100,9 @@
       if(!tools.result||!Array.isArray(tools.result.tools)||!tools.result.tools.length)throw new Error('记忆接口没有返回工具列表。');
     }finally{clearTimeout(timer)}
   }
-  async function subscriptionStatus(route,authKey,fetcher,signal){
-    var response=await fetcher(route.gateway+'/ck/subscription/status',{headers:{'x-api-key':authKey},cache:'no-store',signal:signal});
+  async function subscriptionStatus(route,authKey,fetcher,signal,session){
+    var query=session?'?sync_session='+encodeURIComponent(session):'';
+    var response=await fetcher(route.gateway+'/ck/subscription/status'+query,{headers:{'x-api-key':authKey},cache:'no-store',signal:signal});
     if(!response.ok)throw new Error(response.status===404?'当前网关尚未安装订阅功能':'订阅状态检查失败：HTTP '+response.status);
     return response.json();
   }
