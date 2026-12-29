@@ -177,17 +177,30 @@ function makeUsagePayload(region, mode, month, trackingSinceIso) {
       await page.locator("#usage-month-control").waitFor({ state: "visible" });
       assert((await selectBtn.innerText()).includes("2026年11月"));
 
-      // 5) Sticky table header stays aligned with sticky first column on horizontal scroll (mobile)
-      if (width <= 600) {
-        const aligned = await page.evaluate(() => {
-          const wrap = document.querySelector("#tab-token-usage .usage-table-wrap");
-          wrap.scrollLeft = 220;
-          const th = wrap.querySelector("thead th:first-child").getBoundingClientRect();
-          const td = wrap.querySelector("tbody th.usage-identity").getBoundingClientRect();
-          return Math.abs(th.left - td.left) < 2 && th.left >= wrap.getBoundingClientRect().left - 1;
-        });
-        assert(aligned, "mobile horizontal scroll must keep thead first column aligned over sticky body column");
+      // 5) Route and daily numbers must fit on a phone without horizontal scrolling.
+      await page.waitForFunction(() => document.getElementById("usage-calls").textContent === "47");
+      await page.locator(".usage-details summary").click();
+      const fits = await page.evaluate(() => {
+        const tables = [...document.querySelectorAll("#tab-token-usage .usage-table-wrap")];
+        return tables.length === 2 && tables.every((wrap) =>
+          wrap.clientWidth > 0 && wrap.scrollWidth === wrap.clientWidth &&
+          [...wrap.querySelectorAll("tbody td")].every((cell) => cell.offsetWidth > 0 && cell.scrollWidth <= cell.clientWidth)
+        );
+      });
+      assert(fits, "both tables must show all numbers at width " + width);
+      assert.strictEqual(await page.locator("#usage-source-rows tr").count(), 2);
+      await page.locator(".usage-details summary").click();
+      const beforeSeries = requested.length;
+      const readout = page.locator("#usage-readout");
+      assert((await readout.innerText()).includes("47 次"));
+      for (const [key, value] of [["input_tokens", "470,000"], ["output_tokens", "23,500"],
+          ["cache_read_tokens", "465,300"], ["cache_rate", "99.00%"], ["calls", "47 次"]]) {
+        const button = page.locator('[data-usage-series="' + key + '"]');
+        await button.click();
+        assert.strictEqual(await button.getAttribute("aria-pressed"), "true");
+        assert((await readout.innerText()).includes(value), key);
       }
+      assert.strictEqual(beforeSeries, requested.length, "changing chart series must not refetch");
 
       // 6) Multi-year range (> 8 months) enables search in ckChooseDialog
       trackingSinceIso = "2025-10-01T00:00:00+08:00";
@@ -200,7 +213,7 @@ function makeUsagePayload(region, mode, month, trackingSinceIso) {
       await dialog.waitFor({ state: "hidden" });
 
       // 7) Dark mode renders without error
-      await page.evaluate(() => document.body.classList.add("dark"));
+      await page.evaluate(() => { if (!document.body.classList.contains("dark")) window.toggleTheme(); });
       await selectBtn.click();
       await dialog.waitFor({ state: "visible" });
       await page.keyboard.press("Escape");

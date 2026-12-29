@@ -51,3 +51,48 @@ test('month helpers format, step across year boundaries, list descending, and cl
   assert.equal(usage.clampMonth('bad','2026-11','2026-12'),'2026-12');
   assert.equal(usage.clampMonth('2026-11','2026-11','2026-12'),'2026-11');
 });
+test('daily bars stack the two routes, while rates stay weighted',()=>{
+  const sources=[{id:'us',data:sample(2,100,75)},{id:'cn',data:sample(5,200,75)}];
+  const data=usage.combine(sources);
+  for(const key of ['calls','input_tokens','output_tokens','cache_read_tokens']){
+    const chart=usage.trendData(data,sources,key,'');
+    const day=chart.days[0];
+    assert.equal(day.value,day.us+day.cn);
+    assert.equal(chart.selected,0);
+    assert.ok(chart.scale.top>day.value);
+  }
+  const chart=usage.trendData(data,sources,'cache_rate','');
+  assert.equal(chart.days[0].value,50);
+  assert.equal(chart.scale.top,100);
+});
+test('a new series picks its highest day unless a date was selected',()=>{
+  const us=sample(7,600,100),cn=sample(1,1000,300,'2026-11-03');
+  const sources=[{id:'us',data:us},{id:'cn',data:cn}],data=usage.combine(sources);
+  const chart=usage.trendData(data,sources,'calls','');
+  assert.deepEqual(chart.days.map(d=>d.date),['2026-11-03','2026-11-04']);
+  assert.equal(chart.days[0].us,null);
+  assert.equal(chart.selected,1);
+  const next=usage.trendData(data,sources,'input_tokens','2026-11-04');
+  assert.equal(next.peak,0);
+  assert.equal(next.selected,1);
+});
+test('missing, empty and zero trends have no artificial peak or range',()=>{
+  const empty=usage.trendData(usage.combine([]),[],'calls','');
+  assert.equal(empty.selected,-1);
+  const us=sample(3,0,0);us.daily[0].output_known_calls=0;
+  const sources=[{id:'us',data:us}],data=usage.combine(sources);
+  for(const key of ['input_tokens','output_tokens','cache_rate']){
+    const chart=usage.trendData(data,sources,key,'');
+    assert.equal(chart.days[0].value,key==='input_tokens'?0:null);
+    assert.equal(chart.peak,-1);
+    assert.equal(chart.scale.top,0);
+  }
+});
+test('tick intervals for counts are integers, including one call and large totals',()=>{
+  for(const n of [1,2,3,4,7,11,100,135,632,89931,14402034,1000000000]){
+    const scale=usage.chartScale(n,false);
+    assert.ok(scale.top>n);
+    assert.ok(scale.steps>=2&&scale.steps<=5);
+    assert.ok(Number.isInteger(scale.top/scale.steps));
+  }
+});
