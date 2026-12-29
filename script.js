@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v479-shades';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v480-chat-tones';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -10429,7 +10429,7 @@ function chatMessageTimingHtml(m,role,showTimestamp){
   var bits=[],ts=Number(m&&m.ts)||0;
   if(ts&&showTimestamp!==false)bits.push('<span class="chat-msg-meta-time">'+esc(chatFullTimeLabel(ts))+'</span>');
   if(role==='user'){
-    if(m&&m.role==='pending_user')bits.push('<span class="chat-msg-meta-pending">待发送</span>');
+    if(m&&m.role==='pending_user')bits.push('<span class="chat-msg-meta-pending"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.5"/><path d="M8 4v4l3 1.5"/></svg>待发送</span>');
     else if(showTimestamp!==false&&chatShouldShowMessageStatus())bits.push(chatCacheTickHtml(m));
   }else if(role==='assistant'&&showTimestamp!==false){
     var wait=chatAssistantWaitLabel(m);

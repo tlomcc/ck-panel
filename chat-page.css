@@ -148,7 +148,15 @@ body.dark #tab-chat,body.theme-dark #tab-chat{--ck-chat-meta-ink:var(--ck-faint)
   font-weight:400!important;
   line-height:1.25!important;
 }
-#tab-chat .chat-messages .chat-msg-row.pending .chat-msg-meta-pending{color:inherit!important}
+#tab-chat .chat-messages .chat-msg-meta-pending{
+  display:inline-flex!important;
+  align-items:center;
+  gap:3px;
+  color:var(--ck-accent)!important;
+  font-weight:500!important;
+}
+#tab-chat .chat-msg-meta-time + .chat-msg-meta-pending{margin-inline-start:3px}
+#tab-chat .chat-msg-meta-pending svg{width:1em;height:1em;flex:none}
 #tab-chat .chat-messages .chat-msg-time .chat-cache-tick{width:12px!important;height:9px!important;transform:none!important;opacity:.6!important}
 #tab-chat .chat-messages .chat-msg-time .chat-cache-tick.hit{width:15px!important}
 /* 失败 / 已停止：时间和前面的小标签 */
@@ -334,14 +342,25 @@ body.dark #tab-chat .chat-messages .chat-usage-create i{color:var(--ck-amber)!im
 #tab-chat .chat-messages .chat-thinking-copy::after{content:"";position:absolute;inset:-6px -4px}
 
 /* Compact thinking: a small collapsed frame that expands to show the full text. */
-#tab-chat .chat-messages .chat-thinking{flex:0 1 auto;width:fit-content!important;max-width:var(--ck-thinking-max-width)!important;margin-bottom:2px!important;border-left-width:2px!important;border-radius:4px!important;font-size:var(--ck-thinking-fz)!important}
+#tab-chat .chat-messages .chat-thinking{
+  flex:0 1 auto;width:fit-content!important;max-width:var(--ck-thinking-max-width)!important;
+  margin-bottom:2px!important;border-radius:4px!important;font-size:var(--ck-thinking-fz)!important;
+  background:var(--ck-surface)!important;
+  border:1px solid var(--ck-line)!important;
+  border-left:2px solid var(--ck-line-strong)!important;
+}
+#tab-chat .chat-messages .chat-thinking.is-thinking{border-left-color:var(--ck-accent)!important}
+#tab-chat .chat-messages .chat-thinking.is-thinking .chat-thinking-head{color:var(--ck-accent-strong)!important}
 #tab-chat .chat-messages .chat-thinking.open{width:var(--ck-thinking-max-width)!important}
-#tab-chat .chat-messages .chat-thinking-head{min-height:var(--ck-thinking-head-h)!important;gap:4px!important;padding:2px 6px!important;font-size:var(--ck-thinking-fz)!important;font-weight:500!important;line-height:1.35!important}
+#tab-chat .chat-messages .chat-thinking-head{color:var(--ck-text-soft)!important;min-height:var(--ck-thinking-head-h)!important;gap:4px!important;padding:2px 6px!important;font-size:var(--ck-thinking-fz)!important;font-weight:500!important;line-height:1.35!important}
 #tab-chat .chat-messages .chat-thinking-head:focus-visible{outline:2px solid var(--ck-accent-strong)!important;outline-offset:-2px!important}
 #tab-chat .chat-messages .chat-thinking-head .chev{font-size:9px!important}
 #tab-chat .chat-messages .chat-thinking-body{max-height:none;padding:0 6px 4px!important;font-size:var(--ck-thinking-fz)!important;line-height:1.4!important;overflow:visible}
 #tab-chat .chat-messages .chat-thinking-actions{margin-top:2px!important}
-#tab-chat .chat-messages .chat-thinking-copy{min-height:20px;padding:0 4px!important;border-radius:4px!important;font-size:10px!important}
+#tab-chat .chat-messages .chat-thinking-copy{
+  min-height:20px;padding:0 4px!important;border-radius:4px!important;font-size:10px!important;
+  background:var(--ck-surface-soft)!important;border-color:var(--ck-line)!important;color:var(--ck-accent)!important;
+}
 
 /* Tool card */
 #tab-chat .chat-messages .chat-tool-card{border-radius:var(--ck-radius-sm)!important}
@@ -379,10 +398,14 @@ body.dark #tab-chat .chat-messages .chat-usage-create i{color:var(--ck-amber)!im
 #tab-chat .chat-messages .chat-msg-row.chat-search-match .chat-bubble{outline-color:var(--ck-accent)!important}
 /* ==== A2c END ==== */
 
-body.chat-active #tab-chat .chat-msg-row:not(.pending):not(.send-failed) .chat-bubble.user{
+body.chat-active #tab-chat .chat-msg-row:not(.send-failed) .chat-bubble.user{
   --wx-bubble-bg:var(--ck-user-bubble);
   color:var(--ck-text)!important;background:var(--wx-bubble-bg)!important;
   border:1px solid var(--ck-user-bubble-border)!important;border-radius:17px 17px 6px 17px!important;
+}
+body.chat-active #tab-chat .chat-msg-row.pending:not(.send-failed) .chat-bubble.user{
+  --wx-bubble-bg:var(--ck-accent-wash);
+  box-shadow:none!important;
 }
 body.chat-active #tab-chat .chat-bubble.assistant{
   --wx-bubble-bg:var(--ck-surface);border-color:transparent!important;

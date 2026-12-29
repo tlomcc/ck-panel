@@ -1,9 +1,9 @@
 {
-  "version": "chat-v479-shades",
+  "version": "chat-v480-chat-tones",
   "notes": [
-    "小克戴上了墨镜。桌面、启动页、顶栏、侧栏、关于页和浏览器标签已换上新图标。"
+    "待发送消息改用浅一档的气泡和小钟标记。思考框的标题、展开内容和复制按钮跟随聊天页明暗配色。"
   ],
-  "short_version": "v479",
-  "cache_name": "ck-panel-shell-v493-chat-v479-shades",
-  "updated_at": "2026-12-29T17:00:22+08:00"
+  "short_version": "v480",
+  "cache_name": "ck-panel-shell-v494-chat-v480-chat-tones",
+  "updated_at": "2026-12-29T22:26:34+08:00"
 }
