@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v473-usage-trends';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v474-sidebar';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -9386,7 +9386,14 @@ function chatToggleSessions(force,silent){
 function chatAttachDrawerDismiss(){
   var drawer=document.querySelector('.chat-drawer');
   if(!drawer||drawer.__ckDismissReset)return;
-  var shell=drawer.closest('.chat-shell'),mask=shell.querySelector('.chat-drawer-mask');
+  var shell=drawer.closest('.chat-shell');
+  ckAttachDrawerDismiss(drawer,shell.querySelector('.chat-drawer-mask'),
+    function(){return shell.classList.contains('chat-sessions-open')},
+    function(){chatToggleSessions(false,true)},
+    '.chat-drawer,.chat-drawer-head,.chat-drawer-heading,.chat-drawer-actions,.chat-session-tools,.chat-session-list,.chat-folder,.chat-folder-head,.chat-folder-body,.chat-folder-divider');
+}
+function ckAttachDrawerDismiss(drawer,mask,isOpen,dismiss,blankSelector){
+  if(drawer.__ckDismissReset)return;
   var gesture=null,suppressClickUntil=0,blankClickMoved=false;
   function reset(){
     var old=gesture;gesture=null;
@@ -9398,10 +9405,10 @@ function chatAttachDrawerDismiss(){
     if(old&&old.pointerId!==undefined&&drawer.hasPointerCapture&&drawer.hasPointerCapture(old.pointerId))drawer.releasePointerCapture(old.pointerId);
   }
   drawer.__ckDismissReset=reset;
-  drawer.inert=!shell.classList.contains('chat-sessions-open');
+  drawer.inert=!isOpen();
   function start(e,point){
     if(gesture)finish(true);
-    if(!shell.classList.contains('chat-sessions-open')||!point)return;
+    if(!isOpen()||!point)return;
     blankClickMoved=false;
     if(e.target.closest('input,textarea,select,[contenteditable="true"]'))return;
     if(e.pointerType==='mouse'&&e.button!==0)return;
@@ -9436,7 +9443,7 @@ function chatAttachDrawerDismiss(){
     var distance=-g.dx;
     var close=!cancelled&&g.committed&&(distance>=Math.min(100,g.width*.3)||(distance>=24&&g.velocity<-.5&&Date.now()-g.lastAt<100));
     if(g.committed)suppressClickUntil=Date.now()+400;
-    if(close)chatToggleSessions(false,true);
+    if(close)dismiss();
     else reset();
   }
   if(window.PointerEvent){
@@ -9455,9 +9462,9 @@ function chatAttachDrawerDismiss(){
     if(Date.now()<=suppressClickUntil){
       e.preventDefault();e.stopImmediatePropagation();return;
     }
-    if(blankClickMoved||!shell.classList.contains('chat-sessions-open'))return;
-    if(e.target.matches('.chat-drawer,.chat-drawer-head,.chat-drawer-heading,.chat-drawer-actions,.chat-session-tools,.chat-session-list,.chat-folder,.chat-folder-head,.chat-folder-body,.chat-folder-divider')){
-      chatToggleSessions(false,true);
+    if(blankClickMoved||!isOpen())return;
+    if(blankSelector&&e.target.matches(blankSelector)){
+      dismiss();
     }
   },true);
   window.addEventListener('blur',function(){finish(true)});
@@ -11765,7 +11772,12 @@ function switchPanelTab(tab,opts) {
   document.body.classList.toggle('chat-active',tab==='chat');
   document.body.classList.toggle('reminders-active',tab==='reminders');
   document.querySelectorAll('.panel-tab').forEach(function(el){el.classList.remove('active')});
-  document.querySelectorAll('.top-tab,.side-nav-item').forEach(function(el){el.classList.toggle('active',el.getAttribute('data-tab')===tab)});
+  document.querySelectorAll('.top-tab,.side-nav-item').forEach(function(el){
+    var active=el.getAttribute('data-tab')===tab;
+    el.classList.toggle('active',active);
+    if(active)el.setAttribute('aria-current','page');
+    else el.removeAttribute('aria-current');
+  });
   var subTabs=document.getElementById('sub-tabs');
   if(subTabs)subTabs.style.display=(tab==='apiconfig')?'grid':'none';
   var panel=document.getElementById('tab-'+tab);
@@ -11882,24 +11894,65 @@ document.addEventListener('keydown',function(ev){
 });
 
 /* ===================== 导航：汉堡侧栏 + API 配置页 (v4) ===================== */
+var sidebarTrigger=null;
 function openSidebar(){
-  if(document.body.classList.contains('chat-active')){
+  var d=document.getElementById('side-drawer'),m=document.getElementById('side-drawer-mask');
+  if(!d||d.classList.contains('open'))return;
+  var chat=document.body.classList.contains('chat-active');
+  sidebarTrigger=document.querySelector(chat?'.chat-panel-nav':'#hamburger-btn');
+  if(chat){
     chatToggleSessions(false,true);
     chatToggleSettings(false,true);
     chatTogglePlus(false);
   }
-  var d=document.getElementById('side-drawer'),m=document.getElementById('side-drawer-mask');
-  if(d)d.classList.add('open');
-  if(d)d.setAttribute('aria-hidden','false');
+  ckAttachDrawerDismiss(d,m,function(){return d.classList.contains('open')},closeSidebar);
+  d.addEventListener('keydown',sidebarKeydown);
+  var day=new Date(),stamp=document.getElementById('side-date');
+  stamp.dateTime=dateKey(day);
+  stamp.textContent=day.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'}).replace(/(日)(周)/,'$1  $2');
+  d.inert=false;
+  d.setAttribute('aria-hidden','false');
+  d.classList.add('open');
   if(m)m.classList.add('show');
+  if(sidebarTrigger)sidebarTrigger.setAttribute('aria-expanded','true');
   document.body.classList.add('drawer-open');
+  var nav=d.querySelector('.side-nav'),current=nav.querySelector('.active');
+  nav.scrollTop=0;
+  if(current&&current.getBoundingClientRect().bottom>nav.getBoundingClientRect().bottom)
+    nav.scrollTop=current.getBoundingClientRect().bottom-nav.getBoundingClientRect().bottom+8;
+  (current||d.querySelector('.side-close')).focus({preventScroll:true});
 }
 function closeSidebar(){
   var d=document.getElementById('side-drawer'),m=document.getElementById('side-drawer-mask');
-  if(d)d.classList.remove('open');
-  if(d)d.setAttribute('aria-hidden','true');
+  if(!d||!d.classList.contains('open'))return;
+  if(d.__ckDismissReset)d.__ckDismissReset();
+  d.removeEventListener('keydown',sidebarKeydown);
+  d.classList.remove('open');
   if(m)m.classList.remove('show');
   document.body.classList.remove('drawer-open');
+  if(sidebarTrigger){
+    sidebarTrigger.setAttribute('aria-expanded','false');
+    if(d.contains(document.activeElement)||document.activeElement===document.body)
+      sidebarTrigger.focus({preventScroll:true});
+    sidebarTrigger=null;
+  }
+  d.inert=true;
+  d.setAttribute('aria-hidden','true');
+}
+// Keep keyboard navigation inside the drawer without trapping a reminder above it.
+function sidebarKeydown(e){
+  if(e.key==='Escape'){
+    e.preventDefault();
+    e.stopPropagation();
+    closeSidebar();
+  }else if(e.key==='Tab'){
+    var buttons=this.querySelectorAll('button:not([hidden]):not(:disabled)');
+    var first=buttons[0],last=buttons[buttons.length-1];
+    if(e.shiftKey?e.target===first:e.target===last){
+      e.preventDefault();
+      (e.shiftKey?last:first).focus();
+    }
+  }
 }
 function navTo(tab){
   closeSidebar();

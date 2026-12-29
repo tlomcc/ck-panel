@@ -65,11 +65,12 @@ async function runBrowserChecks() {
       const ctx = await browser.newContext({
         viewport: { width: vp.width, height: vp.height },
         serviceWorkers: 'block',
+        reducedMotion: vp.dark ? 'reduce' : 'no-preference',
       });
       await ctx.addInitScript((dark) => {
         localStorage.setItem('ckMemoryApiKey', 'synthetic-sidebar-test-key');
-        if (dark) localStorage.setItem('ckTheme', 'dark');
-        else localStorage.removeItem('ckTheme');
+        if (dark) localStorage.setItem('theme', 'dark');
+        else localStorage.removeItem('theme');
       }, vp.dark);
 
       const page = await ctx.newPage();
@@ -127,6 +128,64 @@ async function runBrowserChecks() {
 
       await page.waitForSelector('#side-drawer.open', { timeout: 5000 });
       await page.waitForTimeout(300);
+
+      const drawer = page.locator('#side-drawer');
+      const items = drawer.locator('.side-nav-item');
+      assert.equal(await items.count(), 12);
+      assert.equal(await menuBtn.getAttribute('aria-expanded'), 'true');
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.tab), 'chat');
+      assert.equal(await drawer.locator('[aria-current="page"]').count(), 1);
+      await page.evaluate(() => {
+        const reminder = document.getElementById('ck-reminders-nav-badge');
+        reminder.className = 'is-due';
+        reminder.textContent = '128 待办';
+        document.getElementById('ck-sub-nav-state').textContent = '留意额度';
+      });
+      const layout = await drawer.evaluate(d => {
+        const nav = d.querySelector('.side-nav');
+        const problems = [];
+        for (const el of nav.querySelectorAll('button')) {
+          const rect = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+          if (rect.height < 44 || rect.bottom > innerHeight || !el.contains(hit)
+              || el.scrollWidth > el.clientWidth || el.querySelector('span').getClientRects().length !== 1
+              || el.querySelector('span').clientHeight > 26) problems.push(el.innerText);
+        }
+        return { problems, overflow: nav.scrollHeight - nav.clientHeight };
+      });
+      assert.deepEqual(layout, { problems: [], overflow: 0 }, vp.name);
+      const scene = drawer.locator('.side-scenery');
+      await scene.click();
+      assert.equal(await page.locator('body.dark').count(), vp.dark ? 0 : 1);
+      assert.equal(await drawer.locator('.side-mode .side-night svg').isVisible(), !vp.dark);
+      await scene.click();
+      assert.equal(await page.locator('body.dark').count(), vp.dark ? 1 : 0);
+      await page.keyboard.press('Shift+Tab');
+      assert(await items.last().evaluate(el => el === document.activeElement));
+      await page.keyboard.press('Tab');
+      assert(await scene.evaluate(el => el === document.activeElement));
+      await page.keyboard.press('Escape');
+      assert(await menuBtn.evaluate(el => el === document.activeElement));
+      assert(await drawer.evaluate(d => d.inert && d.getAttribute('aria-hidden') === 'true'));
+      assert.equal(await menuBtn.getAttribute('aria-expanded'), 'false');
+
+      const openDrawer = async () => {
+        await page.locator('button[aria-controls="side-drawer"]:visible').first().click();
+        await page.waitForSelector('#side-drawer.open');
+        await page.waitForTimeout(280);
+      };
+      // Verify the active entry on return from a different page.
+      await openDrawer();
+      await drawer.locator('[data-tab="records"]').click();
+      await page.waitForSelector('#tab-records.active');
+      await openDrawer();
+      assert.equal(await drawer.locator('[aria-current="page"]').getAttribute('data-tab'), 'records');
+      assert(await drawer.locator('[data-tab="records"] .side-current').isVisible());
+      await drawer.locator('[data-tab="chat"]').click();
+      await openDrawer();
+      await page.mouse.click(vp.width - 10, 100);
+      assert(await drawer.evaluate(d => d.inert));
+      await openDrawer();
 
       // 3. Verify Codex sidebar button is visible, inside viewport, and unoccluded at its center point
       const codexBtn = page.locator('#side-drawer button:has-text("Codex")');

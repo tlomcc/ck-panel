@@ -103,13 +103,7 @@ body.chat-active .chat-plus-grid [data-setting="worldbook"]>span{background:var(
 
 /* Main pages: filing cards, a daily log and connection folders. */
 body:not(.chat-active){background:var(--nb-page)!important;color:var(--nb-ink)!important}
-body :is(.app-header,.side-drawer,.sub-tabs){background:var(--nb-paper)!important;border-color:var(--nb-line)!important;box-shadow:none!important}
-body .side-drawer{border-radius:0 24px 24px 0!important}
-body .side-nav-item{border-radius:12px!important;color:var(--nb-muted)!important;margin-block:2px}
-body .side-nav-item.active{background:var(--nb-sage)!important;color:var(--nb-sage-ink)!important}
-body .side-nav-item[data-tab="facts"] .side-nav-icon{color:var(--nb-lilac-ink)}
-body .side-nav-item[data-tab="status"] .side-nav-icon{color:var(--nb-peach-ink)}
-body .side-nav-item[data-tab="apiconfig"] .side-nav-icon{color:var(--nb-sky-ink)}
+body :is(.app-header,.sub-tabs){background:var(--nb-paper)!important;border-color:var(--nb-line)!important;box-shadow:none!important}
 body .sub-tab{border-radius:10px!important}
 body .sub-tab.active{background:var(--nb-sky)!important;color:var(--nb-sky-ink)!important;border-color:var(--nb-line)!important}
 body :is(#tab-facts,#tab-status,#tab-apiconfig){--nb-tint:var(--nb-sage);--nb-accent:var(--nb-sage-ink);color:var(--nb-ink)}
@@ -325,9 +319,6 @@ body.dark #chat-prompt-sync-all-status[data-state="error"]{color:color-mix(in sr
 body:not(.chat-active) #page-memory{max-width:1200px!important;margin-inline:auto!important;padding-inline:24px!important;box-sizing:border-box}
 body :is(.api-config-page,#tab-facts,#tab-status){min-width:0}
 body :is(.facts-page-head,#tab-status>.tab-head,.api-page-head){padding:20px 24px!important;gap:16px!important;margin-bottom:20px!important}
-body .side-nav-label{color:var(--nb-muted)}
-body .side-nav-item{font-size:14px!important;color:var(--nb-ink)!important}
-body .side-nav-item:focus-visible{outline:2px solid var(--nb-sage-ink);outline-offset:-2px}
 body .sub-tab{min-height:44px;font-size:13px}
 body .brand-lockup p{font-size:12px}
 body .btn-blue{background:var(--ck-action-fill);border-color:var(--ck-action-fill);color:var(--ck-action-ink)}
@@ -395,7 +386,7 @@ body :is(.ck-sub-card,.ck-server-card){scroll-padding-block:20px}
   body .facts-search input{font-size:16px}
   body .btn{min-height:44px}
   body .prov-add{min-height:44px}
-  body :is(.side-drawer-head button,.hamburger-btn,.theme-toggle){min-height:40px;min-width:40px}
+  body :is(.hamburger-btn,.theme-toggle){min-height:40px;min-width:40px}
   body .facts-filter-actions button{min-height:40px}
   body.chat-active .chat-settings .ck-settings-tabs button{min-height:44px}
   body.chat-active .chat-settings :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea){font-size:16px!important}

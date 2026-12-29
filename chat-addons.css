@@ -1,6 +1,6 @@
 /* ============================================================
    chat-addons.css -- things opened from the chat page (settings, session
-   drawer, search, dialogs, selects, side navigation, subscription card),
+   drawer, search, dialogs, selects, subscription card),
    2026-11-19 redesign. Loaded last. Each package writes only between its
    own BEGIN/END markers and scopes every rule to its own root.
    ============================================================ */
@@ -369,28 +369,9 @@
 #tab-chat .ck-select-button:disabled{background:var(--ck-surface-soft)!important;color:var(--ck-muted)!important;opacity:1;cursor:default}
 /* ==== B3b END ==== */
 
-/* ==== B4 BEGIN ==== */
-/* 侧边导航，全站共用，在 #tab-chat 之外（已核实）：前缀 #side-drawer，不写宽度断点。只有旧生效声明带 !important 的属性才带 !important（旧规则在 notebook.css:108、109、333）。抽屉宽度、底色、圆角、层级，分组标题和订阅小字的颜色保持现状。 */
-#side-drawer .side-drawer-head{padding:0 var(--ck-space-2) 0 var(--ck-space-5)}
-#side-drawer .side-drawer-head b{font-weight:600}
-#side-drawer .side-drawer-head span{font-size:var(--ck-fz-xs)}
-#side-drawer .side-drawer-head button{flex:0 0 auto;width:var(--ck-tap);height:var(--ck-tap)}
-#side-drawer .side-drawer-head button svg{width:20px;height:20px}
-#side-drawer .side-nav{padding:var(--ck-space-2) var(--ck-space-2) calc(var(--ck-space-2) + env(safe-area-inset-bottom))}
-/* 分组标题上距用 8 不用 16：实测用 16 时 390×844 下 14 项加 4 个标题共 868 高，一屏放不下，最后一项被底边截掉 */
-#side-drawer .side-nav-label{margin:var(--ck-space-2) var(--ck-space-4) var(--ck-space-1);font-size:var(--ck-fz-xs);font-weight:600;line-height:1.4}
-#side-drawer .side-nav-label:first-child{margin-top:0}
-#side-drawer .side-nav-item{gap:var(--ck-space-2);min-height:48px;margin-block:0;padding:var(--ck-space-3) var(--ck-space-4);font-size:var(--ck-fz-md) !important;font-weight:400}
-#side-drawer .side-nav-item > span{line-height:1.4}
-#side-drawer .side-nav-item .side-nav-icon{width:20px;height:20px;flex:0 0 20px}
-/* 当前页：底色保持现状（深色下 --ck-accent-wash 比抽屉底还暗，不换）；浅色旧文字色在该底上只有 4.35:1，换 --ck-text；左侧 2px 竖条保留 */
-#side-drawer .side-nav-item.active{color:var(--ck-text) !important;font-weight:600}
-#side-drawer #ck-sub-nav-state{flex:0 0 auto;font-size:var(--ck-fz-xs);line-height:1.4;white-space:nowrap}
-/* ==== B4 END ==== */
-
 /* ==== B5 BEGIN ==== */
 /* 订阅详情卡片 #ck-sub-dialog（subscription.js 生成，body 的直接子节点，在 #tab-chat 外：断点跟全局变量 640/641）。
-   只调尺寸、间距、层次和出错配色，不改 DOM/JS；不含底部 #ck-sub-inline*（A3b）和侧栏 #ck-sub-nav-state（B4）。
+   只调尺寸、间距、层次和出错配色，不改 DOM/JS；不含底部 #ck-sub-inline*（A3b）和侧栏 #ck-sub-nav-state（shell.css）。
    字号只升不降（D1“订阅弹窗字号保持”）：标题 23px、额度数字 32/27px 保持现状，没有按方案降到 16/20。
    !important 只有卡片圆角一处：生效的旧声明 notebook.css:157 带 !important。 */
 #ck-sub-dialog{padding-left:var(--ck-space-4);padding-right:var(--ck-space-4);background-color:var(--ck-scrim-dialog)}

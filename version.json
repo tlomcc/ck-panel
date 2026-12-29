@@ -1,10 +1,10 @@
 {
-  "version": "chat-v473-usage-trends",
+  "version": "chat-v474-sidebar",
   "notes": [
-    "用量统计首页可查看累计调用、缓存率和每日峰值。",
-    "在趋势图上滑动查看每天的用量，可切换 5 项指标。手机上展开明细即可查看各项数据。"
+    "侧栏重新分组，三种记忆并排显示，小爪印标出当前页。",
+    "轻点顶部的小猫或天空切换日夜，向左滑动可收起侧栏。"
   ],
-  "short_version": "v473",
-  "cache_name": "ck-panel-shell-v487-chat-v473-usage-trends",
-  "updated_at": "2026-12-29T11:59:13+08:00"
+  "short_version": "v474",
+  "cache_name": "ck-panel-shell-v488-chat-v474-sidebar",
+  "updated_at": "2026-12-29T12:50:40+08:00"
 }
