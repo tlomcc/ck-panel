@@ -1,9 +1,10 @@
 {
-  "version": "chat-v481-monthly",
+  "version": "chat-v482-monthly-landscape",
   "notes": [
-    "新增月总结：按月阅读，选择后加入聊天草稿，点发送才交给小克。"
+    "月总结换上四季山水，支持快捷多选、全文复制和章节折叠。",
+    "加入草稿后可预览、移除月份并保留问题，点发送才交给小克。"
   ],
-  "short_version": "v481",
-  "cache_name": "ck-panel-shell-v495-chat-v481-monthly",
-  "updated_at": "2026-12-29T22:50:22+08:00"
+  "short_version": "v482",
+  "cache_name": "ck-panel-shell-v496-chat-v482-monthly-landscape",
+  "updated_at": "2026-12-29T23:55:35+08:00"
 }

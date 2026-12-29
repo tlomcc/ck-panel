@@ -1,50 +1,359 @@
+#tab-monthly {
+  color-scheme: light;
+  --page: #fff;
+  --panel: #f3f6f4;
+  --active: #e7efec;
+  --ink: #192e2a;
+  --copy: #334743;
+  --muted: #586d67;
+  --border: #e1e8e5;
+  --control: #99aaa4;
+  --accent: #176354;
+  --primary: #125847;
+  --on: white;
+  --warm: #8b5819;
+  --warm-bg: #faf6ed;
+  --serif: "Songti SC","Noto Serif CJK SC","Source Han Serif SC",STSong,serif;
+  font: 14px/1.55 "PingFang SC","Microsoft Yahei","Noto Sans CJK SC",system-ui,sans-serif;
+  font-variant-numeric: tabular-nums;
+  background: var(--page);
+  color: var(--ink);
+}
+body.dark #tab-monthly {
+  color-scheme: dark;
+  --page: #151918;
+  --panel: #1d2321;
+  --active: #27352f;
+  --ink: #f1f6f3;
+  --copy: #d4e0d9;
+  --muted: #a5b8b0;
+  --border: #303b36;
+  --control: #7c9287;
+  --accent: #94d4bf;
+  --primary: #a6ddc8;
+  --on: #0b3b30;
+  --warm: #ebc486;
+  --warm-bg: #302a20;
+}
+#tab-monthly * { box-sizing: border-box }
+#tab-monthly,#tab-monthly h1,#tab-monthly h2,#tab-monthly h3,#tab-monthly p,#tab-monthly ul { margin: 0 }
+#tab-monthly .compact { display: none !important }
+body:has(#tab-monthly dialog[open]) { overflow: hidden }
+#tab-monthly button,#tab-monthly textarea,#tab-monthly select { font: inherit; color: inherit }
+#tab-monthly button,#tab-monthly summary {
+  cursor: pointer;
+  transition: background .16s, color .16s, transform .16s;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#tab-monthly button {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  min-height: 36px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+#tab-monthly button:disabled { cursor: default; color: var(--muted) }
+#tab-monthly button:active:enabled { transform: scale(.97) }
+#tab-monthly :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+#tab-monthly :focus:not(:focus-visible) { outline: 0 }
+#tab-monthly .square { width: 36px; flex: none; padding: 0 }
+#tab-monthly .symbols { position: absolute; width: 0; height: 0 }
+#tab-monthly .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+}
+#tab-monthly .row,#tab-monthly .brand,#tab-monthly h3,#tab-monthly #month-journal,#tab-monthly .drawer-head,#tab-monthly #month-draft-title { display: flex; align-items: center; gap: 8px }
+#tab-monthly .primary {
+  color: var(--on);
+  background: var(--primary);
+  font-weight: 600;
+  min-height: 44px;
+  padding: 0 20px;
+  gap: 9px;
+  border-radius: 10px;
+}
+#tab-monthly .primary:disabled { background: var(--active) }
+#tab-monthly .layout {
+  width: min(1100px,100% - 64px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0,1fr));
+  column-gap: 16px;
+  grid-template-rows: 88px auto;
+}
+#tab-monthly .brand,#tab-monthly #month-rail { grid-column: span 3; padding-right: 24px }
+#tab-monthly .brand { color: var(--primary); gap: 12px }
+#tab-monthly h1 { font-size: 22px; color: var(--ink); letter-spacing: .03em; line-height: 1.4 }
+#tab-monthly .month-main { grid-area: 1/4/3/13; min-width: 0; display: flex; flex-direction: column; min-height: 100dvh }
+#tab-monthly #month-rail { position: sticky; top: 8px; align-self: start; min-width: 0 }
+#tab-monthly #month-archive { display: flex; flex-direction: column }
+#tab-monthly .archive-tools { gap: 2px; margin: 0 0 12px 6px }
+#tab-monthly .archive-tools button,#tab-monthly #month-clear { color: var(--muted); font-size: 13px; padding: 0 8px }
+#tab-monthly #month-year { margin-right: auto; font-size: 16px; white-space: nowrap }
+#tab-monthly #month-year select { padding: 4px; border: none; background: var(--page) }
+#tab-monthly #month-calendar {
+  max-height: calc(100dvh - 158px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+#tab-monthly .month-row { display: flex; align-items: center; border-radius: 10px; margin-bottom: 3px }
+#tab-monthly .month-row:has([aria-current]) { background: var(--active) }
+#tab-monthly .month-row :focus-visible { outline-offset: -2px }
+#tab-monthly .month-row button { padding: 0; height: clamp(53px,6.95vh,68px) }
+#tab-monthly .month-row .browse { flex: 1; justify-content: start; text-align: left; gap: 12px; padding-left: 10px; min-width: 0 }
+#tab-monthly .browse img { height: 39px; width: 52px; object-fit: cover; border-radius: 6px }
+#tab-monthly .browse span { min-width: 0; font-weight: 600; line-height: 1.55 }
+#tab-monthly .browse small { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 400; color: var(--muted) }
+#tab-monthly .browse[aria-current] span { color: var(--accent) }
+#tab-monthly .month-row .toggle { width: 44px }
+#tab-monthly .box {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  border: 1px solid var(--control);
+  color: transparent;
+}
+#tab-monthly .box .icon { width: 15px; height: 15px; stroke-width: 2.6 }
+#tab-monthly [aria-pressed=true] .box { background: var(--primary); color: var(--on); border-color: transparent }
+#tab-monthly .utilities { min-height: 88px; gap: 12px; color: var(--copy) }
+#tab-monthly #month-journal { font-size: 16px; font-weight: 600; color: var(--ink) }
+#tab-monthly #month-journal .icon { width: 20px; height: 20px; color: var(--accent) }
+#tab-monthly .demo { color: var(--muted); font-size: 13px; padding-left: 12px; border-left: 1px solid var(--border) }
+#tab-monthly #month-open-draft { margin-left: auto; border: 1px solid var(--border); padding: 0 12px }
+#tab-monthly #month-count:not(:empty) { color: var(--accent); font-weight: 600 }
+#tab-monthly #month-count:empty { display: none }
+#tab-monthly #month-theme .icon { width: 20px; height: 20px }
+#tab-monthly #month-cover picture { display: contents }
+#tab-monthly #month-cover { position: relative; isolation: isolate; overflow: hidden; display: grid; border-radius: 16px; background: #eef2ef; color: #163c32; min-height: clamp(184px,17vw,204px) }
+#tab-monthly #month-landscape { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% center; z-index: -1 }
+#tab-monthly .cover-type { padding: 28px 40px; display: flex; flex-direction: column; justify-content: center; align-items: start; gap: 9px }
+#tab-monthly #month-date { font-size: 14px; color: #3f5a52 }
+#tab-monthly .title-row { display: flex; gap: 14px; align-items: center }
+#tab-monthly #month-title { font: 700 34px/1.5 var(--serif); letter-spacing: .065em; overflow-wrap: anywhere; max-width: 12em }
+#tab-monthly #month-seal { font: 600 15px/1 var(--serif); padding: 4px 3px; color: #a0402e; border: 1.5px solid; border-radius: 4px; transform: rotate(5deg) }
+#tab-monthly .turn { display: flex; gap: 8px; margin-top: 8px }
+#tab-monthly .turn button { border-radius: 50%; border: 1px solid #43655b56; width: 32px; min-height: 32px }
+#tab-monthly .turn button:disabled { color: #73837b; border-color: #43655b29 }
+html.ck-hover #tab-monthly .turn button:enabled:hover { background: #fff9 }
+#tab-monthly #month-prev .icon { transform: rotate(180deg) }
+#tab-monthly #month-cover.long .title-row { padding: 4px 12px; background: #f6f8f3ed; border-radius: 6px }
+body.dark #tab-monthly #month-landscape { filter: brightness(.65) saturate(.8) }
+body.dark #tab-monthly .cover-type { background: #0a1c194f; color: #fff }
+body.dark #tab-monthly #month-date { color: #fff }
+body.dark #tab-monthly #month-cover.long .title-row { background: #1d322fe6 }
+body.dark #tab-monthly #month-seal { color: #ffcdab }
+body.dark #tab-monthly .turn button { border-color: #fff9; color: #fff }
+body.dark #tab-monthly .turn button:disabled { opacity: .6 }
+html.ck-hover body.dark #tab-monthly .turn button:enabled:hover { background: #163c32 }
+#tab-monthly .body { padding: 16px 8px 24px; overflow-wrap: anywhere }
+#tab-monthly .tools { margin: 2px 0 6px; gap: 2px }
+#tab-monthly .tools h3 { margin-right: auto }
+#tab-monthly h3,#tab-monthly summary { font-size: 17px; font-weight: 600 }
+#tab-monthly h3 .icon { color: var(--accent); width: 20px; height: 20px }
+#tab-monthly .tools button { color: var(--muted); font-size: 13px }
+#tab-monthly .tools .icon:not(h3 .icon) { width: 16px; height: 16px }
+#tab-monthly .body p,#tab-monthly .body li { color: var(--copy); font-size: 16px; line-height: 1.95; white-space: pre-wrap }
+#tab-monthly #month-overview { margin-bottom: 17px }
+#tab-monthly #month-coverage { color: var(--accent); background: var(--panel); padding: 12px 16px; margin-bottom: 18px; border-radius: 8px }
+#tab-monthly details { border-top: 1px solid var(--border); padding: 6px 0 }
+#tab-monthly details[open] { padding-bottom: 18px }
+#tab-monthly summary { display: flex; align-items: center; gap: 10px; min-height: 44px; list-style: none }
+#tab-monthly summary::-webkit-details-marker { display: none }
+#tab-monthly summary .icon { margin-left: auto; color: var(--muted); transition: transform .2s }
+#tab-monthly details[open] summary .icon { transform: rotate(180deg) }
+#tab-monthly #month-unknown { padding: 16px 20px; background: var(--warm-bg); border-radius: 12px; margin-top: 4px }
+#tab-monthly #month-unknown h3,#tab-monthly #month-unknown .icon { color: var(--warm); font-size: 15px }
+#tab-monthly #month-unknown .icon { width: 17px; height: 17px }
+#tab-monthly #month-pending { margin-top: 6px; padding-left: 25px }
+#tab-monthly #month-pending li { font-size: 15px; line-height: 1.8 }
+#tab-monthly #month-pending li:only-child { list-style: none }
+#tab-monthly #month-unknown.resolved { background: var(--panel) }
+#tab-monthly #month-unknown.resolved :is(h3,.icon) { color: var(--muted) }
+#tab-monthly #month-actions { position: sticky; bottom: 0; background: var(--page); border-top: 1px solid var(--border); padding: 16px 0 max(20px,env(safe-area-inset-bottom)); margin-top: auto }
+#tab-monthly #month-toggle { font-weight: 500; gap: 10px; min-height: 44px }
+#tab-monthly #month-toggle[aria-pressed=true] { color: var(--accent) }
+#tab-monthly #month-hint { margin-left: auto; margin-right: 8px; font-size: 13px; color: var(--muted) }
+#tab-monthly #month-selection-list { margin: -6px 0 8px }
+#tab-monthly #month-picked { display: flex; gap: 6px; overflow: auto; scrollbar-width: thin; padding: 4px }
+#tab-monthly #month-picked button { font-size: 13px; min-height: 30px; background: var(--active); color: var(--accent); border-radius: 6px }
+#tab-monthly #month-picked .icon { width: 14px; height: 14px }
+#tab-monthly #month-clear { margin-left: auto }
+#tab-monthly #month-feedback {
+  position: fixed;
+  inset: auto 0 148px;
+  margin: auto;
+  width: fit-content;
+  max-width: 90%;
+  background: var(--ink);
+  color: var(--page);
+  padding: 10px 16px;
+  border-radius: 8px;
+  pointer-events: none;
+}
+#tab-monthly #month-feedback:empty { opacity: 0 }
+#tab-monthly #month-empty { padding: 40px 16px; color: var(--muted); text-align: center; background: var(--panel); border-radius: 12px }
+#tab-monthly dialog {
+  background: var(--page);
+  color: var(--ink);
+  padding: 0;
+  border: none;
+  border-radius: 18px;
+  width: min(556px,100% - 32px);
+  max-height: min(760px,94dvh);
+  overflow: hidden;
+  --pad: 24px;
+}
+#tab-monthly dialog::backdrop { background: #0a1c1966 }
+#tab-monthly dialog[open] { display: flex; flex-direction: column; animation: month-open .2s ease-out }
+@keyframes month-open { from { opacity: 0; transform: translateY(10px) } }
+#tab-monthly .drawer-head { padding: 16px var(--pad); justify-content: space-between; border-bottom: 1px solid var(--border) }
+#tab-monthly .drawer-head h2 { font-size: 18px }
+#tab-monthly .drawer-foot { padding: 16px var(--pad); border-top: 1px solid var(--border) }
+#tab-monthly .drawer-foot .row { gap: 12px }
+#tab-monthly .drawer-foot button { flex: 1; min-height: 44px; border-radius: 10px }
+#tab-monthly #month-back { background: var(--panel) }
+#tab-monthly .draft-body { padding: 20px var(--pad); min-height: 0; overflow-y: auto; overscroll-behavior: contain }
+#tab-monthly #month-draft-status { font-weight: 500; color: var(--accent); overflow-wrap: anywhere }
+#tab-monthly #month-attachments { margin-top: 12px }
+#tab-monthly .attachment { position: relative }
+#tab-monthly .attachment summary { font-size: 14px; padding-right: 52px; font-weight: 500; overflow-wrap: anywhere }
+#tab-monthly .attachment .remove { position: absolute; right: 0; top: 10px; color: var(--muted) }
+#tab-monthly .attachment .preview { font-size: 14px; color: var(--copy); white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; background: var(--panel); border-radius: 8px; line-height: 1.9 }
+#tab-monthly #month-message-field { padding-top: 16px; border-top: 1px solid var(--border) }
+#tab-monthly #month-message-field label { font-weight: 600 }
+#tab-monthly #month-message-field label span { color: var(--muted); font-size: 13px; margin-left: 8px; font-weight: 400 }
+#tab-monthly textarea { display: block; resize: vertical; width: 100%; margin: 10px 0; min-height: 84px; background: var(--page); border: 1px solid var(--control); border-radius: 10px; padding: 12px }
+#tab-monthly textarea::placeholder { color: var(--muted) }
+#tab-monthly #month-prompts { display: flex; gap: 8px; flex-wrap: wrap }
+#tab-monthly #month-prompts button { font-size: 13px; background: var(--panel); color: var(--copy) }
+#tab-monthly #month-notice { font-size: 13px; color: var(--muted); margin-bottom: 12px }
+@media (hover: hover) {html.ck-hover #tab-monthly button:enabled:hover { background: var(--panel); color: var(--ink) }
+html.ck-hover #tab-monthly .month-row:hover,html.ck-hover #tab-monthly #month-back:hover,html.ck-hover #tab-monthly #month-prompts button:hover { background: var(--active) }
+html.ck-hover #tab-monthly .month-row button:hover { background: transparent }
+html.ck-hover #tab-monthly button:hover .box { border-color: var(--accent) }
+html.ck-hover #tab-monthly summary:hover { color: var(--accent) }
+html.ck-hover #tab-monthly .primary:enabled:hover { background: var(--accent); color: var(--on) }
+html.ck-hover #tab-monthly #month-picked button:hover { background: var(--panel) }}
+@media (max-width: 1060px) {#tab-monthly .layout { width: calc(100% - 48px); grid-template-columns: 224px minmax(0, 1fr) }
+#tab-monthly .brand,#tab-monthly #month-rail { grid-column: 1; padding-right: 8px }
+#tab-monthly .month-main { grid-area: 1/2/3/3 }
+#tab-monthly .body { padding-inline: 0 }
+#tab-monthly .cover-type { padding-inline: 28px }}
+@media (max-width: 919px) {#tab-monthly .layout { width: min(100% - 32px,780px); display: block }
+#tab-monthly #month-rail,#tab-monthly #month-journal,#tab-monthly .brand:has(#month-menu:not([hidden])) h1 > span { display: none }
+#tab-monthly .brand { padding: 0; gap: 5px }
+#tab-monthly .brand > svg { width: 27px; height: 27px }
+#tab-monthly .brand h1 { font-size: 18px }
+#tab-monthly .compact { display: flex !important }
+#tab-monthly .utilities { min-height: 68px }
+#tab-monthly #month-menu { font-size: 18px; font-weight: 600; padding-left: 2px; color: var(--ink) }
+#tab-monthly #month-menu .icon:last-child { width: 14px }
+#tab-monthly #month-mobile-nav #month-archive { min-height: 0; max-height: inherit }
+#tab-monthly #month-mobile-nav .archive-tools { margin: 8px var(--pad) }
+#tab-monthly #month-calendar { padding: 0 12px }
+#tab-monthly #month-mobile-nav .toggle { width: 58px }
+#tab-monthly .month-row button { height: 60px }
+#tab-monthly button,#tab-monthly .square,#tab-monthly #month-picked button { min-height: 44px }
+#tab-monthly .square { width: 44px }
+#tab-monthly .turn button { width: 44px; min-height: 44px }
+#tab-monthly .attachment .remove { top: 6px }
+#tab-monthly .box { width: 19px; height: 19px }
+#tab-monthly textarea { font-size: 16px }}
+@media (max-width: 640px) {#tab-monthly .utilities { gap: 6px; min-height: 62px }
+#tab-monthly .brand h1,#tab-monthly #month-menu { font-size: 17px }
+#tab-monthly #month-menu { padding-right: 2px; gap: 5px }
+#tab-monthly .demo { font-size: 12px; border: 0; padding-left: 0 }
+#tab-monthly #month-open-draft { padding-inline: 6px; border: none; gap: 5px }
+#tab-monthly #month-cover { min-height: 164px; border-radius: 12px }
+#tab-monthly #month-landscape { object-position: 64% center }
+#tab-monthly .cover-type { padding: 18px; gap: 7px }
+#tab-monthly #month-date { font-size: 12px }
+#tab-monthly #month-title { font-size: 26px; letter-spacing: .04em }
+#tab-monthly .title-row { gap: 8px }
+#tab-monthly #month-seal { font-size: 12px; padding: 3px 2px }
+#tab-monthly .turn { margin-top: 4px; gap: 3px }
+#tab-monthly .turn button { border: none; position: relative; isolation: isolate }
+#tab-monthly .turn button::before { content: ""; position: absolute; background: #ffffff5c; border: 1px solid #43655b56; inset: 4px; border-radius: 50%; z-index: -1 }
+body.dark #tab-monthly .turn button::before { background: #14221c70; border-color: #fff9 }
+#tab-monthly .body { padding-block: 10px 20px }
+#tab-monthly .tools { margin: 0 0 2px; gap: 0 }
+#tab-monthly .tools button { padding-inline: 6px; gap: 4px }
+#tab-monthly .body p { line-height: 1.85 }
+#tab-monthly h3,#tab-monthly summary { font-size: 16px }
+#tab-monthly #month-unknown { padding: 14px 16px }
+#tab-monthly #month-actions { padding-block: 10px max(10px,env(safe-area-inset-bottom)) }
+#tab-monthly #month-selection-list { margin-bottom: 2px }
+#tab-monthly #month-hint { display: none }
+#tab-monthly #month-toggle { padding: 0 6px; gap: 7px }
+#tab-monthly #month-attach { margin-left: auto; padding-inline: 14px }
+#tab-monthly dialog { width: 100%; max-width: none; margin: auto 0 0; border-radius: 18px 18px 0 0; --pad: 16px }
+#tab-monthly .drawer-head { padding-block: 9px }
+#tab-monthly .drawer-foot { padding-bottom: max(16px,env(safe-area-inset-bottom)) }
+#tab-monthly .draft-body { padding-block: 16px }
+#tab-monthly #month-prompts button { flex: 1; padding: 0 6px }}
+@media (max-width: 370px) {#tab-monthly .brand > svg,#tab-monthly #month-open-draft .icon,#tab-monthly .tools button .icon { display: none }
+#tab-monthly #month-attach { padding-inline: 10px; gap: 6px; font-size: 13px }
+#tab-monthly #month-toggle { padding: 0; font-size: 13px }
+#tab-monthly #month-title { font-size: 23px }
+#tab-monthly #month-date { font-size: 12px }
+#tab-monthly #month-seal { background: #f5f5ec }
+body.dark #tab-monthly #month-seal { background: #19362c }}
+@media (prefers-reduced-motion: reduce) {#tab-monthly *,#tab-monthly *::before,#tab-monthly *::after { transition: none !important; animation: none !important }}
+#tab-monthly [hidden] { display: none !important }
 .side-nav .side-memory{grid-template-columns:repeat(4,minmax(0,1fr))}
 .side-nav .side-memory .side-nav-item{font-size:clamp(12px,3.55vw,14px);white-space:nowrap}
-#tab-monthly{max-width:780px;margin:0 auto;color:var(--nb-ink);padding:12px clamp(10px,3vw,24px) 24px;font:15px/1.8 var(--ck-font-body)}
-#tab-monthly [hidden],#tab-monthly :is(#month-status,#month-picked):empty{display:none}
-#tab-monthly button{background:var(--nb-sage);color:var(--nb-sage-ink);border:1px solid transparent;border-radius:11px;font:600 14px/1.5 var(--ck-font-body);padding:8px 10px;min-height:44px;cursor:pointer}
-#tab-monthly :is(button,summary):focus-visible{outline:3px solid var(--ck-accent);outline-offset:2px}
-#tab-monthly button:disabled{background:var(--ck-surface-soft);color:var(--nb-muted);cursor:default}
-#tab-monthly small{color:var(--nb-muted);font-size:12px;line-height:1.65}
-#tab-monthly .month-head{gap:10px;flex-wrap:wrap}
-#month-through{margin-left:auto;font-variant-numeric:tabular-nums}
-#tab-monthly #month-refresh{background:transparent;padding:4px 8px}
-#month-calendar{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:6px;margin-bottom:14px}
-#month-calendar strong{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--nb-muted);margin:0 0 2px}
-#month-calendar strong::after{content:"";height:1px;flex:1;background:var(--nb-line)}
-#tab-monthly #month-calendar button{position:relative;padding:6px 0;background:var(--nb-paper);border-color:var(--nb-line);color:var(--nb-ink);font-variant-numeric:tabular-nums}
-#tab-monthly #month-calendar .picked::after{content:"";position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:1px;background:var(--ck-amber)}
-#tab-monthly #month-calendar button[aria-current],#tab-monthly #month-attach:enabled{background:var(--ck-action-fill);color:var(--ck-action-ink);border-color:transparent}
-#tab-monthly #month-calendar button[aria-current].picked::after{background:currentColor}
-#month-status{padding:20px 0;color:var(--nb-muted)}
-#month-reading{background:var(--nb-paper);border:1px solid var(--nb-line);border-radius:16px;padding:0 clamp(16px,4vw,36px) 18px;overflow-wrap:anywhere}
-.month-title{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:13px;color:var(--nb-muted);margin-bottom:18px}
-.month-title span:first-child{background:var(--nb-sage);color:var(--nb-sage-ink);font-weight:650;padding:10px 14px 14px;clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%)}
-.month-title strong,#month-reading aside{color:var(--nb-peach-ink);background:var(--nb-peach);border-radius:8px;font:500 13px/1.75 var(--ck-font-body);padding:3px 9px}
-#month-reading aside{margin:12px 0 20px;padding:10px 14px}
-#month-reading h3{font:700 clamp(21px,4vw,28px)/1.45 "Songti SC","STSong",serif;margin:0;text-wrap:balance}
-#month-reading :is(p,li){white-space:pre-wrap;font-size:16px;line-height:1.95;margin:10px 0 16px}
-#month-reading .month-overview{color:var(--nb-sage-ink)}
-#month-reading details{border-top:1px solid var(--nb-line);padding:4px 0}
-#month-reading details[open]{padding-bottom:16px}
-#month-reading summary{display:flex;align-items:baseline;gap:10px;padding:12px 0;line-height:1.6;font-size:17px;cursor:pointer;list-style:none}
-#month-reading summary::-webkit-details-marker{display:none}
-#month-reading summary span{font:600 13px/1.4 ui-monospace,monospace;color:var(--nb-sage-ink)}
-#month-reading summary::after{content:"＋";color:var(--nb-muted);margin-left:auto}
-#month-reading details[open]>summary::after{content:"−"}
-#month-reading h4{font-size:16px;margin:10px 0;color:var(--nb-peach-ink)}
-#month-reading ul{padding-left:21px}
-#month-actions{position:sticky;bottom:0;z-index:3;background:var(--nb-paper);border:1px solid var(--nb-line);box-shadow:var(--ck-shadow-sm);border-radius:16px 16px 0 0;padding:10px 12px calc(9px + env(safe-area-inset-bottom));margin-top:14px}
-#month-picked{display:flex;gap:8px;overflow-x:auto;padding:3px;margin-bottom:7px}
-#tab-monthly #month-picked button{font-size:13px;flex:none;padding:6px 10px;min-height:36px}
-.month-controls{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px}
-#tab-monthly .month-controls button{padding-inline:4px}
-#month-actions small{display:block;margin-top:6px}
-@media(max-width:600px){
-  #month-calendar{grid-template-columns:repeat(5,minmax(0,1fr))}
-  #tab-monthly .month-head{gap:6px}
-  #tab-monthly .ck-notebook-stamp{width:32px;height:32px}
-  #tab-monthly #month-refresh{padding-inline:4px}
-  #month-reading :is(p,li){font-size:15px}
+#tab-monthly{max-width:1200px;margin:0 auto;padding:0 0 12px;min-width:0;border-radius:16px}
+#tab-monthly :is(h1,h2,h3,p,ul){margin:0}
+#tab-monthly .layout{width:min(1100px,100% - 48px)}
+#tab-monthly .month-main{min-height:calc(100dvh - 100px)}
+#tab-monthly .brand h1{padding:0;border:0}
+#tab-monthly .brand h1::after{display:none}
+#tab-monthly .body p,#tab-monthly .body li{margin:0 0 14px}
+#tab-monthly #month-title{max-width:18em;line-height:1.5;font-size:clamp(23px,2.5vw,32px);border:0;padding:0}
+#tab-monthly #month-seal{flex:none}
+#tab-monthly .title-row{align-items:flex-start}
+#tab-monthly #month-status:empty{display:none}
+#tab-monthly #month-status{padding:20px 8px;color:var(--muted);overflow-wrap:anywhere}
+#tab-monthly #month-refresh{font-size:13px;color:var(--muted);padding:0 6px}
+#tab-monthly #month-through{font-size:12px;white-space:nowrap}
+#tab-monthly .month-row small{max-width:130px}
+#tab-monthly .month-reference{display:block;color:var(--muted);font-size:12px;margin:8px 0}
+#tab-monthly #month-hint{white-space:nowrap}
+#tab-monthly #month-picked{min-width:0}
+#tab-monthly #month-draft-status{line-height:1.7}
+#tab-monthly dialog{margin:auto}
+#tab-monthly dialog::backdrop{backdrop-filter:blur(2px)}
+#tab-monthly .attachment .preview{user-select:text}
+@media(max-width:919px){
+ #tab-monthly .layout{width:calc(100% - 28px)}
+ #tab-monthly #month-journal,#tab-monthly #month-through{display:none}
+ #tab-monthly .month-main{min-height:calc(100dvh - 90px)}
+ #tab-monthly #month-status{padding-inline:0}
 }
-@media(max-height:480px){#month-actions{position:static}}
+@media(max-width:640px){
+ #tab-monthly #month-title{font-size:24px;letter-spacing:.02em}
+ #tab-monthly .cover-type{padding:20px 18px}
+ #tab-monthly dialog{margin:auto 0 0}
+ #tab-monthly #month-attach{padding-inline:12px}
+ #tab-monthly #month-hint{display:none}
+ #tab-monthly .month-row small{max-width:220px}
+}
+@media(max-width:370px){#tab-monthly #month-title{font-size:22px}}
+@media(max-width:300px){#tab-monthly #month-theme{display:none}}
+@media(max-height:480px){#tab-monthly #month-actions{position:static}}
