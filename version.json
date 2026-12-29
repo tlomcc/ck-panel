@@ -1,10 +1,10 @@
 {
-  "version": "chat-v475-moonlit",
+  "version": "chat-v476-duet",
   "notes": [
-    "暗色模式换成墨蓝底和湖青气泡，聊天、侧栏、任务中心和工具页统一配色。",
-    "时间、发送键和确认弹窗更清晰。刷新后从启动页开始沿用上次选择的明暗模式。"
+    "侧栏里的 Codex 移到聊天下方，轻微偏移也能点开。",
+    "换上小螃蟹与手写线，更新明暗界面、导航图标和输入区，让长消息更好读。"
   ],
-  "short_version": "v475",
-  "cache_name": "ck-panel-shell-v489-chat-v475-moonlit",
-  "updated_at": "2026-12-29T12:54:21+08:00"
+  "short_version": "v476",
+  "cache_name": "ck-panel-shell-v490-chat-v476-duet",
+  "updated_at": "2026-12-29T13:22:41+08:00"
 }

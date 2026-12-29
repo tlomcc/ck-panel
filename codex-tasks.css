@@ -4,8 +4,8 @@
 .cx-overlay{
   --cx-1:var(--ck-space-1);--cx-2:var(--ck-space-2);--cx-3:var(--ck-space-3);--cx-4:var(--ck-space-4);--cx-5:var(--ck-space-5);--cx-6:var(--ck-space-6);
   --cx-fz-xs:12px;--cx-fz-sm:13px;--cx-fz-md:15px;--cx-fz-lg:16px;--cx-fz-xl:20px;
-  --cx-r:var(--ck-radius-sm);--cx-r-card:var(--ck-radius-md);--cx-r-dialog:var(--ck-radius-lg);--cx-r-pill:var(--ck-radius-pill);--cx-r-rail:6px;
-  --cx-tap:44px;--cx-ctl:44px;--cx-field:44px;--cx-fz-field:var(--cx-fz-lg);--cx-head-h:48px;--cx-pad:var(--cx-4);--cx-col:860px;--cx-sidebar-width:0px;
+  --cx-r:10px;--cx-r-card:15px;--cx-r-dialog:var(--ck-radius-lg);--cx-r-pill:var(--ck-radius-pill);--cx-r-rail:6px;
+  --cx-tap:44px;--cx-ctl:44px;--cx-field:44px;--cx-fz-field:var(--cx-fz-lg);--cx-head-h:48px;--cx-pad:var(--cx-4);--cx-col:800px;--cx-sidebar-width:0px;
   --cx-question:#7655ae;--cx-question-wash:#f2edf9;--cx-danger-ink:#983d3d;--cx-danger-wash:#fff1f1;--cx-warn-ink:#7d5416;--cx-warn-wash:var(--ck-amber-wash);--cx-on-danger:#ffffff;
   --cx-scrim:rgba(0,0,0,.4);--cx-scrim-dialog:rgba(0,0,0,.45);--cx-note:var(--ck-muted);--cx-accent-ink:var(--ck-action-fill);
   --cx-z-item:0;--cx-z-dock:1;--cx-z-pop:3;--cx-z-rail:4;--cx-z-raised:5;--cx-z-nav:6;--cx-z-backdrop:7;--cx-z-drawer:8;--cx-z-toast:9;--cx-z-menu:10;--cx-z-root:200010;
@@ -66,7 +66,7 @@ body.cx-open{position:fixed!important;inset:0;width:100%;height:100%}
 /* ── 4 头部 ─────────────────────────────────────────── */
 .cx-head{display:flex;align-items:center;gap:var(--cx-1);flex-shrink:0;min-height:calc(var(--cx-head-h) + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(var(--cx-2),env(safe-area-inset-right)) 0 max(var(--cx-2),env(safe-area-inset-left));border-bottom:1px solid var(--ck-line);background:var(--ck-surface)}
 .cx-head .btn{padding:0 var(--cx-2);border-color:transparent;background:transparent;color:var(--ck-text-soft)}
-.cx-head .cx-engine{min-width:48px;border-color:var(--ck-line-strong);color:var(--ck-text)}
+.cx-head .cx-engine{min-width:48px;border-color:transparent;background:var(--ck-accent-wash);color:var(--ck-accent-strong)}
 .cx-notice-tools{display:contents}
 .cx-head #cx-new{order:2;padding:0;color:var(--cx-accent-ink);font:400 var(--cx-fz-xl)/1 var(--ck-font-body)}
 .cx-brand{order:1;flex:1;min-width:0;padding-left:var(--cx-2)}
@@ -182,7 +182,7 @@ body.cx-open{position:fixed!important;inset:0;width:100%;height:100%}
 @media(hover:hover){.cx-task-notice:hover{filter:brightness(.97)}}
 
 /* ── 8 对话区 ───────────────────────────────────────── */
-.cx-feed-area{position:relative;display:flex;flex:1;min-width:0;min-height:0}
+.cx-feed-area{background:var(--ck-bg);position:relative;display:flex;flex:1;min-width:0;min-height:0}
 .cx-feed{flex:1;min-width:0;min-height:0;padding:var(--cx-4) var(--cx-pad) var(--cx-4);overflow:auto;overscroll-behavior:contain;scroll-behavior:auto;scrollbar-gutter:stable;background:var(--ck-surface)}
 .cx-feed>*{max-width:var(--cx-col);margin-inline:auto}
 .cx-empty{display:flex;flex-direction:column;align-items:center;gap:var(--cx-2);max-width:280px;padding-top:min(25vh,160px);text-align:center}
@@ -194,8 +194,8 @@ body.cx-open{position:fixed!important;inset:0;width:100%;height:100%}
 .cx-item-head strong{font-weight:600}
 .cx-item-head time{font-variant-numeric:tabular-nums;white-space:nowrap}
 .cx-item-head .cx-copy{margin:-16px 0 0 auto;padding-top:var(--cx-4)}
-.cx-text{font-size:var(--cx-fz-md);line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
-.cx-item-userMessage{margin-top:var(--cx-1);padding:var(--cx-3);border:1px solid var(--ck-user-bubble-border);border-radius:var(--cx-r-card);background:var(--ck-user-bubble)}
+.cx-text{font-size:clamp(15px,4.1vw,16px);line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.cx-item-userMessage{margin-top:var(--cx-1);padding:var(--cx-3);border:1px solid var(--ck-user-bubble-border);border-radius:var(--cx-r-card) var(--cx-r-card) 5px var(--cx-r-card);background:var(--ck-user-bubble)}
 /* 首个子节点固定下移一格：连同对话区顶部内边距共 32px，正好让出一条浮动任务细条（距顶 6px + 高 24px），未滚动时首行不被盖住。
    用外边距而不是内边距：跳转定位以内边距为阅读线，不能变；固定值，细条出现/消失时内容不跳动 */
 .cx-feed>:first-child,.cx-feed>.cx-item-userMessage:first-child{margin-top:var(--cx-4)}
@@ -332,7 +332,7 @@ button.cx-live-progress-head::before{content:"";position:absolute;inset:-6px 0}
 .cx-live-progress-row{display:flex;justify-content:space-between;gap:var(--cx-3);margin:0;padding:var(--cx-1) 0;text-align:right;overflow-wrap:anywhere}
 .cx-live-progress-row>span{flex:none;color:var(--ck-muted);text-align:left}
 .cx-scheduled-atts{display:block;margin-top:var(--cx-1);overflow-wrap:anywhere}
-.cx-compose{position:relative;z-index:var(--cx-z-dock);display:flex;flex-direction:column;flex-shrink:0;padding:var(--cx-2) max(var(--cx-3),env(safe-area-inset-right)) calc(var(--cx-2) + env(safe-area-inset-bottom)) max(var(--cx-3),env(safe-area-inset-left));border-top:1px solid var(--ck-line);background:var(--ck-surface)}
+.cx-compose{position:relative;z-index:var(--cx-z-dock);display:flex;flex-direction:column;flex-shrink:0;padding:var(--cx-2) max(var(--cx-3),env(safe-area-inset-right)) calc(var(--cx-2) + env(safe-area-inset-bottom)) max(var(--cx-3),env(safe-area-inset-left));border-top:1px solid transparent;background:var(--ck-bg)}
 .cx-compose.cx-dragover{background:var(--ck-accent-wash)}
 .cx-compose.cx-dragover :is(.cx-input-row,.cx-compose-bar){border-color:var(--ck-accent-strong);border-style:dashed}
 .cx-attachments{display:flex;flex-wrap:nowrap;gap:var(--cx-2);width:100%;max-width:var(--cx-col);margin-bottom:var(--cx-2);padding-bottom:2px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}

@@ -421,27 +421,15 @@ body.dark .open-entry-btn{background:#1d202b;border-color:#343846;color:#7fd18a}
 body.dark .console-card .mini-list::-webkit-scrollbar-thumb,
 body.dark .search-results::-webkit-scrollbar-thumb{background:#4a5160}
 
-/* Premium cold theme override */
+/* Shared colors come from tokens.css. */
 body{
-  --ck-bg:#eef3f8;
-  --ck-bg-soft:#f5f8fc;
-  --ck-surface:#ffffff;
-  --ck-surface-2:#f8fbff;
-  --ck-surface-3:#edf3fa;
-  --ck-text:#111827;
-  --ck-text-soft:#314154;
-  --ck-muted:#6b7a8e;
-  --ck-faint:#9aa8b8;
-  --ck-border:#d9e2ee;
-  --ck-border-strong:#c5d2e2;
-  --ck-accent:#2563eb;
-  --ck-accent-strong:#0f4fd6;
-  --ck-accent-soft:#e6f0ff;
-  --ck-accent-rgb:37,99,235;
-  --ck-cyan:#0891b2;
-  --ck-danger:#dc2626;
-  --ck-shadow:0 18px 45px rgba(20,35,55,.08);
-  --ck-shadow-soft:0 8px 24px rgba(20,35,55,.06);
+  --ck-surface-2:var(--ck-surface-raised);
+  --ck-surface-3:var(--ck-surface-soft);
+  --ck-border:var(--ck-line);
+  --ck-border-strong:var(--ck-line-strong);
+  --ck-cyan:var(--ck-blue);
+  --ck-shadow:var(--ck-shadow-md);
+  --ck-shadow-soft:var(--ck-shadow-sm);
   background:linear-gradient(180deg,var(--ck-bg-soft) 0%,var(--ck-bg) 100%);
   color:var(--ck-text);
   color-scheme:light;
@@ -1127,29 +1115,7 @@ body.dark .panel-update-confirm{
   color:#111827;
 }
 
-/* Mint cream theme */
-body{
-  --ck-bg:#f7f1e6;
-  --ck-bg-soft:#fffbf3;
-  --ck-surface:#fffdf7;
-  --ck-surface-2:#fbf8ef;
-  --ck-surface-3:#eef8f0;
-  --ck-text:#22342f;
-  --ck-text-soft:#455f57;
-  --ck-muted:#7a9088;
-  --ck-faint:#a9b8b0;
-  --ck-border:#e5dccd;
-  --ck-border-strong:#d4c8b7;
-  --ck-accent:#58bfa5;
-  --ck-accent-strong:#3a9f86;
-  --ck-accent-soft:#e5f7ef;
-  --ck-accent-rgb:88,191,165;
-  --ck-cyan:#9bd9c6;
-  --ck-danger:#df6c6c;
-  --ck-shadow:0 18px 42px rgba(82,104,91,.09);
-  --ck-shadow-soft:0 8px 24px rgba(82,104,91,.07);
-  background:linear-gradient(180deg,#fffbf3 0%,#f7f1e6 100%)!important;
-}
+
 
 
 .nav-item.active{
@@ -1205,28 +1171,7 @@ body.dark .graph-hero p{
   background:linear-gradient(90deg,var(--ck-accent-strong),var(--ck-cyan))!important;
 }
 
-/* Fresh green folio theme */
-body{
-  --ck-bg:#eef7f2;
-  --ck-bg-soft:#f8fbf7;
-  --ck-surface:#ffffff;
-  --ck-surface-2:#fbfdfb;
-  --ck-surface-3:#edf8f1;
-  --ck-text:#1f2d28;
-  --ck-text-soft:#40534b;
-  --ck-muted:#7f8f88;
-  --ck-faint:#aab7b0;
-  --ck-border:#e2ece6;
-  --ck-border-strong:#cfddd5;
-  --ck-accent:#52c596;
-  --ck-accent-strong:#24956d;
-  --ck-accent-soft:#e8f8ef;
-  --ck-accent-rgb:82,197,150;
-  --ck-cyan:#a9dec9;
-  --ck-shadow:0 18px 42px rgba(46,86,70,.08);
-  --ck-shadow-soft:0 8px 24px rgba(46,86,70,.055);
-  background:linear-gradient(180deg,#f8fbf7 0%,#eef7f2 100%)!important;
-}
+
 
 
 

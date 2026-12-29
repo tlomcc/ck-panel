@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v475-moonlit';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v476-duet';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -9394,9 +9394,12 @@ function chatAttachDrawerDismiss(){
 }
 function ckAttachDrawerDismiss(drawer,mask,isOpen,dismiss,blankSelector){
   if(drawer.__ckDismissReset)return;
-  var gesture=null,suppressClickUntil=0,blankClickMoved=false;
+  var gesture=null,tap=null,suppressClickUntil=0,blankClickMoved=false;
+  // A thumb can drift on its way up. Only capture deliberate swipes.
+  var dragThreshold=drawer.id==='side-drawer'?18:8;
   function reset(){
     var old=gesture;gesture=null;
+    if(!old||old.committed)tap=null;
     if(old&&old.committed)suppressClickUntil=Date.now()+400;
     drawer.style.removeProperty('transition');
     drawer.style.removeProperty('transform');
@@ -9406,6 +9409,37 @@ function ckAttachDrawerDismiss(drawer,mask,isOpen,dismiss,blankSelector){
   }
   drawer.__ckDismissReset=reset;
   drawer.inert=!isOpen();
+  var launch=drawer.querySelector('.side-codex');
+  if(launch){
+    // Some mobile browsers omit click after a small sideways movement.
+    // Consume only a short, single-touch release over the same visible button.
+    launch.addEventListener('touchstart',function(e){
+      var t=e.touches[0];
+      tap=e.touches.length===1?{x:t.clientX,y:t.clientY,at:e.timeStamp,id:t.identifier}:null;
+    },{passive:true});
+    function cancelTap(){tap=null}
+    document.addEventListener('touchstart',function(e){if(e.touches.length>1)cancelTap()},{passive:true,capture:true});
+    function withinTap(t){
+      return tap&&t&&tap.id===t.identifier&&Math.hypot(t.clientX-tap.x,t.clientY-tap.y)<dragThreshold;
+    }
+    launch.addEventListener('touchmove',function(e){
+      var t=e.touches[0];
+      if(e.touches.length!==1||!withinTap(t))cancelTap();
+      else if(e.cancelable&&Math.abs(t.clientX-tap.x)>Math.abs(t.clientY-tap.y)*2)e.preventDefault();
+    },{passive:false});
+    launch.addEventListener('touchcancel',cancelTap);
+    launch.addEventListener('pointercancel',cancelTap);
+    launch.addEventListener('touchend',function(e){
+      var t=e.changedTouches[0];
+      var activate=withinTap(t)&&e.timeStamp-tap.at<450&&!e.touches.length&&e.cancelable&&
+        !e.defaultPrevented&&isOpen()&&launch.contains(document.elementFromPoint(t.clientX,t.clientY));
+      cancelTap();
+      if(activate){
+        e.preventDefault(); // Suppress the compatibility click before opening the overlay.
+        launch.click();
+      }
+    },{passive:false});
+  }
   function start(e,point){
     if(gesture)finish(true);
     if(!isOpen()||!point)return;
@@ -9413,6 +9447,8 @@ function ckAttachDrawerDismiss(drawer,mask,isOpen,dismiss,blankSelector){
     if(e.target.closest('input,textarea,select,[contenteditable="true"]'))return;
     if(e.pointerType==='mouse'&&e.button!==0)return;
     if(e.isPrimary===false)return;
+    // A new primary press cannot be the synthetic click from the previous drag.
+    suppressClickUntil=0;
     gesture={x:point.clientX,y:point.clientY,dx:0,lastX:point.clientX,lastAt:Date.now(),velocity:0,width:drawer.getBoundingClientRect().width,committed:false,pointerId:e.pointerId};
   }
   function move(e,point){
@@ -9421,7 +9457,7 @@ function ckAttachDrawerDismiss(drawer,mask,isOpen,dismiss,blankSelector){
     var dx=point.clientX-g.x,dy=point.clientY-g.y;
     if(Math.max(Math.abs(dx),Math.abs(dy))>=8)blankClickMoved=true;
     if(!g.committed){
-      if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
+      if(Math.max(Math.abs(dx),Math.abs(dy))<dragThreshold)return;
       // Lock to the first clear direction so vertical list scrolling stays native.
       if(dx>=0||Math.abs(dx)<=Math.abs(dy)*1.2){reset();return;}
       if(!e.cancelable){reset();return;}
@@ -9459,7 +9495,7 @@ function ckAttachDrawerDismiss(drawer,mask,isOpen,dismiss,blankSelector){
     drawer.addEventListener('touchcancel',function(){finish(true)},{passive:true});
   }
   drawer.addEventListener('click',function(e){
-    if(Date.now()<=suppressClickUntil){
+    if(e.detail!==0&&Date.now()<=suppressClickUntil){
       e.preventDefault();e.stopImmediatePropagation();return;
     }
     if(blankClickMoved||!isOpen())return;
@@ -12641,7 +12677,7 @@ function apiConfigStats(){
 }
 function apiPageHeadHtml(title,subtitle,actionHtml){
   var s=apiConfigStats();
-  return '<div class="api-page-head"><span class="ck-page-stamp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v5m8-5v5M6 8h12v4a6 6 0 0 1-12 0Zm6 10v4M9 12v1m6-1v1"/></svg></span><div class="api-page-title"><h2>'+esc(title)+'</h2><p>'+esc(subtitle)+'</p><div class="api-page-stats">'+
+  return '<div class="api-page-head"><span class="ck-page-stamp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H7a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h10q4 0 4-4v-5M7 9h5M7 15h1m4 0h5"/><rect class="side-pixel" x="17" y="3" width="4" height="4" rx=".55" stroke="none" fill="currentColor"/></svg></span><div class="api-page-title"><h2>'+esc(title)+'</h2><p>'+esc(subtitle)+'</p><div class="api-page-stats">'+
     '<span>'+s.providers+' 供应商</span><span>'+s.configured+'/'+s.total+' 已绑定</span><span>'+s.models+' 模型</span>'+
     '</div></div><div class="api-page-actions">'+(actionHtml||'')+'</div></div>';
 }

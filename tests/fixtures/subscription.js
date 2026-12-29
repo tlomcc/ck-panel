@@ -177,7 +177,8 @@
   $('ck-sub-refresh').click();await wait(()=>!$('ck-sub-refresh').disabled);
   if(mode==='unavailable'){state.activity.state='remembering';$('ck-sub-refresh').click();await wait(()=>!$('ck-sub-refresh').disabled);error=true;$('ck-sub-refresh').click();await wait(()=>!$('ck-sub-error').hidden)}
   const text=$('ck-sub-inline').textContent;
-  assert(text.includes('小克')&&text.includes('5h 16%'),'memory status and quota are both visible');
+  const expected={remembering:'小克记忆中',yielding:'本次记忆收尾中',memory_paused:'主动记忆已暂停',needs_review:'小克记忆内容超限',unavailable:'小克记忆状态暂不可用'};
+  assert(text.includes(expected[mode])&&text.includes('5h 16%'),'memory status and quota are both visible');
   assert(!$('chat-send-btn').disabled,'normal send remains available');
   if(mode==='unavailable')assert(text.includes('状态暂不可用')&&!text.includes('记忆中'),'lost connection does not show stale processing as live');
   return {mode,text};

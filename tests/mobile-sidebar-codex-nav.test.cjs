@@ -54,6 +54,7 @@ async function runBrowserChecks() {
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 
   const viewports = [
+    { name: 'landscape-touch', width: 812, height: 375, dark: false },
     { name: 'mobile-320-light', width: 320, height: 568, dark: false },
     { name: 'mobile-390-light', width: 390, height: 844, dark: false },
     { name: 'mobile-390-dark', width: 390, height: 844, dark: true },
@@ -65,6 +66,7 @@ async function runBrowserChecks() {
       const ctx = await browser.newContext({
         viewport: { width: vp.width, height: vp.height },
         serviceWorkers: 'block',
+        hasTouch: vp.width < 1000, isMobile: vp.width < 1000,
         reducedMotion: vp.dark ? 'reduce' : 'no-preference',
       });
       await ctx.addInitScript((dark) => {
@@ -153,7 +155,7 @@ async function runBrowserChecks() {
         }
         return { problems, overflow: nav.scrollHeight - nav.clientHeight };
       });
-      assert.deepEqual(layout, { problems: [], overflow: 0 }, vp.name);
+      if (vp.height >= 568) assert.deepEqual(layout, { problems: [], overflow: 0 }, vp.name);
       const scene = drawer.locator('.side-scenery');
       await scene.click();
       assert.equal(await page.locator('body.dark').count(), vp.dark ? 0 : 1);
@@ -190,7 +192,14 @@ async function runBrowserChecks() {
       // 3. Verify Codex sidebar button is visible, inside viewport, and unoccluded at its center point
       const codexBtn = page.locator('#side-drawer button:has-text("Codex")');
       await codexBtn.waitFor({ state: 'visible', timeout: 5000 });
-      await codexBtn.scrollIntoViewIfNeeded();
+      // The whole row must already be reachable. Locator.click auto-scrolls.
+      const rect = await codexBtn.boundingBox();
+      assert(rect.y >= 0 && rect.y + rect.height <= vp.height && rect.height >= 44);
+      assert(await codexBtn.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return [.07, .3, .55, .94].every(x =>
+          el.contains(document.elementFromPoint(r.left + r.width*x, r.top + r.height/2)));
+      }));
       const hit = await codexBtn.evaluate((el) => {
         const r = el.getBoundingClientRect();
         const cx = r.left + r.width / 2;
@@ -208,7 +217,26 @@ async function runBrowserChecks() {
       assert(hit.clickable, `${vp.name}: Codex button occluded by ${hit.topDesc}`);
 
       // 4. Real click on Codex button and verify Codex workspace opens
-      await codexBtn.click();
+      if (vp.width >= 1000) {
+        await codexBtn.click();
+      } else {
+        const cdp = await ctx.newCDPSession(page);
+        const x = Math.round(rect.x + rect.width * (vp.dark ? .94 : .31));
+        const y = Math.round(rect.y + rect.height/2);
+        const move = (type, dx) => cdp.send('Input.dispatchTouchEvent', {
+          type, touchPoints: dx == null ? [] : [{x:x+dx, y}]
+        });
+        if (vp.dark) {
+          // A partial swipe must not open the workspace or swallow the next tap.
+          await move('touchStart', 0);
+          await move('touchMove', -21);
+          await move('touchEnd');
+          assert(await drawer.evaluate(el => el.classList.contains('open')));
+        }
+        await move('touchStart', 0);
+        await move('touchMove', vp.width === 320 ? -16 : -10);
+        await move('touchEnd');
+      }
       await page.waitForFunction(() => document.body.classList.contains('cx-open'), null, { timeout: 5000 });
       const codexVisible = await page.evaluate(() => {
         const exitBtn = document.querySelector('#cx-exit, [id$="exit"]');

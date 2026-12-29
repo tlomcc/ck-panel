@@ -1,18 +1,15 @@
 /* One sheet, two reading widths. At 1152px: 2×32 padding + 2 border
    + (1062×.40) totals + 24 gutter + (1062×.60) daily series. */
 .usage-page{
-  --u-paper:#fff;--u-ink:#152f27;--u-soft:#50695f;--u-jade:#138465;--u-tea:#d3eee2;
-  --u-surface:#f3f8f5;--u-rule:#e0ebe5;--u-other:#81918c;--u-focus:#10654e;
+  --u-paper:var(--ck-surface);--u-ink:var(--ck-text);--u-soft:var(--ck-muted);
+  --u-jade:var(--ck-accent);--u-tea:var(--ck-accent-soft);--u-focus:var(--ck-accent-strong);
+  --u-surface:var(--ck-surface-soft);--u-rule:var(--ck-line);--u-other:#798da1;
   --u-fig:"Avenir Next","Helvetica Neue",Arial,var(--ck-font-body);
   color:var(--u-ink);background:var(--u-paper);border:1px solid var(--u-rule);border-radius:16px;
   font:14px/1.5 var(--ck-font-body);font-variant-numeric:tabular-nums;
   margin:0 auto 24px;padding:24px clamp(20px,2.4vw,32px);max-width:1200px;
 }
-.dark .usage-page{
-  --u-paper:var(--ck-surface);--u-ink:var(--ck-text);--u-soft:var(--ck-muted);
-  --u-jade:var(--ck-accent);--u-tea:var(--ck-accent-soft);--u-focus:var(--ck-accent-strong);
-  --u-surface:var(--ck-surface-soft);--u-rule:var(--ck-line);--u-other:var(--ck-muted);
-}
+.dark .usage-page{--u-other:var(--ck-muted)}
 .usage-page :is(p,h2,h3,dl,dd,dt){margin:0}
 .usage-page [hidden]{display:none!important}
 .usage-page :is(button,select,summary){

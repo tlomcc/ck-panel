@@ -7,27 +7,27 @@
 :root{
   color-scheme:light;
 
-  --ck-bg:#f2f5f2;
-  --ck-bg-soft:#eaf0ec;
+  --ck-bg:#f5f7fa;
+  --ck-bg-soft:#ecf1f6;
   --ck-surface:#ffffff;
-  --ck-surface-soft:#f7f9f7;
-  --ck-surface-raised:#fbfcfb;
+  --ck-surface-soft:#f1f5f8;
+  --ck-surface-raised:#f9fbfd;
   --ck-surface-overlay:rgba(255,255,255,.94);
 
-  --ck-text:#1b2721;
-  --ck-text-soft:#435249;
-  --ck-muted:#66756d;
-  --ck-faint:#65756b;
+  --ck-text:#203047;
+  --ck-text-soft:#40556b;
+  --ck-muted:#56697e;
+  --ck-faint:#596e81;
 
-  --ck-accent:#2f8f62;
-  --ck-accent-strong:#23724d;
-  --ck-accent-soft:#dcefe4;
-  --ck-accent-wash:#edf7f1;
-  --ck-accent-rgb:47,143,98;
-  --ck-action-fill:#287554;
+  --ck-accent:#376674;
+  --ck-accent-strong:#285668;
+  --ck-accent-soft:#d9ebee;
+  --ck-accent-wash:#eaf3f5;
+  --ck-accent-rgb:55,102,116;
+  --ck-action-fill:#315f70;
   --ck-action-ink:#ffffff;
-  --ck-user-bubble:#d5eddd;
-  --ck-user-bubble-border:#bcd9c7;
+  --ck-user-bubble:#ddecf1;
+  --ck-user-bubble-border:#ccdee6;
 
   --ck-blue:#557da8;
   --ck-violet:#8468a2;
@@ -38,10 +38,10 @@
   --ck-topic:#71808d;
   --ck-amber-wash:#f4ecdd;
 
-  --ck-line:#dbe4de;
-  --ck-line-soft:#e8eee9;
-  --ck-line-strong:#c7d4cc;
-  --ck-focus:rgba(47,143,98,.22);
+  --ck-line:#dae3ea;
+  --ck-line-soft:#e7edf2;
+  --ck-line-strong:#bbcbd6;
+  --ck-focus:rgba(55,102,116,.22);
 
   --ck-shadow-xs:0 1px 2px rgba(24,49,36,.035);
   --ck-shadow-sm:0 5px 16px rgba(24,49,36,.055);

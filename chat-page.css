@@ -5,7 +5,7 @@
    ============================================================ */
 
 /* ==== ROOT BEGIN ==== */
-#tab-chat{--ck-chat-fz:14px;--ck-chat-lh:1.6;--ck-chat-col:860px;--ck-chat-bubble-max:86%;--ck-thinking-fz:11px;--ck-thinking-max-width:min(66.6667vw,100%);--ck-thinking-head-h:22px;--ck-chat-meta-fz:10px;--ck-chat-meta-ink:rgba(94,114,102,.64);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#tab-chat{--ck-chat-fz:clamp(15px,4.1vw,16px);--ck-chat-lh:1.7;--ck-chat-col:860px;--ck-chat-bubble-max:86%;--ck-thinking-fz:11px;--ck-thinking-max-width:min(66.6667vw,100%);--ck-thinking-head-h:22px;--ck-chat-meta-fz:11px;--ck-chat-meta-ink:var(--ck-muted);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body.dark #tab-chat,body.theme-dark #tab-chat{--ck-chat-meta-ink:var(--ck-faint)}
 @media (min-width:641px) and (max-width:760px){#tab-chat{--ck-ctl:44px;--ck-head-h:48px;--ck-pad:var(--ck-space-4)}}
 @media (min-width:761px){#tab-chat{--ck-chat-bubble-max:min(80%,640px);--ck-thinking-max-width:66.6667%}}
@@ -111,6 +111,7 @@ body.dark #tab-chat,body.theme-dark #tab-chat{--ck-chat-meta-ink:var(--ck-faint)
    不写 display：操作低/中/高三档由 JS 决定渲染，状态勾、价格由 body 类开关。旧规则几乎全带 !important，所以这里对应属性也带。 */
 #tab-chat .chat-messages .chat-msg-time,
 #tab-chat .chat-messages .chat-msg-meta{
+  opacity:1!important;
   height:auto!important;
   padding:0 4px!important;
   color:var(--ck-chat-meta-ink)!important;
@@ -378,19 +379,32 @@ body.dark #tab-chat .chat-messages .chat-usage-create i{color:var(--ck-amber)!im
 #tab-chat .chat-messages .chat-msg-row.chat-search-match .chat-bubble{outline-color:var(--ck-accent)!important}
 /* ==== A2c END ==== */
 
+body.chat-active #tab-chat .chat-msg-row:not(.pending):not(.send-failed) .chat-bubble.user{
+  --wx-bubble-bg:var(--ck-user-bubble);
+  color:var(--ck-text)!important;background:var(--wx-bubble-bg)!important;
+  border:1px solid var(--ck-user-bubble-border)!important;border-radius:17px 17px 6px 17px!important;
+}
+body.chat-active #tab-chat .chat-bubble.assistant{
+  --wx-bubble-bg:var(--ck-surface);border-color:transparent!important;
+  border-radius:6px 17px 17px 17px!important;
+}
 /* ==== A3a BEGIN ==== */
 /* 输入框一行：外框画在 #chat-input 自身（不加节点）。脚本 chatAutosizeInput 按
    scrollHeight（含内边距、不含边框）写行内高度，所以外框用内描边，不占边框宽度：
    单行 24+10+10=44，多行每行 24，高度与脚本算出的值完全一致。 */
 body.chat-active #tab-chat .chat-compose{
+  background:var(--ck-bg)!important;border-top:0!important;box-shadow:none!important;
   padding-top:8px!important;
   padding-bottom:calc(8px + env(safe-area-inset-bottom))!important;
 }
 @media (max-width:760px){
-  body.chat-active #tab-chat .chat-compose{padding-inline:12px!important}
+  body.chat-active #tab-chat .chat-compose{
+  background:var(--ck-bg)!important;border-top:0!important;box-shadow:none!important;padding-inline:12px!important}
 }
 body.chat-active #tab-chat .chat-compose-row{
   grid-template-columns:var(--ck-tap) minmax(0,1fr) auto!important;
+  background:var(--ck-surface)!important;border-radius:21px!important;
+  padding:4px!important;box-shadow:inset 0 0 0 1px var(--ck-line),var(--ck-shadow-sm)!important;
   gap:8px!important;
   align-items:end!important;
 }
@@ -401,26 +415,32 @@ body.chat-active.chat-editing #tab-chat .chat-compose-row{
 body.chat-active #tab-chat #chat-input{
   min-height:var(--ck-tap)!important;
   max-height:calc(1.5em * 6 + 20px)!important;
-  padding:10px 12px!important;
+  padding:10px 2px!important;
   border:0!important;
   border-radius:12px!important;
-  box-shadow:inset 0 0 0 1px var(--ck-line-strong)!important;
+  background:transparent!important;box-shadow:none!important;color:var(--ck-text)!important;
   outline:0!important;
   font-size:var(--ck-fz-lg)!important;
   line-height:1.5!important;
   -webkit-appearance:none;
   appearance:none;
 }
-body.chat-active #tab-chat #chat-input:focus{
+body.chat-active #tab-chat .chat-compose-row:focus-within{
   box-shadow:inset 0 0 0 1px var(--ck-accent-strong)!important;
 }
 body.chat-active #tab-chat .chat-plus-btn{
+  background:var(--ck-surface-soft)!important;color:var(--ck-accent-strong)!important;border:none!important;
   width:var(--ck-tap)!important;
   min-width:var(--ck-tap)!important;
   height:var(--ck-tap)!important;
   min-height:var(--ck-tap)!important;
 }
+body.chat-active #tab-chat .chat-send:not(.chat-stop-btn){
+  background:var(--ck-action-fill)!important;color:var(--ck-action-ink)!important;
+  border:0!important;box-shadow:none!important;
+}
 body.chat-active #tab-chat .chat-send{
+  border-radius:17px!important;
   width:auto!important;
   min-width:56px!important;
   height:var(--ck-tap)!important;

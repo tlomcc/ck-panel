@@ -1,25 +1,25 @@
 /* Scoped to the reminder tab and its portalled dialogs. */
 :is(#tab-reminders,.rem-dialog-backdrop,.rem-force-backdrop,#ckActionModal.rem-delete-dialog){
   --rm-paper:#fff;
-  --rm-ink:#1d2e50;
-  --rm-muted:#586987;
-  --rm-line:#dfe6f0;
-  --rm-tint:#f2f6fc;
-  --rm-accent:#345ac7;
+  --rm-ink:#203047;
+  --rm-muted:#56697e;
+  --rm-line:#dae3ea;
+  --rm-tint:#f5f7fa;
+  --rm-accent:#315f70;
   --rm-accent-ink:#fff;
-  --rm-soft:#e9efff;
+  --rm-soft:#eaf3f5;
   --rm-period:#923d70;
   --rm-petal:#faedf4;
   --rm-alert:#a33b27;
   --rm-warn:#fff0e7;
-  --rm-start:#deecff;
-  --rm-end:#96bef5;
-  --rm-far:#a3bfee;
-  --rm-ridge:#779ae1;
-  --rm-mid:#527ac5;
-  --rm-near:#355a9c;
-  --rm-ink-hill:#223f7b;
-  --rm-water:#b7d6ff;
+  --rm-start:#e6eff4;
+  --rm-end:#bbd9de;
+  --rm-far:#9dc1ca;
+  --rm-ridge:#81aab6;
+  --rm-mid:#5d8898;
+  --rm-near:#3f6a7a;
+  --rm-ink-hill:#294c60;
+  --rm-water:#c6e0e6;
   --rm-glint:#fff0cf;
   --rm-halo:#fff;
   --rm-birds:#526fa9;
@@ -131,7 +131,7 @@ body.reminders-active #page-memory{
 body.reminders-active .app-header{
   padding-inline:clamp(12px,3vw,44px)!important;margin-bottom:0!important;
 }
-body.reminders-active:not(.dark){background:#f2f6fc}
+body.reminders-active:not(.dark){background:#f5f7fa}
 body.reminders-active.dark{background:#101828}
 #tab-reminders{width:100%;max-width:none;margin:0;padding:0}
 .rem-page{margin:0 auto;width:100%;max-width:1480px;padding:0 clamp(16px,3vw,44px) 64px}
