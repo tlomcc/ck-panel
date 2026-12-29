@@ -1,9 +1,9 @@
 {
-  "version": "chat-v478-touch",
+  "version": "chat-v479-shades",
   "notes": [
-    "修复触屏点按图标、收起菜单或返回页面后仍有底色和边框残留的问题。"
+    "小克戴上了墨镜。桌面、启动页、顶栏、侧栏、关于页和浏览器标签已换上新图标。"
   ],
-  "short_version": "v478",
-  "cache_name": "ck-panel-shell-v492-chat-v478-touch",
-  "updated_at": "2026-12-29T13:44:55+08:00"
+  "short_version": "v479",
+  "cache_name": "ck-panel-shell-v493-chat-v479-shades",
+  "updated_at": "2026-12-29T17:00:22+08:00"
 }
