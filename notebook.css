@@ -150,9 +150,10 @@ body :is(.modal,.eg-detail-panel) :is(h2,h3){color:var(--nb-ink)!important}
 body .empty-state{color:var(--nb-muted)!important}
 body .empty-state::before{width:25px;height:20px;background:var(--nb-tint)!important;border:1px solid var(--nb-line);border-radius:8px 8px 8px 2px;transform:rotate(-7deg)}
 body .brand-mark{background:transparent!important;border:0!important;box-shadow:none!important;overflow:hidden;border-radius:12px!important}
-body .brand-mark img{display:block;width:40px;height:40px}
+body .brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
 body .ck-brand-monogram{background:transparent!important;box-shadow:none!important}
-body .ck-brand-monogram img{display:block;width:96px;height:96px;border-radius:26px}
+body .ck-brand-monogram img{display:block;width:96px;height:96px;margin:0 auto 12px;border-radius:26px}
+body .ck-brand-sheet :is(h2,.ck-brand-motto){text-align:center}
 body .ck-brand-loom,body .ck-brand-thread{display:none!important}
 body .ck-brand-sheet{background:var(--nb-paper)!important}
 body :is(.ck-brand-sheet h2,.ck-brand-motto){color:var(--nb-sage-ink)!important}

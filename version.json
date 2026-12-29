@@ -1,10 +1,9 @@
 {
-  "version": "chat-v476-duet",
+  "version": "chat-v477-ribbon",
   "notes": [
-    "侧栏里的 Codex 移到聊天下方，轻微偏移也能点开。",
-    "换上小螃蟹与手写线，更新明暗界面、导航图标和输入区，让长消息更好读。"
+    "换上抱着小螃蟹的少女图标，侧栏和浏览器标签页也戴上了同款蝴蝶结。"
   ],
-  "short_version": "v476",
-  "cache_name": "ck-panel-shell-v490-chat-v476-duet",
-  "updated_at": "2026-12-29T13:22:41+08:00"
+  "short_version": "v477",
+  "cache_name": "ck-panel-shell-v491-chat-v477-ribbon",
+  "updated_at": "2026-12-29T13:40:01+08:00"
 }

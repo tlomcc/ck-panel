@@ -35,16 +35,6 @@ body:not(.chat-active) .brand-mark{
   font-weight:800;
   letter-spacing:0;
 }
-body:not(.chat-active) .brand-mark::after{
-  content:"";
-  position:absolute;
-  right:-5px;
-  bottom:-7px;
-  width:22px;
-  height:22px;
-  border:1px solid rgba(255,255,255,.26);
-  border-radius:50%;
-}
 body:not(.chat-active) .brand-lockup h1{color:var(--ck-text);font-size:21px;font-weight:680;line-height:1.2;letter-spacing:0}
 body:not(.chat-active) .brand-lockup p{margin-top:3px;color:var(--ck-muted);font-size:11px;line-height:1.2}
 
@@ -302,7 +292,7 @@ body.dark .sub-tab.active{border-bottom-color:var(--ck-accent);color:var(--ck-ac
 @media(max-width:560px){
   body:not(.chat-active) #page-memory{padding-inline:16px}
   body:not(.chat-active) .app-header{min-height:58px;margin-bottom:18px;padding:8px 0}
-  body:not(.chat-active) .brand-mark{width:34px;height:34px}
+  body:not(.chat-active) .brand-mark{flex-basis:34px;width:34px;height:34px}
   body:not(.chat-active) .brand-lockup h1{max-width:110px;overflow:hidden;text-overflow:ellipsis;font-size:16px}
   body:not(.chat-active) .brand-lockup p{display:none}
   body:not(.chat-active) .panel-version-badge{height:26px;padding:5px 7px}

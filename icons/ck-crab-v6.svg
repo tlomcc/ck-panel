@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title>蝴蝶结小蟹</title>
+  <path fill="#ed7959" d="M6 10H26V14H30V18H26V22H24V26H22V22H20V26H18V22H14V26H12V22H10V26H8V22H6V18H2V14H6Z"/>
+  <path fill="#45262c" d="M10 12H12V16H10ZM20 12H22V16H20Z"/>
+  <path fill="#ffc6b1" d="M8 17H12V19H8ZM20 17H24V19H20Z"/>
+  <g transform="translate(23 9) rotate(23)" stroke="#643538" stroke-linejoin="round" stroke-width="1.1">
+    <path fill="#fff1dd" d="M0-1Q-6.4-6.4-6.4 0T0 1Q6.4 6.4 6.4 0T0-1Z"/>
+    <rect x="-1.4" y="-1.6" width="2.8" height="3.2" rx=".9" fill="#ffd0b4"/>
+  </g>
+</svg>

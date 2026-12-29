@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>抱着小螃蟹的少女</title>
+  <defs>
+    <linearGradient id="sakura" x2="0" y2="1">
+      <stop stop-color="#fff0ec"/>
+      <stop offset="1" stop-color="#ffcdd7"/>
+    </linearGradient>
+    <linearGradient id="chestnut" x2=".15" y2="1">
+      <stop stop-color="#985c50"/>
+      <stop offset=".53" stop-color="#78453f"/>
+      <stop offset="1" stop-color="#5c3437"/>
+    </linearGradient>
+    <linearGradient id="peach" x2="0" y2="1">
+      <stop stop-color="#ffdfc9"/>
+      <stop offset=".48" stop-color="#fff4de"/>
+      <stop offset="1" stop-color="#ffe2cb"/>
+    </linearGradient>
+    <linearGradient id="apricot" x2="0" y2="1">
+      <stop stop-color="#ff996f"/>
+      <stop offset="1" stop-color="#eb6b50"/>
+    </linearGradient>
+    <radialGradient id="blush">
+      <stop stop-color="#ff95a0"/>
+      <stop offset="1" stop-color="#ffa6a0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#sakura)" d="M0 0H512V512H0Z"/>
+  <g stroke="#4b2c31" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Bob and cheek line -->
+    <g transform="rotate(-4 256 250)">
+      <path fill="url(#chestnut)" d="M53 256C53 122 125 49 250 49C379 42 453 126 458 235C460 281 451 320 472 342Q471 353 449 359C453 370 463 375 467 376C445 414 382 420 337 405H155C109 421 59 404 43 380Q61 373 64 358Q46 355 39 341C51 326 53 304 53 256Z"/>
+      <path fill="url(#peach)" d="M95 243Q96 126 252 127Q409 127 416 244C430 339 366 386 254 386C151 386 82 340 95 243Z"/>
+      <g stroke="none">
+        <ellipse cx="136" cy="272" rx="55" ry="37" fill="url(#blush)"/>
+        <ellipse cx="375" cy="272" rx="55" ry="37" fill="url(#blush)"/>
+      </g>
+      <path d="M123 279l6-10m11 10 6-10m219 10 6-10m11 10 6-10" stroke="#ef8790" stroke-width="5"/>
+      <!-- The two eyes look just over the shell. -->
+      <g fill="#41272c" stroke="none">
+        <ellipse cx="174" cy="237" rx="19" ry="28"/>
+        <ellipse cx="338" cy="237" rx="19" ry="28"/>
+        <path d="M178 210Q160 216 146 206Q143 225 164 229M334 210Q352 216 366 206Q369 225 348 229"/>
+        <path d="M162 247Q175 253 186 245Q183 258 174 258Q165 258 162 247M326 247Q339 253 350 245Q347 258 338 258Q329 258 326 247" fill="#96534b"/>
+        <circle cx="169" cy="222" r="6.5" fill="#fff9e8"/>
+        <circle cx="333" cy="222" r="6.5" fill="#fff9e8"/>
+      </g>
+      <path fill="none" d="M152 195q13 0 23-7m162 0q10 7 23 7" stroke="#965446" stroke-width="6"/>
+      <!-- Side-swept fringe -->
+      <path d="M118 222Q160 204 207 176L199 202Q248 196 290 131Q317 200 402 228V123H119Z" fill="#f6b596" opacity=".48" stroke="none"/>
+      <path fill="url(#chestnut)" d="M53 256C53 122 125 49 250 49C379 42 453 126 458 235C458 279 442 299 420 313Q421 288 402 260Q391 241 386 202Q317 182 290 117Q265 176 203 190Q213 173 216 155Q174 183 125 207Q120 251 104 279Q93 298 95 315Q59 295 53 256Z"/>
+      <path fill="none" stroke="#583139" stroke-width="7" d="M125 207q4-23 2-34m259 25-3-31"/>
+      <path fill="#c88067" stroke="none" opacity=".8" d="M103 160Q136 95 218 83Q239 81 230 93Q207 101 190 113L182 106Q155 119 146 134L137 128Q125 138 113 160Q103 174 103 160Z"/>
+      <path fill="none" stroke="#edac88" stroke-width="8" opacity=".9" d="M157 114l14-8m-34 24 4-4"/>
+      <!-- Cream ribbon -->
+      <g transform="translate(383 111) rotate(31)" stroke-width="8">
+        <path fill="#fff6df" d="M0-7C-39-39-61-40-60-10Q-65 38-38 30Q-16 25 0 10Q40 41 53 27C62 18 62-27 51-31Q36-39 0-7Z"/>
+        <path d="M-10 5Q-20-2-32-2M10 5Q21-1 31-2" fill="none" stroke="#f4ba9d" stroke-width="7"/>
+        <rect x="-14" y="-15" width="28" height="32" rx="11" fill="#ffdebc"/>
+      </g>
+    </g>
+    <!-- Pixel crab -->
+    <g stroke="#713931" stroke-width="7">
+      <path fill="url(#apricot)" d="M146 290H366V322H410V366H366V422H344V462H322V422H300V462H278V422H234V462H212V422H190V462H168V422H146V366H102V322H146Z"/>
+      <path fill="#45262c" stroke="none" d="M187 321H213V364H187ZM299 321H325V364H299Z"/>
+      <path fill="#ffc4a5" stroke="none" d="M164 370h32v14h-32zm152 0h32v14h-32z"/>
+    </g>
+    <!-- Sleeves and little hands -->
+    <g fill="#f6969e" stroke-width="8">
+      <path d="M83 391C57 399 57 449 96 456Q135 463 156 421L126 382Z"/>
+      <path d="M429 391C455 399 455 449 416 456Q377 463 356 421L386 382Z"/>
+    </g>
+    <g fill="#fff0da" stroke-width="8">
+      <path d="M91 392Q85 373 103 367C105 353 117 348 129 354Q143 341 157 355C173 371 153 405 135 412Q109 424 91 392Z"/>
+      <path d="M421 392Q427 373 409 367C407 353 395 348 383 354Q369 341 355 355C339 371 359 405 377 412Q403 424 421 392Z"/>
+    </g>
+    <path fill="none" stroke="#cb8066" stroke-width="5.5" d="M103 367l-1 10m27-23-5 11m285 2 1 10m-27-23 5 11"/>
+  </g>
+</svg>
