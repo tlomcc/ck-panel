@@ -48,7 +48,7 @@ for(const mode of ['a','b','c'])for(const enabled of [true,false]){
   vm.runInNewContext(choose,sandbox);sandbox.chatChooseQuickFactMode(mode);
   assert(saved.mode===mode&&saved.recall&&closed,'Selecting A/B/C should enable that mode, save, and close the menu');
 }
-assert(script.includes("+'召回 '+quickLabel"),'Quick toggle label must identify current mode');
+assert(script.includes("'召回，'+quickLabel+' '+quickName"),'Quick switch label must identify current mode');
 assert(/name="chat-fact-recall-mode" value="c"/.test(html),'C option missing');
 assert(/\.chat-quick-fact-toggle/.test(fs.readFileSync(path.join(root,'chat-ui.css'),'utf8')),'quick controls need compact chat header styling');
 assert(/chat-quick-fact-toggle/.test(html)&&!/fact-quick-cloud/.test(html),'quick control uses the compact recall split button');
