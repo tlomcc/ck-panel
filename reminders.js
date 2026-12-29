@@ -586,8 +586,7 @@
       if(isItemDue(item,ms))return 0;
       if(item.enabled===false)return 3;
       if(item.completed===true)return 4;
-      if(item.snooze_until_date)return 1;
-      return 2;
+      return 1;
     }
     return (Array.isArray(items)?items.slice():[]).sort(function(a,b){
       var ra=rank(a),rb=rank(b);
@@ -801,6 +800,7 @@
 
   var state={
     booted:false,
+    filter:'all',
     loaded:false,
     busy:false,
     submitting:false,
@@ -937,8 +937,7 @@
     }
     var active=state.items.filter(function(it){return it.enabled!==false&&!it.completed});
     if(active.length>0){
-      var sorted=sortItemsForDisplay(active,nowMs());
-      var next=sorted[0];
+      var next=nextReminder(active);
       var days=diffDaysStr(beijingParts(nowMs()).dateStr,effectiveTriggerDate(next));
       if(days<=3&&days>=0){
         badge.textContent=days===0?'今日':days===1?'明天':days+'天后';
@@ -950,22 +949,154 @@
     badge.className='';
   }
 
+  // The sun doubles as the dial. All instances share the same landscape,
+  // including the live time preview on the editor.
+  function icon(paths){
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';
+  }
   var REM_ICONS={
-    sparkle:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/></svg>',
-    moonPetal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.8A8.2 8.2 0 0 1 9.2 3.8a8.4 8.4 0 1 0 11 11z"/><path d="M16.5 5.2c.6 1.5 1.3 2.2 2.8 2.8-1.5.6-2.2 1.3-2.8 2.8-.6-1.5-1.3-2.2-2.8-2.8 1.5-.6 2.2-1.3 2.8-2.8z"/></svg>',
-    bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5"/><path d="M13.73 20.5a2 2 0 0 1-3.46 0"/><path d="M19.5 4.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6.6-1.4z"/></svg>',
-    calendar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M12 13.3l.7 1.5 1.5.7-1.5.7-.7 1.5-.7-1.5-1.5-.7 1.5-.7.7-1.5z"/></svg>',
-    clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.8v4.5l3 1.8"/></svg>',
-    heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.3s-6.8-4.4-8.8-8.3C1.7 9.1 3.3 5.5 6.8 5.5c2 0 3.5 1.1 5.2 3 1.7-1.9 3.2-3 5.2-3 3.5 0 5.1 3.6 3.6 6.5-2 3.9-8.8 8.3-8.8 8.3z"/></svg>',
-    heroDeco:'<svg class="rem-head-deco" viewBox="0 0 160 160" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="96" cy="72" r="46" stroke-dasharray="4 6"/><path d="M118 42a34 34 0 1 1-48 48 26 26 0 0 0 48-48z"/><path d="M48 38l3 8 8 3-8 3-3 8-3-8-8-3 8-3 3-8z"/><path d="M128 110l2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5z"/></svg>'
+    add:icon('<path d="M5 12h14M12 5v14"/>'),
+    sync:icon('<path d="M20 4v6h-6M4 20v-6h6M19.8 10a8 8 0 0 0-14-3M4.2 14a8 8 0 0 0 14 3"/>'),
+    calendar:icon('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M8 15h3"/>'),
+    clock:icon('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>'),
+    edit:icon('<path d="m15 5 4 4M4 20l4-1L21 6l-4-4L4 15zM13 20h7"/>'),
+    preview:icon('<path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>'),
+    close:icon('<path d="m6 6 12 12M6 18 18 6"/>'),
+    moonPetal:icon('<path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11ZM17 3v6m-3-3h6"/>'),
+    heart:icon('<path d="M12 20C-7 8 7 0 12 7c5-7 19 1 0 13Z"/>'),
+    bell:icon('<path d="M4 17c2-3 2-4 2-8a6 6 0 1 1 12 0c0 4 0 5 2 8zM10 20q2 2 4 0"/>')
   };
 
-  function iconForItem(item){
-    if(item&&item.schedule_type==='menstrual')return REM_ICONS.moonPetal;
-    if(item&&(item.schedule_type==='monthly'||item.schedule_type==='yearly'))return REM_ICONS.calendar;
-    if(item&&item.schedule_type==='interval_days')return REM_ICONS.clock;
-    return REM_ICONS.bell;
+  function landscape(id){
+    var ticks='';
+    for(var i=0;i<60;i++){
+      ticks+='<path transform="rotate('+i*6+')" d="M0 -48v'+(i%5?2:5)+'" opacity="'+(i%5?0.36:0.85)+'"/>';
+    }
+    return '<svg class="rem-scene" viewBox="0 0 300 204" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">'+
+      '<defs>'+
+        '<linearGradient id="rem-sun-'+id+'" x2="0" y2="1"><stop stop-color="#ffeac0"/><stop offset="1" stop-color="#ffab67"/></linearGradient>'+
+        '<linearGradient id="rem-fade-'+id+'"><stop stop-color="white" stop-opacity="0"/><stop offset=".44" stop-color="white"/></linearGradient>'+
+        '<mask id="rem-edge-'+id+'"><rect width="300" height="204" fill="url(#rem-fade-'+id+')"/></mask>'+
+      '</defs>'+
+      '<g transform="translate(202 88)">'+
+        '<circle r="73" fill="none" stroke="var(--rm-halo)" stroke-width=".9" stroke-dasharray="2 4"/>'+
+        '<circle r="61" fill="var(--rm-halo)" opacity=".33"/>'+
+        '<circle r="53" fill="url(#rem-sun-'+id+')"/>'+
+        '<g class="rem-dial" stroke="#633e38" fill="none" stroke-linecap="round">'+ticks+
+          '<path class="rem-hour" stroke-width="3.6" d="M0 4V-24"/>'+
+          '<path class="rem-minute" stroke-width="2.4" d="M0 5V-36"/>'+
+          '<circle r="3.8" fill="#633e38" stroke="none"/>'+
+        '</g>'+
+      '</g>'+
+      '<g fill="none" stroke="var(--rm-birds)" stroke-width="1.6" stroke-linecap="round">'+
+        '<path d="M102 55q5-1 9 3q2-5 8-7M88 69q4-1 7 2q2-4 6-5M123 77q3-1 6 2q1-3 5-5"/>'+
+      '</g>'+
+      '<g mask="url(#rem-edge-'+id+')">'+
+        '<path fill="var(--rm-far)" d="M0 161 Q65 145 91 119L105 116 131 102 146 112 153 111 197 135 232 122 250 121 278 106 300 108V204H0Z"/>'+
+        '<path fill="var(--rm-ridge)" d="M0 189L85 151 120 145 164 131 194 141 211 137Q245 125 264 111L276 111 300 93V204H0Z"/>'+
+        '<path fill="var(--rm-water)" d="M0 159H300V204H0Z"/>'+
+        '<path fill="var(--rm-glint)" d="M154 161h87l-38 2 17 2h-55l24-2zM172 169h44l-18 2h-30zM188 174h36l-22 2zM130 167h28l-16 1zM169 180h49l-32 2z"/>'+
+        '<path fill="var(--rm-mid)" d="M0 185L67 126 103 130 125 141 140 144 185 159H95L82 204H0ZM300 116L274 129 257 143 241 146 214 159H300Z"/>'+
+        '<path fill="var(--rm-near)" d="M0 165 Q79 149 132 167L166 176 113 177 120 180 60 185 0 194ZM300 131L274 146 261 158 238 162 225 169 266 171 254 175 300 178Z"/>'+
+        '<path fill="var(--rm-ink-hill)" d="M47 204L93 198 163 194 187 190 247 183 300 159V204Z"/>'+
+        '<g class="rem-trees" fill="var(--rm-ink-hill)">'+
+          '<path d="M277 177v-11h-12l8-13h-5l7-12h-4l7-15 7 15h-4l7 12h-5l8 13h-11v11zM253 184v-8h-8l6-10h-3l6-15 6 15h-3l6 10h-8v8zM290 169v-9h-7l6-11h-4l6-13 6 13h-4l6 11h-7v9z"/>'+
+        '</g>'+
+      '</g></svg>';
   }
+
+  function setDial(container,time){
+    var p=parseTimeParts(time);
+    container.querySelector('.rem-dial').style.display=time?'':'none';
+    container.querySelector('.rem-hour').setAttribute('transform','rotate('+((p.hour%12)*30+p.minute/2)+')');
+    container.querySelector('.rem-minute').setAttribute('transform','rotate('+(p.minute*6)+')');
+  }
+
+  function showReminderDialog(modal,focusTarget){
+    if(!modal.classList.contains('open'))modal._trigger=document.activeElement;
+    modal.classList.add('open');
+    syncReminderViewport();
+    modal.firstElementChild.scrollTop=0;
+    var touch=root.matchMedia('(pointer: coarse)').matches;
+    var target=touch?modal.firstElementChild:focusTarget;
+    modal.firstElementChild.tabIndex=-1;
+    if(target)target.focus({preventScroll:true});
+  }
+
+  function hideReminderDialog(modal){
+    if(!modal)return;
+    modal.classList.remove('open');
+    var target=modal._trigger;
+    modal._trigger=null;
+    if(target&&target.isConnected&&!document.querySelector('.rem-force-backdrop.open')){
+      target.focus({preventScroll:true});
+    }
+  }
+
+
+  function bindReminderDialogs(){
+    document.addEventListener('keydown',function(e){
+      if(e.isComposing||e.defaultPrevented||document.querySelector('#ckActionModal.show'))return;
+      var modal=document.querySelector('.rem-force-backdrop.open')||document.querySelector('.rem-dialog-backdrop.open');
+      if(!modal)return;
+      if(e.key==='Escape'){
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if(modal.id==='ck-rem-mlog-modal')closeMenstrualLogModal();
+        else if(modal.id==='ck-reminder-editor-modal')closeEditorModal();
+        else if(state.forcePreviewItem)closeForceModal();
+        else shakeForceCard('请先回复这条提醒。');
+        return;
+      }
+      if(e.key!=='Tab')return;
+      var controls=Array.from(modal.querySelectorAll('button,input,textarea,summary')).filter(function(el){
+        return !el.disabled&&el.tabIndex>=0&&el.getClientRects().length;
+      });
+      var first=controls[0],last=controls[controls.length-1];
+      if(!controls.includes(document.activeElement)||document.activeElement===(e.shiftKey?first:last)){
+        e.preventDefault();
+        ((e.shiftKey?last:first)||modal.firstElementChild).focus();
+      }
+    },true);
+
+    if(root.visualViewport){
+      root.visualViewport.addEventListener('resize',syncReminderViewport);
+      root.visualViewport.addEventListener('scroll',syncReminderViewport);
+    }
+  }
+
+  function syncReminderViewport(){
+    var vv=root.visualViewport;
+    if(!vv)return;
+    document.querySelectorAll('.rem-force-backdrop.open,.rem-dialog-backdrop.open').forEach(function(modal){
+      modal.style.setProperty('--rm-view-top',(vv.scale===1?vv.offsetTop:0)+'px');
+      modal.style.setProperty('--rm-view-height',(vv.scale===1?vv.height:root.innerHeight)+'px');
+    });
+  }
+
+  function updateReplyAction(){
+    var item=state.forcePreviewItem||state.items.find(function(it){return it.id===state.forceItemId});
+    if(!item)return;
+    var reply=$('ck-rem-force-input').value.trim();
+    var matched=reply===activeConfirmPhrase(item);
+    var verb=!reply?'提交回复':!matched?'明天 '+(item.remind_time||DEFAULT_REMIND_TIME)+' 再提醒':
+      item.schedule_type==='menstrual'?(item.menstrual.phase==='on_period'?'记录结束日期':'记录开始日期'):'确认完成';
+    var btn=$('ck-rem-force-submit');
+    btn.textContent=(state.forcePreviewItem?'演练 · ':'')+verb;
+    btn.classList.toggle('is-defer',!!reply&&!matched);
+  }
+
+  async function confirmRemoval(message,title){
+    if(typeof root.ckConfirmDialog!=='function')return root.confirm(message);
+    var modal=$('ckActionModal');
+    modal.classList.add('rem-delete-dialog');
+    try{
+      return await root.ckConfirmDialog(message,{title:title,confirmText:'删除',danger:true});
+    }finally{
+      modal.classList.remove('rem-delete-dialog');
+    }
+  }
+
 
   function buildForceModalOnce(){
     if($('ck-reminder-force-modal'))return;
@@ -977,22 +1108,26 @@
     wrap.setAttribute('aria-labelledby','ck-rem-force-title');
     wrap.innerHTML=
       '<div class="rem-force-card" id="ck-rem-force-card">'+
-        '<div class="rem-force-hero">'+
-          '<div class="rem-force-preview-bar" id="ck-rem-force-preview-bar" hidden>'+
-            '<span>演练预览模式 · 提交不会修改真实提醒日期</span>'+
-            '<button type="button" class="rem-btn rem-btn-sm" id="ck-rem-force-preview-close">退出预览</button>'+
-          '</div>'+
-          '<div class="rem-force-top">'+
-            '<span class="rem-force-pill" id="ck-rem-force-pill">到点强制提醒</span>'+
-            '<span class="rem-force-counter" id="ck-rem-force-counter"></span>'+
-          '</div>'+
-          '<div class="rem-force-center">'+
-            '<div class="rem-force-emblem" id="ck-rem-force-emblem">'+REM_ICONS.bell+'</div>'+
-            '<h3 class="rem-force-title" id="ck-rem-force-title"></h3>'+
-            '<div class="rem-force-meta" id="ck-rem-force-meta"></div>'+
+        '<div class="rem-force-preview-bar" id="ck-rem-force-preview-bar" hidden>'+
+          '<span>演练不会更改提醒</span>'+
+          '<button type="button" class="rem-btn rem-btn-text" id="ck-rem-force-preview-close">退出预览</button>'+
+        '</div>'+
+        '<div class="rem-landscape rem-force-sky">'+landscape('force')+
+          '<div class="rem-sky-copy">'+
+            '<span class="rem-next-kicker">'+REM_ICONS.bell+'<span id="ck-rem-force-kind"></span></span>'+
+            '<strong id="ck-rem-force-time"></strong>'+
+            '<div id="ck-rem-force-day"></div>'+
           '</div>'+
         '</div>'+
         '<div class="rem-force-body">'+
+          '<div class="rem-force-top">'+
+            '<span class="rem-force-pill" id="ck-rem-force-pill"></span>'+
+            '<span class="rem-force-counter" id="ck-rem-force-counter"></span>'+
+          '</div>'+
+          '<h3 class="rem-force-title" id="ck-rem-force-title"></h3>'+
+          '<div class="rem-force-meta" id="ck-rem-force-meta"></div>'+
+
+
           '<div class="rem-force-menstrual-info" id="ck-rem-force-menstrual-info" hidden></div>'+
           '<div class="rem-force-note" id="ck-rem-force-note" hidden></div>'+
           '<div class="rem-force-prev" id="ck-rem-force-prev" hidden></div>'+
@@ -1002,7 +1137,7 @@
               '<label for="ck-rem-force-event-date" id="ck-rem-force-date-label">实际日期</label>'+
               '<input type="date" id="ck-rem-force-event-date" />'+
             '</div>'+
-            '<input type="text" class="rem-force-input" id="ck-rem-force-input" autocomplete="off" spellcheck="false" enterkeyhint="done" />'+
+            '<input type="text" class="rem-force-input" aria-label="提醒回复" aria-describedby="ck-rem-force-rule" id="ck-rem-force-input" autocomplete="off" spellcheck="false" enterkeyhint="done" />'+
             '<div class="rem-force-feedback" id="ck-rem-force-feedback" aria-live="polite"></div>'+
             '<button type="submit" class="rem-btn rem-btn-primary rem-force-submit" id="ck-rem-force-submit">提交确认</button>'+
           '</form>'+
@@ -1021,15 +1156,8 @@
       e.preventDefault();
       handleForceSubmit();
     });
-    document.addEventListener('keydown',function(e){
-      if(!wrap.classList.contains('open'))return;
-      if(e.key==='Escape'){
-        if(state.forcePreviewItem){closeForceModal();return}
-        e.preventDefault();
-        e.stopPropagation();
-        shakeForceCard('当前为强制提醒，需在输入框提交后才能继续。');
-      }
-    },true);
+    $('ck-rem-force-input').addEventListener('input',updateReplyAction);
+    bindReminderDialogs();
   }
 
   function buildMenstrualLogModalOnce(){
@@ -1044,7 +1172,7 @@
       '<div class="rem-dialog-card rem-mlog-card">'+
         '<div class="rem-dialog-head">'+
           '<div class="rem-dialog-head-title"><span class="rem-dialog-head-icon">'+REM_ICONS.moonPetal+'</span><h3 id="ck-rem-mlog-title">记录经期</h3></div>'+
-          '<button type="button" class="rem-dialog-close" id="ck-rem-mlog-close" aria-label="关闭">×</button>'+
+          '<button type="button" class="rem-dialog-close" id="ck-rem-mlog-close" aria-label="关闭">'+REM_ICONS.close+'</button>'+
         '</div>'+
         '<p class="rem-mlog-desc" id="ck-rem-mlog-desc"></p>'+
         '<form id="ck-rem-mlog-form" novalidate>'+
@@ -1056,10 +1184,10 @@
             '<div class="rem-field wide" id="ck-rem-mlog-end-wrap" hidden>'+
               '<label for="ck-rem-mlog-end">结束日期（可选）</label>'+
               '<input type="date" id="ck-rem-mlog-end" />'+
-              '<small>记不清可留空，只填开始日期也能用于推算周期天数</small>'+
+              '<small>记不清可以留空。</small>'+
             '</div>'+
           '</div>'+
-          '<div class="rem-form-error" id="ck-rem-mlog-error"></div>'+
+          '<div class="rem-form-error" role="alert" id="ck-rem-mlog-error"></div>'+
           '<div class="rem-dialog-foot">'+
             '<button type="button" class="rem-btn" id="ck-rem-mlog-cancel">取消</button>'+
             '<button type="submit" class="rem-btn rem-btn-primary" id="ck-rem-mlog-save">保存记录</button>'+
@@ -1100,17 +1228,17 @@
       $('ck-rem-mlog-end-wrap').hidden=true;
     }else{
       $('ck-rem-mlog-title').textContent='补录往期经期记录';
-      $('ck-rem-mlog-desc').textContent='补录过去 2–3 次经期开始日期后，智能预测会立刻根据你的真实周期自适应校准。';
+      $('ck-rem-mlog-desc').textContent='选择一次往期经期的开始日期，用于校准预测。';
       $('ck-rem-mlog-date-label').textContent='往期开始日期';
       $('ck-rem-mlog-date').value=addDaysStr(m.last_period_start||today,-(m.cycle_length||MENSTRUAL_DEFAULT_CYCLE));
       $('ck-rem-mlog-end-wrap').hidden=false;
     }
-    $('ck-rem-mlog-modal').classList.add('open');
+    showReminderDialog($('ck-rem-mlog-modal'),$('ck-rem-mlog-date'));
   }
 
   function closeMenstrualLogModal(){
     var modal=$('ck-rem-mlog-modal');
-    if(modal)modal.classList.remove('open');
+    hideReminderDialog(modal);
     state.mLogItemId=null;
   }
 
@@ -1148,7 +1276,7 @@
   }
 
   async function deleteMenstrualRecord(item,startDate){
-    var ok=typeof root.confirm==='function'?root.confirm('确定删除 '+startDate+' 这条经期记录吗？系统会重新计算预测周期。'):true;
+    var ok=await confirmRemoval('将移除 '+startDate+' 的记录，并重新计算周期。','删除这次记录？');
     if(!ok)return;
     try{
       var res=await apiRequest('POST',{
@@ -1192,7 +1320,7 @@
       btn.type='button';
       btn.className='rem-preset-chip'+(preset.schedule_type==='menstrual'?' is-menstrual':'');
       btn.dataset.presetKey=preset.key||'';
-      btn.innerHTML=(preset.schedule_type==='menstrual'?REM_ICONS.moonPetal:REM_ICONS.sparkle);
+      btn.innerHTML=(preset.schedule_type==='menstrual'?REM_ICONS.moonPetal:REM_ICONS.add);
       var sp=document.createElement('span');
       sp.textContent=preset.label;
       btn.appendChild(sp);
@@ -1244,9 +1372,9 @@
     wrap.setAttribute('aria-labelledby','ck-rem-editor-title');
     wrap.innerHTML=
       '<div class="rem-dialog-card" id="ck-rem-editor-card">'+
-        '<div class="rem-dialog-head">'+
-          '<div class="rem-dialog-head-title"><span class="rem-dialog-head-icon" id="ck-rem-editor-icon">'+REM_ICONS.sparkle+'</span><h3 id="ck-rem-editor-title">新建提醒</h3></div>'+
-          '<button type="button" class="rem-dialog-close" id="ck-rem-editor-close" aria-label="关闭">×</button>'+
+        '<div class="rem-dialog-head rem-landscape">'+landscape('editor')+
+          '<div class="rem-dialog-head-title"><h3 id="ck-rem-editor-title">新建提醒</h3></div>'+
+          '<button type="button" class="rem-dialog-close" id="ck-rem-editor-close" aria-label="关闭">'+REM_ICONS.close+'</button>'+
         '</div>'+
         '<div class="rem-editor-mode-back" id="ck-rem-editor-mode-back" hidden>'+
           '<button type="button" class="rem-link-btn" id="ck-rem-back-regular-btn">← 改建普通提醒</button>'+
@@ -1270,7 +1398,7 @@
           '</div>'+
           '<div class="rem-menstrual-auto-banner" id="ck-rem-menstrual-auto-banner" hidden>'+
             '<span class="rem-menstrual-auto-icon">'+REM_ICONS.moonPetal+'</span>'+
-            '<p>周期天数、经期长度与提前提醒均已自动配好，每次记录实际日期后会自动学习校准，平时无需手动填写。</p>'+
+            '<p>记录实际日期后，预测会自动校准。</p>'+
           '</div>'+
           '<div class="rem-form-grid">'+
             '<div class="rem-field wide">'+
@@ -1288,14 +1416,14 @@
                 '<small id="ck-rem-f-m-last-hint">大概日期也可，后续记录会自动校准</small>'+
               '</div>'+
               '<div class="rem-field" id="ck-rem-f-time-wrap">'+
-                '<label for="ck-rem-f-time">提醒时间（北京时间）</label>'+
+                '<label for="ck-rem-f-time">时间（北京）</label>'+
                 '<input id="ck-rem-f-time" type="time" value="08:00" required />'+
               '</div>'+
             '</div>'+
             '<div class="rem-field wide" id="ck-rem-f-day-wrap" hidden>'+
               '<label for="ck-rem-f-day">每月几号重复（1-31）</label>'+
               '<input id="ck-rem-f-day" type="number" min="1" max="31" value="1" />'+
-              '<small>默认跟随上方日期；若当月不足该天数会自动落到月底最后一天</small>'+
+              '<small>当月没有这一天时，改在月末提醒。</small>'+
             '</div>'+
             '<div class="rem-field wide" id="ck-rem-f-interval-wrap" hidden>'+
               '<label for="ck-rem-f-interval">每隔几天重复</label>'+
@@ -1344,8 +1472,8 @@
               '</div>'+
             '</div>'+
           '</details>'+
-          '<div class="rem-form-preview" id="ck-rem-f-preview"></div>'+
-          '<div class="rem-form-error" id="ck-rem-f-error"></div>'+
+          '<div class="rem-form-preview" aria-live="polite" id="ck-rem-f-preview"></div>'+
+          '<div class="rem-form-error" role="alert" id="ck-rem-f-error"></div>'+
           '<div class="rem-dialog-foot">'+
             '<button type="button" class="rem-btn" id="ck-rem-editor-cancel">取消</button>'+
             '<button type="submit" class="rem-btn rem-btn-primary" id="ck-rem-editor-save">保存提醒</button>'+
@@ -1369,6 +1497,15 @@
       });
     });
 
+    $('ck-rem-schedule-seg').addEventListener('keydown',function(e){
+      if(!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp'].includes(e.key))return;
+      e.preventDefault();
+      var radios=Array.from(this.querySelectorAll('button'));
+      var direction=e.key==='ArrowRight'||e.key==='ArrowDown'?1:-1;
+      var next=radios[(radios.indexOf(e.target)+direction+radios.length)%radios.length];
+      next.click();
+      next.focus();
+    });
     $('ck-rem-f-schedule').addEventListener('change',function(){
       setEditorScheduleType($('ck-rem-f-schedule').value);
     });
@@ -1427,63 +1564,36 @@
     card.classList.toggle('is-menstrual',!!isM);
     $('ck-rem-force-preview-bar').hidden=!preview;
 
-    var pillText=preview?'演练预览 · 强制提醒':(overdue>0?'已逾期 '+overdue+' 天 · 强制提醒':'到点强制提醒');
-    if(isM&&mInfo){
-      if(preview){
-        pillText=mInfo.phase==='on_period'?'演练预览 · 经期结束确认':'演练预览 · 月经强提醒';
-      }else if(mInfo.phase==='on_period'){
-        pillText='经期第 '+mInfo.periodDay+' 天 · 结束确认提醒';
-      }else if(mInfo.delayDays>0){
-        pillText='已推迟 '+mInfo.delayDays+' 天 · 月经强提醒';
-      }else if(mInfo.daysUntilNext===0){
-        pillText='今日预计来潮 · 月经强提醒';
-      }else{
-        pillText='预计还有 '+mInfo.daysUntilNext+' 天 · 月经提前提醒';
-      }
-    }
-    $('ck-rem-force-pill').textContent=pillText;
-    $('ck-rem-force-counter').textContent=preview
-      ?'预览模式'
-      :(state.forceQueueTotal>1?('待处理 1 / '+state.forceQueueTotal+' 条'):'待处理 1 条');
+    var phaseEnd=isM&&mInfo.phase==='on_period';
+    var trigger=effectiveTriggerDate(item);
+    setDial(card,timeStr);
+    $('ck-rem-force-kind').textContent=preview?'提醒预览':'强制提醒';
+    $('ck-rem-force-time').textContent=timeStr;
+    $('ck-rem-force-day').textContent=dayLabel(trigger,todayStr);
+    $('ck-rem-force-pill').textContent=isM?(phaseEnd?'经期结束确认':'月经周期提醒'):
+      preview?SCHEDULE_LABELS[item.schedule_type]:(overdue>0?'已逾期 '+overdue+' 天':'已到提醒时间');
+    $('ck-rem-force-counter').textContent=preview?'仅演练':
+      (state.forceQueueTotal>1?'待处理 1 / '+state.forceQueueTotal+' 条':'待处理 1 条');
     $('ck-rem-force-title').textContent=item.title||'未命名提醒';
 
-    var metaParts=[];
-    if(isM&&mInfo){
-      metaParts.push('智能周期约 '+mInfo.predictedCycleLength+' 天（±'+mInfo.spreadDays+' 天）');
-      if(mInfo.phase==='on_period'){
-        metaParts.push('本次开始：'+(item.menstrual.current_period_start||item.menstrual.last_period_start));
-        metaParts.push('预计持续：'+mInfo.predictedPeriodLength+' 天');
-      }else{
-        metaParts.push('上次开始：'+item.menstrual.last_period_start);
-        metaParts.push('预计来潮：'+mInfo.predictedNextStart);
-      }
-    }else{
-      metaParts.push('周期：'+describeSchedule(item));
-      metaParts.push('原定日期：'+(item.next_due_date||'')+' '+timeStr);
+    var meta=[];
+    if(isM){
+      meta.push(phaseEnd?'本次开始 '+(item.menstrual.current_period_start||item.menstrual.last_period_start):'上次开始 '+item.menstrual.last_period_start);
+      meta.push(phaseEnd?'预计持续 '+mInfo.predictedPeriodLength+' 天':'预计 '+mInfo.predictedNextStart+' 来潮 (±'+mInfo.spreadDays+' 天)');
+    }else if(item.schedule_type!=='once'){
+      meta.push(describeSchedule(item).split(' · ')[0]);
     }
-    if(item.snooze_until_date)metaParts.push('本次顺延：'+item.snooze_until_date+' '+timeStr);
-    var emblemEl=$('ck-rem-force-emblem');
-    if(emblemEl)emblemEl.innerHTML=isM?REM_ICONS.moonPetal:REM_ICONS.bell;
-    var metaEl=$('ck-rem-force-meta');
-    metaEl.replaceChildren();
-    metaParts.forEach(function(part){
-      var tag=document.createElement('span');
-      tag.className='rem-force-meta-tag';
-      tag.textContent=part;
-      metaEl.appendChild(tag);
-    });
-
+    if(item.snooze_until_date)meta.push('原定 '+item.next_due_date);
+    $('ck-rem-force-meta').textContent=meta.join(' · ');
     var mInfoEl=$('ck-rem-force-menstrual-info');
-    if(isM&&mInfo){
-      mInfoEl.hidden=false;
-      var statusLine=mInfo.phase==='on_period'
-        ?'当前处于本次经期第 '+mInfo.periodDay+' 天（预计 '+mInfo.predictedPeriodLength+' 天）。'
-        :('当前周期第 '+mInfo.cycleDay+' 天，'+(mInfo.delayDays>0?('已比预计日期推迟 '+mInfo.delayDays+' 天。'):(mInfo.daysUntilNext===0?'今天就是预计来潮日。':'距离预计来潮还有 '+mInfo.daysUntilNext+' 天，可提前备好用品。')));
-      mInfoEl.textContent=statusLine+(mInfo.healthNote?(' '+mInfo.healthNote):'');
-    }else{
-      mInfoEl.hidden=true;
-      mInfoEl.textContent='';
+    mInfoEl.hidden=!isM;
+    if(isM){
+      var stage=phaseEnd?'经期第 '+mInfo.periodDay+' 天':'周期第 '+mInfo.cycleDay+' 天';
+      var left=mInfo.daysUntilNext;
+      var delta=left<0?'已推迟 '+(-left)+' 天':left===0?'今天预计来潮':'距预计来潮还有 '+left+' 天';
+      mInfoEl.textContent=stage+' · '+(phaseEnd?'预计周期 '+mInfo.predictedCycleLength+' 天':delta)+(mInfo.healthNote?'。'+mInfo.healthNote:'');
     }
+
 
     var noteEl=$('ck-rem-force-note');
     if(item.note){noteEl.hidden=false;noteEl.textContent=item.note}
@@ -1502,9 +1612,7 @@
     var dateInput=$('ck-rem-force-event-date');
     if(isM&&mInfo){
       dateWrap.hidden=false;
-      $('ck-rem-force-date-label').textContent=mInfo.phase==='on_period'
-        ?'实际结束日期（仅输入「'+phrase+'」时生效，默认今天）'
-        :'实际来潮日期（仅输入「'+phrase+'」时生效，默认今天）';
+      $('ck-rem-force-date-label').textContent=phaseEnd?'实际结束日期':'实际来潮日期';
       dateInput.max=todayStr;
       dateInput.value=todayStr;
     }else{
@@ -1514,32 +1622,15 @@
 
     var ruleEl=$('ck-rem-force-rule');
     ruleEl.innerHTML='';
-    var b1=document.createElement('strong');
-    b1.textContent='「'+phrase+'」';
-    if(isM&&mInfo){
-      if(mInfo.phase==='on_period'){
-        ruleEl.append(
-          document.createTextNode('已彻底结束请精确输入 '),b1,
-          document.createTextNode('（可在上方调整实际结束日期）；还没干净请输入「还没干净」或其他任意文字，明天 '+timeStr+' 继续提醒。')
-        );
-      }else{
-        ruleEl.append(
-          document.createTextNode('已经来了请精确输入 '),b1,
-          document.createTextNode('（可在上方调整实际来潮日期，系统会自动更新周期）；还没来请输入「还没来」或其他任意文字，明天 '+timeStr+'（及之后打开 CK 时）继续提醒。')
-        );
-      }
-    }else{
-      ruleEl.append(
-        document.createTextNode('已完成请精确输入 '),b1,
-        document.createTextNode('，本期将不再提醒；输入其他任意文字将记为未完成，并于明天 '+timeStr+'（及之后打开 CK 时）继续强制提醒。')
-      );
-    }
-
+    var lead=isM?(phaseEnd?'经期已结束，输入 ':'已经来潮，输入 '):'完成后输入 ';
+    var rule=createNode('label','',lead);
+    rule.htmlFor='ck-rem-force-input';
+    rule.appendChild(createNode('strong','',phrase));
+    var tip=(isM?'口令匹配才记录日期。':'')+'其他回复将顺延到明天 '+timeStr+'。';
+    ruleEl.append(rule,createNode('p','',tip));
     var input=$('ck-rem-force-input');
     input.value='';
-    input.placeholder=isM&&mInfo
-      ?(mInfo.phase==='on_period'?('请输入「'+phrase+'」或「还没干净」'):('请输入「'+phrase+'」或「还没来」'))
-      :('请输入「'+phrase+'」或填写未完成说明');
+    input.placeholder=isM?(phaseEnd?'输入口令，或回复还没结束':'输入口令，或回复还没来'):'输入口令或未完成说明';
     input.disabled=false;
 
     var fb=$('ck-rem-force-feedback');
@@ -1548,16 +1639,17 @@
 
     var submitBtn=$('ck-rem-force-submit');
     submitBtn.disabled=false;
-    submitBtn.textContent=preview?'演练提交':'提交确认';
 
-    modal.classList.add('open');
+
+    updateReplyAction();
+    card.classList.remove('is-shake');
+    showReminderDialog(modal,input);
     document.body.classList.add('ck-rem-force-open');
-    setTimeout(function(){try{input.focus()}catch(e){}},40);
   }
 
   function closeForceModal(){
     var modal=$('ck-reminder-force-modal');
-    if(modal)modal.classList.remove('open');
+    hideReminderDialog(modal);
     document.body.classList.remove('ck-rem-force-open');
     state.forceItemId=null;
     state.forcePreviewItem=null;
@@ -1644,6 +1736,7 @@
         fb.className='rem-force-feedback '+(sim.outcome.matched?'is-ok':'');
         fb.textContent='【演练结果】'+sim.outcome.message;
         input.value='';
+        updateReplyAction();
       }catch(e){
         fb.className='rem-force-feedback';
         fb.textContent='【演练校验】'+(e&&e.message||'输入无效');
@@ -1721,8 +1814,7 @@
     var card=$('ck-rem-editor-card');
     if(card)card.classList.toggle('is-menstrual',isM);
 
-    var iconEl=$('ck-rem-editor-icon');
-    if(iconEl)iconEl.innerHTML=isM?REM_ICONS.moonPetal:REM_ICONS.sparkle;
+
     $('ck-rem-editor-title').textContent=isM
       ?(isEdit?'编辑月经周期提醒':'开启月经周期智能提醒')
       :(isEdit?'编辑提醒':'新建提醒');
@@ -1735,6 +1827,7 @@
       var active=(btn.dataset.schedule===type);
       btn.classList.toggle('is-active',active);
       btn.setAttribute('aria-checked',active?'true':'false');
+      btn.tabIndex=active?0:-1;
     });
 
     $('ck-rem-f-date-wrap').hidden=isM;
@@ -1784,6 +1877,7 @@
     if(!box)return;
     var today=beijingParts(nowMs()).dateStr;
     var timeVal=$('ck-rem-f-time').value||DEFAULT_REMIND_TIME;
+    setDial($('ck-rem-editor-card'),timeVal);
     var type=$('ck-rem-f-schedule').value||'once';
     if(type==='menstrual'){
       var lastStart=$('ck-rem-f-m-last').value||today;
@@ -1810,7 +1904,7 @@
       },today,false);
       var pm=previewCalc.menstrual;
       if(advSum){
-        advSum.textContent='自动参数设置 · 周期 '+cycle+' 天 · 经期 '+period+' 天 · 提前 '+adv+' 天 · 口令「'+phrase+(trackEnd?('/'+endPhrase):'')+'」（一般无需修改）';
+        advSum.textContent='自动参数设置 · 周期 '+cycle+' 天 · 经期 '+period+' 天 · 提前 '+adv+' 天 · 口令「'+phrase+(trackEnd?('/'+endPhrase):'')+'」';
       }
       var txt='自动预测：预计下次来潮 '+pm.predicted_next_start+'（周期约 '+pm.predicted_cycle_length+' 天），将从 '+previewCalc.next_due_date+' '+timeVal+' 起提前 '+adv+' 天提醒，记录实际日期后自动校准。';
       box.textContent=txt;
@@ -1821,7 +1915,7 @@
     var parts=parseDateParts(dateVal);
     var rPhrase=String($('ck-rem-f-phrase').value||'').trim()||DEFAULT_DONE_PHRASE;
     if(advSum){
-      advSum.textContent='高级设置 · 确认口令「'+rPhrase+'」（点击可自定义）';
+      advSum.textContent='高级设置 · 确认口令「'+rPhrase+'」';
     }
     if(type==='once'){
       box.textContent='将在 '+dateVal+' '+timeVal+' 强制提醒；输入「'+rPhrase+'」后结束，不再重复。';
@@ -1883,18 +1977,12 @@
       syncDayMonthFromDate();
     }
     syncEditorFieldVisibility();
-    $('ck-reminder-editor-modal').classList.add('open');
-    setTimeout(function(){
-      try{
-        var focusTarget=($('ck-rem-f-schedule').value==='menstrual'&&!isEdit)?$('ck-rem-f-m-last'):$('ck-rem-f-title');
-        if(focusTarget)focusTarget.focus();
-      }catch(e){}
-    },30);
+    showReminderDialog($('ck-reminder-editor-modal'),$('ck-rem-f-schedule').value==='menstrual'&&!isEdit?$('ck-rem-f-m-last'):$('ck-rem-f-title'));
   }
 
   function closeEditorModal(){
     var modal=$('ck-reminder-editor-modal');
-    if(modal)modal.classList.remove('open');
+    hideReminderDialog(modal);
     state.editingId=null;
     state.editorPhraseTouched=false;
   }
@@ -1972,6 +2060,7 @@
     try{
       await apiRequest('POST',{action:'upsert',item:itemPayload,revision:state.revision});
       var wasEdit=!!state.editingId;
+      if(!wasEdit)state.filter='all';
       closeEditorModal();
       showNotice(wasEdit?'提醒已更新':'已添加强制提醒');
       state.banner=wasEdit?'提醒设置已同步保存。':'新提醒已添加并同步到云端。';
@@ -1998,7 +2087,7 @@
   }
 
   async function deleteReminder(item){
-    var ok=typeof root.confirm==='function'?root.confirm('确定删除提醒「'+item.title+'」吗？删除后无法恢复。'):true;
+    var ok=await confirmRemoval('「'+item.title+'」及其记录将被永久删除。','删除这条提醒？');
     if(!ok)return;
     try{
       await apiRequest('POST',{action:'delete',id:item.id,revision:state.revision});
@@ -2010,347 +2099,196 @@
     }
   }
 
+  function dayLabel(date,today){
+    var p=parseDateParts(date);
+    if(!p)return '日期待定';
+    var delta=diffDaysStr(today,date);
+    var relative=delta===0?'今天':delta===1?'明天':delta===2?'后天':'周'+'日一二三四五六'[new Date(date+'T00:00:00Z').getUTCDay()];
+    return (date.slice(0,4)===today.slice(0,4)?'':p.year+' 年 ')+p.month+' 月 '+p.day+' 日 · '+relative;
+  }
+
+  function itemGroup(item){
+    return item.completed?'completed':item.enabled===false?'paused':'active';
+  }
+
+  function nextReminder(items){
+    return items.reduce(function(next,item){
+      if(itemGroup(item)!=='active')return next;
+      return !next||effectiveTriggerMs(item)<effectiveTriggerMs(next)?item:next;
+    },null);
+  }
+
+  function renderOutlook(sorted,now,dueCount){
+    var next=nextReminder(sorted);
+    var time=next?(next.remind_time||DEFAULT_REMIND_TIME):'';
+    var loading=!state.loaded&&state.busy&&!sorted.length;
+    var title=$('rem-next-name');
+    var scene=$('rem-outlook');
+    scene.classList.toggle('is-idle',!next);
+    $('rem-next-label').textContent=dueCount?dueCount+' 条待处理':next?'下一次提醒':loading?'正在同步':'强制提醒';
+    $('rem-stat-next').textContent=time||(loading?'…':sorted.length?'暂无待办':'从这里开始');
+    $('rem-next-day').textContent=next?dayLabel(effectiveTriggerDate(next),beijingParts(now).dateStr):'';
+    title.textContent=next?next.title:loading?'正在读取提醒清单':sorted.length?'当前没有启用的提醒':'新建提醒，或从模板开始';
+    title.title=next?next.title:'';
+    setDial(scene,time);
+  }
+
+  function renderFilters(sorted){
+    var counts={all:sorted.length,active:0,paused:0,completed:0};
+    sorted.forEach(function(item){counts[itemGroup(item)]++});
+    var filters=$('rem-filters');
+    filters.hidden=!sorted.length;
+    if(!sorted.length)state.filter='all';
+    filters.querySelectorAll('button').forEach(function(btn){
+      var key=btn.dataset.filter;
+      btn.querySelector('span').textContent=counts[key];
+      btn.setAttribute('aria-pressed',key===state.filter?'true':'false');
+    });
+  }
+
+  function createNode(tag,cls,text){
+    var node=document.createElement(tag);
+    node.className=cls;
+    if(text!=null)node.textContent=text;
+    return node;
+  }
+
+  function action(label,handler,cls,svg){
+    var btn=createNode('button','rem-btn '+(cls||''));
+    btn.type='button';
+    if(svg){
+      btn.innerHTML=svg;
+      btn.title=label;
+      btn.setAttribute('aria-label',label);
+    }else btn.textContent=label;
+    btn.addEventListener('click',handler);
+    return btn;
+  }
+
   function renderMenstrualPanel(item,now){
     var m=item.menstrual;
     var info=describeMenstrualInsight(item,now);
-    if(!m||!info)return null;
-
-    var panel=document.createElement('div');
-    panel.className='rem-menstrual-panel';
-
-    var ringR=31;
-    var ringCirc=2*Math.PI*ringR;
-    var periodArc=Math.max(4,Math.min(ringCirc,ringCirc*(info.periodBandPct/100)));
-    var progRatio=Math.max(0.05,Math.min(1,info.progressPct/100));
-    var progOffset=ringCirc*(1-progRatio);
-
-    var ringNum=info.phase==='on_period'
-      ?('D'+info.periodDay)
-      :(info.delayDays>0?('+'+info.delayDays):('D'+info.cycleDay));
-    var ringSub=info.phase==='on_period'
-      ?'经期中'
-      :(info.delayDays>0?'推迟天数':'周期天数');
-
-    var heroHeadline=info.phase==='on_period'
-      ?('温柔呵护期 · 经期第 '+info.periodDay+' 天')
-      :(info.delayDays>0
-        ?('预计已推迟 '+info.delayDays+' 天，放宽心留意身体变化')
-        :(info.daysUntilNext===0
-          ?'今天就是预计来潮日，记得备好贴心用品'
-          :('距离预计来潮还有 '+info.daysUntilNext+' 天')));
-    var heroSub=info.phase==='on_period'
-      ?('预计持续约 '+info.predictedPeriodLength+' 天'+(m.predicted_end_date?(' · 预计 '+m.predicted_end_date.slice(5)+' 左右结束'):'')+'，记得多喝温水好好休息')
-      :('预计 '+info.predictedNextStart.slice(5)+' 左右来潮（浮动 ±'+info.spreadDays+' 天 · 智能周期约 '+info.predictedCycleLength+' 天）');
-
-    var cycleHero=document.createElement('div');
-    cycleHero.className='rem-cycle-hero';
-
-    var ringWrap=document.createElement('div');
-    ringWrap.className='rem-cycle-ring-wrap';
-    ringWrap.innerHTML=
-      '<svg class="rem-cycle-ring-svg" viewBox="0 0 76 76" aria-hidden="true">'+
-        '<circle class="rem-cycle-ring-track" cx="38" cy="38" r="'+ringR+'"/>'+
-        '<circle class="rem-cycle-ring-period" cx="38" cy="38" r="'+ringR+'" stroke-dasharray="'+periodArc.toFixed(1)+' '+ringCirc.toFixed(1)+'"/>'+
-        '<circle class="rem-cycle-ring-fill'+(info.delayDays>0?' is-delay':'')+'" cx="38" cy="38" r="'+ringR+'" stroke-dasharray="'+ringCirc.toFixed(1)+'" stroke-dashoffset="'+progOffset.toFixed(1)+'"/>'+
-      '</svg>'+
-      '<div class="rem-cycle-ring-center">'+
-        '<span class="rem-cycle-ring-num"></span>'+
-        '<span class="rem-cycle-ring-sub"></span>'+
-      '</div>';
-    ringWrap.querySelector('.rem-cycle-ring-num').textContent=ringNum;
-    ringWrap.querySelector('.rem-cycle-ring-sub').textContent=ringSub;
-
-    var heroText=document.createElement('div');
-    heroText.className='rem-cycle-hero-text';
-    var hl=document.createElement('div');
-    hl.className='rem-cycle-hero-headline';
-    hl.textContent=heroHeadline;
-    var hs=document.createElement('div');
-    hs.className='rem-cycle-hero-sub';
-    hs.textContent=heroSub;
-    heroText.append(hl,hs);
-    cycleHero.append(ringWrap,heroText);
-    panel.appendChild(cycleHero);
-
-    var grid=document.createElement('div');
-    grid.className='rem-cycle-grid';
-
-    var stageVal=info.phase==='on_period'
-      ?('经期第 '+info.periodDay+' 天')
-      :(info.delayDays>0?('已推迟 '+info.delayDays+' 天'):('周期第 '+info.cycleDay+' 天'));
-    var nextVal=info.phase==='on_period'
-      ?(m.predicted_end_date?(m.predicted_end_date.slice(5)+' 预计结束'):'经期中')
-      :(info.predictedNextStart.slice(5)+' (±'+info.spreadDays+'天)');
-    var cycleVal='约 '+info.predictedCycleLength+' 天'+(m.valid_cycle_count>0?(' · 已学习 '+m.valid_cycle_count+' 次'):' · 基础值');
-
-    [
-      ['当前阶段',stageVal],
-      [info.phase==='on_period'?'预计结束':'预计下次来潮',nextVal],
-      ['智能周期',cycleVal],
-      ['上次开始',m.last_period_start||'—']
-    ].forEach(function(pair){
-      var tile=document.createElement('div');
-      tile.className='rem-cycle-tile';
-      var lbl=document.createElement('span');
-      lbl.textContent=pair[0];
-      var val=document.createElement('strong');
-      val.textContent=pair[1];
-      tile.append(lbl,val);
-      grid.appendChild(tile);
-    });
-    panel.appendChild(grid);
-
-    var barWrap=document.createElement('div');
-    barWrap.className='rem-cycle-bar-wrap';
-    var bar=document.createElement('div');
-    bar.className='rem-cycle-bar';
-    var band=document.createElement('span');
-    band.className='rem-cycle-bar-period';
-    band.style.width=info.periodBandPct+'%';
-    var prog=document.createElement('span');
-    prog.className='rem-cycle-bar-progress'+(info.delayDays>0?' is-delay':'');
-    prog.style.width=info.progressPct+'%';
-    bar.append(band,prog);
-    var barCaption=document.createElement('div');
-    barCaption.className='rem-cycle-bar-caption';
-    barCaption.textContent='第 1 天 ('+(m.last_period_start||'').slice(5)+') · 预计经期 '+info.predictedPeriodLength+' 天 · 预计下次 '+info.predictedNextStart.slice(5);
-    barWrap.append(bar,barCaption);
-    panel.appendChild(barWrap);
-
-    if(info.healthNote){
-      var tip=document.createElement('div');
-      tip.className='rem-menstrual-tip';
-      tip.innerHTML=REM_ICONS.heart;
-      var tipSpan=document.createElement('span');
-      tipSpan.textContent=info.healthNote;
-      tip.appendChild(tipSpan);
-      panel.appendChild(tip);
+    var panel=createNode('div','rem-menstrual-panel');
+    var active=info.phase==='on_period';
+    var phase=active?'经期第 '+info.periodDay+' 天':'周期第 '+info.cycleDay+' 天';
+    var estimate=active
+      ?(m.predicted_end_date?'预计 '+m.predicted_end_date.slice(5)+' 结束':'预计持续 '+info.predictedPeriodLength+' 天')
+      :'预计 '+info.predictedNextStart.slice(5)+' 来潮 (±'+info.spreadDays+' 天)';
+    var line=createNode('div','rem-cycle-line');
+    line.append(createNode('strong','',phase),createNode('span','',estimate));
+    var band=createNode('div','rem-cycle-days');
+    band.setAttribute('aria-hidden','true');
+    for(var d=1;d<=info.predictedCycleLength;d++){
+      band.appendChild(createNode('span',(d<=info.predictedPeriodLength?'is-period ':'')+
+        (d===Math.min(info.cycleDay,info.predictedCycleLength)?'is-today':'')));
     }
+    var sub='智能周期约 '+info.predictedCycleLength+' 天 · 上次开始 '+m.last_period_start;
+    panel.append(line,band,createNode('p','rem-cycle-sub',sub));
+    if(info.healthNote)panel.appendChild(createNode('p','rem-menstrual-tip',info.healthNote));
+    var actions=createNode('div','rem-cycle-actions');
+    actions.append(
+      action(active?'记录已结束':'记录已来',function(){openMenstrualLogModal(item,active?'end':'start')},'rem-btn-cycle'),
+      action('补录往期',function(){openMenstrualLogModal(item,'backfill')},'rem-btn-text')
+    );
+    panel.appendChild(actions);
     return panel;
   }
 
   function renderPage(){
     updateNavBadge();
-    var rootEl=$('tab-reminders');
-    if(!rootEl)return;
-    var container=$('ck-reminders-app');
-    if(!container)return;
-
+    if(!$('ck-reminders-app'))return;
     var now=nowMs();
+    var today=beijingParts(now).dateStr;
     var due=getDueItems(state.items,now);
-    var activeCount=state.items.filter(function(it){return it.enabled!==false&&!it.completed}).length;
     var sorted=sortItemsForDisplay(state.items,now);
-
-    var nextLabel='暂无待提醒';
-    var nextActive=sorted.find(function(it){return it.enabled!==false&&!it.completed});
-    if(nextActive){
-      var effDate=effectiveTriggerDate(nextActive);
-      nextLabel=isItemDue(nextActive,now)?'已到点待处理':(effDate.slice(5)+' '+(nextActive.remind_time||DEFAULT_REMIND_TIME));
-    }
-
-    $('rem-stat-due').textContent=String(due.length);
-    $('rem-stat-due-card').classList.toggle('is-due',due.length>0);
-    $('rem-stat-active').textContent=String(activeCount);
-    $('rem-stat-next').textContent=nextLabel;
-
-    var refreshBtn=$('rem-refresh-btn');
-    if(refreshBtn){
-      refreshBtn.disabled=state.busy;
-      refreshBtn.textContent=state.busy?'同步中…':'刷新同步';
-    }
-
-    var bannerEl=$('rem-banner');
-    var bannerText=state.banner;
-    var bannerKind=state.bannerKind;
-    if(!bannerText&&state.stale){
-      bannerText='当前显示本地缓存数据（云端暂不可读），网络恢复后会自动同步。';
-      bannerKind='is-warn';
-    }
-    if(bannerEl){
-      bannerEl.hidden=!bannerText;
-      bannerEl.className='rem-banner'+(bannerKind?' '+bannerKind:'');
-      bannerEl.textContent=bannerText;
-    }
-
+    renderOutlook(sorted,now,due.length);
+    renderFilters(sorted);
+    var refresh=$('rem-refresh-btn');
+    refresh.disabled=state.busy;
+    refresh.setAttribute('aria-label',state.busy?'同步中':'刷新同步');
+    var banner=$('rem-banner');
+    banner.hidden=!state.banner&&!state.stale;
+    banner.className='rem-banner '+(state.banner?state.bannerKind:'is-warn');
+    banner.textContent=state.banner||(state.stale?'暂时无法同步，正在显示本地记录。':'');
     renderPagePresets(sorted);
 
     var listEl=$('rem-list');
+    var opened=new Set(Array.from(listEl.querySelectorAll('details[open]'),function(el){
+      return el.closest('.rem-card').dataset.remId+'/'+el.className;
+    }));
     listEl.replaceChildren();
-
-    if(!state.loaded&&state.busy&&!state.items.length){
-      var loading=document.createElement('div');
-      loading.className='rem-empty';
-      loading.textContent='正在同步提醒清单…';
-      listEl.appendChild(loading);
-      return;
-    }
-
     if(!sorted.length){
-      var empty=document.createElement('div');
-      empty.className='rem-empty';
-      var emblem=document.createElement('div');
-      emblem.className='rem-empty-emblem';
-      emblem.innerHTML=REM_ICONS.sparkle;
-      var h3=document.createElement('h3');
-      h3.textContent='还没有设置强制提醒';
-      var p=document.createElement('p');
-      p.textContent='把重要的小事交给我温柔守候吧。支持周期续费与「月经周期智能强提醒」，到点打开 CK 立即温柔弹窗提醒，确认口令后才会安心收起。';
-      var presetsWrap=document.createElement('div');
-      presetsWrap.className='rem-presets';
-      PRESETS.forEach(function(preset){
-        var btn=document.createElement('button');
-        btn.type='button';
-        btn.className='rem-preset-chip'+(preset.schedule_type==='menstrual'?' is-menstrual':'');
-        btn.innerHTML=(preset.schedule_type==='menstrual'?REM_ICONS.moonPetal:REM_ICONS.sparkle);
-        var txt=document.createElement('span');
-        txt.textContent='+ '+preset.label;
-        btn.appendChild(txt);
-        btn.addEventListener('click',function(){openEditorModal(null,preset)});
-        presetsWrap.appendChild(btn);
-      });
-      empty.append(emblem,h3,p,presetsWrap);
+      if(!state.loaded&&state.busy)return;
+      var empty=createNode('div','rem-empty');
+      empty.append(
+        createNode('h3','','还没有提醒'),
+        createNode('p','','到点后打开 CK，输入确认口令就能结束本期。回复其他内容，明天同一时间会再提醒你。'),
+        action('新建第一条提醒',function(){openEditorModal(null,null)},'rem-btn-primary')
+      );
       listEl.appendChild(empty);
       return;
     }
 
+
     sorted.forEach(function(item){
-      var isM=(item.schedule_type==='menstrual'&&item.menstrual);
+      if(state.filter!=='all'&&state.filter!==itemGroup(item))return;
+      var isM=item.schedule_type==='menstrual'&&item.menstrual;
       var status=describeStatus(item,now);
-      var card=document.createElement('article');
-      card.className='rem-card is-'+status.kind+(isM?' is-menstrual-card':'');
-      card.setAttribute('data-rem-id',item.id);
+      var card=createNode('article','rem-card is-'+status.kind+(isM?' is-menstrual-card':''));
+      card.dataset.remId=item.id;
+      var date=effectiveTriggerDate(item);
+      var rail=createNode('div','rem-date');
+      if(date.slice(0,4)!==today.slice(0,4))rail.appendChild(createNode('small','',date.slice(0,4)));
+      rail.append(createNode('strong','',date.slice(5).replace('-','/')),createNode('span','',item.remind_time||DEFAULT_REMIND_TIME));
+      var body=createNode('div','rem-card-main');
+      card.append(rail,body);
+      var heading=createNode('div','rem-row-top');
+      heading.append(createNode('h3','rem-card-title',item.title),
+        action('编辑',function(){openEditorModal(item)},'rem-icon-btn',REM_ICONS.edit));
+      var rule=item.schedule_type==='once'?'单次':isM?(describeSchedule(item).split(' · ')[1]+'提醒'):describeSchedule(item).split(' · ')[0];
+      var line=createNode('div','rem-row-line');
+      if(status.kind!=='menstrual-active')line.appendChild(createNode('span','rem-status',status.label));
+      line.appendChild(createNode('span','rem-frequency',rule));
+      body.append(heading,line);
+      if(item.note)body.appendChild(createNode('p','rem-card-note',item.note));
+      if(isM)body.appendChild(renderMenstrualPanel(item,now));
 
-      var top=document.createElement('div');
-      top.className='rem-card-top';
-      var headLeft=document.createElement('div');
-      headLeft.className='rem-card-head-left';
-      var iconBox=document.createElement('span');
-      iconBox.className='rem-card-icon';
-      iconBox.innerHTML=iconForItem(item);
-      var titleWrap=document.createElement('div');
-      titleWrap.className='rem-card-title-wrap';
-      var title=document.createElement('h3');
-      title.className='rem-card-title';
-      title.textContent=item.title;
-      titleWrap.appendChild(title);
-      if(item.note){
-        var note=document.createElement('p');
-        note.className='rem-card-note';
-        note.textContent=item.note;
-        titleWrap.appendChild(note);
-      }
-      headLeft.append(iconBox,titleWrap);
-      var badge=document.createElement('span');
-      badge.className='rem-badge is-'+status.kind;
-      badge.textContent=status.label;
-      top.append(headLeft,badge);
-      card.appendChild(top);
-
-      if(isM){
-        var mPanel=renderMenstrualPanel(item,now);
-        if(mPanel)card.appendChild(mPanel);
-      }
-
-      var meta=document.createElement('div');
-      meta.className='rem-meta';
-      var effDate=effectiveTriggerDate(item);
-      var timeStr=item.remind_time||DEFAULT_REMIND_TIME;
-      var curPhrase=activeConfirmPhrase(item);
-      var metaEntries=[
-        ['规则',describeSchedule(item)],
-        ['下次弹出',item.completed?'不再提醒':(effDate+' '+timeStr)],
-        ['当前口令','「'+curPhrase+'」']
-      ];
-      if(item.snooze_until_date&&item.next_due_date){
-        metaEntries.splice(1,0,['本期原定',item.next_due_date+' '+timeStr]);
-      }
-      metaEntries.forEach(function(pair){
-        var sp=document.createElement('span');
-        sp.className='rem-meta-pill';
-        sp.append(document.createTextNode(pair[0]+'：'));
-        var st=document.createElement('strong');
-        st.textContent=pair[1];
-        sp.appendChild(st);
-        meta.appendChild(sp);
-      });
-      card.appendChild(meta);
-
-      if(item.last_response_at&&item.last_response_text){
-        var last=document.createElement('div');
-        last.className='rem-last-reply';
-        last.textContent='最近回复（'+formatStamp(item.last_response_at)+'）：「'+item.last_response_text+'」'+(item.last_response_matched?' · 已确认':' · 未匹配口令，已顺延次日提醒');
-        card.appendChild(last);
-      }
-
-      var actions=document.createElement('div');
-      actions.className='rem-card-actions';
-
+      var foot=createNode('div','rem-row-foot');
       if(status.kind==='due'){
-        var handleBtn=document.createElement('button');
-        handleBtn.type='button';
-        handleBtn.className='rem-btn rem-btn-primary rem-btn-sm';
-        handleBtn.textContent='立即处理';
-        handleBtn.addEventListener('click',function(){openForceModalFor(item,{preview:false,total:due.length})});
-        actions.appendChild(handleBtn);
+        foot.appendChild(action('立即处理',function(){openForceModalFor(item,{preview:false,total:due.length})},'rem-btn-primary'));
       }
-
+      var preview=action('演练弹窗',function(){openForceModalFor(item,{preview:true})},'rem-btn-text');
+      preview.insertAdjacentHTML('afterbegin',REM_ICONS.preview);
+      foot.appendChild(preview);
+      var detail=createNode('details','rem-detail');
+      var show=createNode('summary','','详情与管理');
+      detail.appendChild(show);
+      var meta=createNode('dl','rem-meta');
+      function field(key,val){
+        meta.append(createNode('dt','',key),createNode('dd','',val));
+      }
+      field('提醒规则',describeSchedule(item));
+      field(item.completed?'本期日期':item.enabled===false?'暂停中':'下次提醒',date+' '+(item.remind_time||DEFAULT_REMIND_TIME));
+      if(item.snooze_until_date)field('本期原定',item.next_due_date);
+      field('确认口令',activeConfirmPhrase(item));
       if(isM){
-        var phaseBtn=document.createElement('button');
-        phaseBtn.type='button';
-        phaseBtn.className='rem-btn rem-btn-menstrual rem-btn-sm';
-        if(item.menstrual.phase==='on_period'){
-          phaseBtn.textContent='记录已结束';
-          phaseBtn.addEventListener('click',function(){openMenstrualLogModal(item,'end')});
-        }else{
-          phaseBtn.textContent='记录已来';
-          phaseBtn.addEventListener('click',function(){openMenstrualLogModal(item,'start')});
-        }
-        actions.appendChild(phaseBtn);
-
-        var bfBtn=document.createElement('button');
-        bfBtn.type='button';
-        bfBtn.className='rem-btn rem-btn-sm';
-        bfBtn.textContent='补录往期';
-        bfBtn.addEventListener('click',function(){openMenstrualLogModal(item,'backfill')});
-        actions.appendChild(bfBtn);
+        var info=describeMenstrualInsight(item,now);
+        field('预计经期',info.predictedPeriodLength+' 天 · 已学习 '+(item.menstrual.valid_cycle_count||0)+' 次');
+        field('下次预计',info.predictedNextStart+' (±'+info.spreadDays+' 天)');
       }
+      if(item.last_response_at&&item.last_response_text){
+        field('上次回复',formatStamp(item.last_response_at)+' · '+item.last_response_text+(item.last_response_matched?'（已确认）':'（已顺延）'));
+      }
+      detail.appendChild(meta);
+      body.append(foot,detail);
 
-      var testBtn=document.createElement('button');
-      testBtn.type='button';
-      testBtn.className='rem-btn rem-btn-sm';
-      testBtn.textContent='演练弹窗';
-      testBtn.addEventListener('click',function(){openForceModalFor(item,{preview:true})});
-      actions.appendChild(testBtn);
-
-      var editBtn=document.createElement('button');
-      editBtn.type='button';
-      editBtn.className='rem-btn rem-btn-sm';
-      editBtn.textContent='编辑';
-      editBtn.addEventListener('click',function(){openEditorModal(item)});
-      actions.appendChild(editBtn);
-
-      var toggleBtn=document.createElement('button');
-      toggleBtn.type='button';
-      toggleBtn.className='rem-btn rem-btn-sm';
-      toggleBtn.textContent=item.enabled===false?'恢复启用':'暂停';
-      toggleBtn.addEventListener('click',function(){toggleReminder(item)});
-      actions.appendChild(toggleBtn);
-
-      var delBtn=document.createElement('button');
-      delBtn.type='button';
-      delBtn.className='rem-btn rem-btn-danger rem-btn-sm';
-      delBtn.textContent='删除';
-      delBtn.addEventListener('click',function(){deleteReminder(item)});
-      actions.appendChild(delBtn);
-
-      card.appendChild(actions);
 
       if(isM&&Array.isArray(item.menstrual.records)&&item.menstrual.records.length){
         var recs=item.menstrual.records;
         var mDet=document.createElement('details');
-        mDet.className='rem-history-box';
+        mDet.className='rem-history-box rem-period-history';
         var mSum=document.createElement('summary');
-        mSum.textContent='经期历史记录（'+recs.length+' 次）与预测逻辑说明';
+        mSum.textContent='经期记录（'+recs.length+' 次）与预测说明';
         var ulM=document.createElement('ul');
         ulM.className='rem-history-list';
         recs.slice().reverse().forEach(function(r){
@@ -2377,14 +2315,14 @@
         guide.className='rem-m-guide';
         guide.textContent='预测逻辑：以两次来潮第一天的间隔作为周期（默认 28 天），记录多次后自动按近期权重加权预测，并自动降权偶发异常大推迟；数据仅存于你的私有库，预测仅供参考，不作为避孕或医疗依据。';
         mDet.append(mSum,ulM,guide);
-        card.appendChild(mDet);
+        detail.appendChild(mDet);
       }
 
       if(Array.isArray(item.history)&&item.history.length){
         var details=document.createElement('details');
         details.className='rem-history-box';
         var summary=document.createElement('summary');
-        summary.textContent='查看弹窗回复记录（'+item.history.length+' 条）';
+        summary.textContent='回复记录（'+item.history.length+' 条）';
         var ul=document.createElement('ul');
         ul.className='rem-history-list';
         item.history.slice().reverse().forEach(function(h){
@@ -2398,12 +2336,24 @@
           ul.appendChild(li);
         });
         details.append(summary,ul);
-        card.appendChild(details);
+        detail.appendChild(details);
       }
 
+      var manage=createNode('div','rem-manage');
+      if(!item.completed){
+        manage.appendChild(action(item.enabled===false?'恢复启用':'暂停',function(){toggleReminder(item)}));
+      }
+      manage.appendChild(action('删除',function(){deleteReminder(item)},'rem-btn-danger'));
+      detail.appendChild(manage);
+      card.querySelectorAll('details').forEach(function(el){el.open=opened.has(item.id+'/'+el.className)});
       listEl.appendChild(card);
     });
+    if(!listEl.childElementCount){
+      var labels={active:'暂无启用中的提醒',paused:'暂无已暂停的提醒',completed:'暂无已完成的提醒'};
+      listEl.appendChild(createNode('p','rem-empty',labels[state.filter]));
+    }
   }
+
 
   async function refreshFromServer(opts){
     opts=opts||{};
@@ -2443,7 +2393,7 @@
     var presetsBar=$('rem-page-presets');
     if(!presetsBar)return;
     var hasItems=Array.isArray(sorted)&&sorted.length>0;
-    if((!state.loaded&&!state.items.length)||!hasItems){
+    if(!state.loaded&&!hasItems){
       presetsBar.hidden=true;
       presetsBar.replaceChildren();
       return;
@@ -2464,9 +2414,9 @@
       btn.type='button';
       btn.className='rem-preset-chip'+(preset.schedule_type==='menstrual'?' is-menstrual':'');
       btn.dataset.presetKey=preset.key||'';
-      btn.innerHTML=(preset.schedule_type==='menstrual'?REM_ICONS.moonPetal:REM_ICONS.sparkle);
+      btn.innerHTML=(preset.schedule_type==='menstrual'?REM_ICONS.moonPetal:REM_ICONS.add);
       var txt=document.createElement('span');
-      txt.textContent='+ '+preset.label;
+      txt.textContent=preset.label;
       btn.appendChild(txt);
       btn.addEventListener('click',function(){openEditorModal(null,preset)});
       presetsBar.appendChild(btn);
@@ -2479,31 +2429,40 @@
     section.innerHTML=
       '<div class="rem-page" id="ck-reminders-app">'+
         '<header class="rem-head">'+
-          REM_ICONS.heroDeco+
-          '<div class="rem-head-copy">'+
-            '<span class="rem-eyebrow">'+REM_ICONS.sparkle+'<span>温柔守候 · 重要不错过</span></span>'+
-            '<h2 id="reminders-title">强制提醒</h2>'+
-            '<p>把订阅续费与「月经周期智能强提醒」收进温柔手账里。到点打开 CK 立即全屏提醒，输入确认口令才安心收起，未完成则次日同点继续相伴。</p>'+
-          '</div>'+
-          '<div class="rem-head-actions">'+
-            '<button type="button" class="rem-btn" id="rem-refresh-btn">刷新同步</button>'+
-            '<button type="button" class="rem-btn rem-btn-primary" id="rem-add-btn">+ 新建提醒</button>'+
-          '</div>'+
+          '<h2 id="reminders-title">强制提醒</h2>'+
+          '<button type="button" class="rem-btn rem-icon-btn" id="rem-refresh-btn" aria-label="刷新同步" title="刷新同步">'+REM_ICONS.sync+'</button>'+
+          '<button type="button" class="rem-btn rem-btn-primary" id="rem-add-btn">'+REM_ICONS.add+'新建提醒</button>'+
         '</header>'+
-        '<div class="rem-summary-grid">'+
-          '<div class="rem-stat" id="rem-stat-due-card"><span class="rem-stat-icon">'+REM_ICONS.bell+'</span><div class="rem-stat-body"><span class="rem-stat-label">当前到期未处理</span><strong class="rem-stat-val" id="rem-stat-due">0</strong></div></div>'+
-          '<div class="rem-stat"><span class="rem-stat-icon is-active">'+REM_ICONS.sparkle+'</span><div class="rem-stat-body"><span class="rem-stat-label">启用中提醒</span><strong class="rem-stat-val" id="rem-stat-active">0</strong></div></div>'+
-          '<div class="rem-stat"><span class="rem-stat-icon is-next">'+REM_ICONS.clock+'</span><div class="rem-stat-body"><span class="rem-stat-label">最近一次提醒</span><strong class="rem-stat-val" id="rem-stat-next">—</strong></div></div>'+
+        '<div class="rem-banner" id="rem-banner" role="status" hidden></div>'+
+        '<div class="rem-layout">'+
+          '<div class="rem-landscape" id="rem-outlook">'+landscape('next')+
+            '<div class="rem-sky-copy">'+
+              '<div class="rem-next-kicker">'+REM_ICONS.bell+'<span id="rem-next-label"></span><small>北京时间</small></div>'+
+              '<strong id="rem-stat-next"></strong>'+
+              '<div id="rem-next-day"></div>'+
+              '<div id="rem-next-name"></div>'+
+            '</div>'+
+          '</div>'+
+          '<div class="rem-agenda">'+
+            '<div class="rem-filters" id="rem-filters" role="group" aria-label="筛选提醒" hidden>'+
+              '<button type="button" data-filter="all">全部 <span></span></button>'+
+              '<button type="button" data-filter="active">启用中 <span></span></button>'+
+              '<button type="button" data-filter="paused">已暂停 <span></span></button>'+
+              '<button type="button" data-filter="completed">已完成 <span></span></button>'+
+            '</div>'+
+            '<div class="rem-list" id="rem-list"></div>'+
+          '</div>'+
+          '<div class="rem-presets" id="rem-page-presets" hidden></div>'+
         '</div>'+
-        '<div class="rem-banner" id="rem-banner" hidden></div>'+
-        '<div class="rem-presets" id="rem-page-presets" hidden></div>'+
-        '<div class="rem-list" id="rem-list"></div>'+
       '</div>';
-
+    $('rem-filters').addEventListener('click',function(e){
+      var btn=e.target.closest('button[data-filter]');
+      if(btn){state.filter=btn.dataset.filter;renderPage()}
+    });
     $('rem-refresh-btn').addEventListener('click',function(){refreshFromServer({silent:false})});
     $('rem-add-btn').addEventListener('click',function(){openEditorModal(null,null)});
-
   }
+
 
   function boot(){
     ensurePageScaffold();

@@ -1,2263 +1,509 @@
-/* ============================================================
-   CK 强制提醒模块 · 奶油玫瑰温柔手账视觉体系（v451）
-   参考 Rosé Pine / Catppuccin Rosewater-Lavender / Apple Health 周期美学
-   仅作用于强制提醒页、编辑弹窗、经期补录弹窗与全屏强制提醒窗口
-   ============================================================ */
-
-#tab-reminders,
-.rem-dialog-backdrop,
-.rem-force-backdrop{
-  --rem-canvas:linear-gradient(155deg,#fffaf8 0%,#fdf2f5 48%,#f6f1fa 100%);
-  --rem-surface:rgba(255,255,255,.88);
-  --rem-surface-solid:#ffffff;
-  --rem-surface-tint:#fdf5f7;
-  --rem-surface-peach:#fff5ee;
-  --rem-surface-lavender:#f6f1fc;
-  --rem-surface-sage:#f1f9f4;
-  --rem-surface-input:#fffcfd;
-
-  --rem-ink:#3b2831;
-  --rem-ink-soft:#66505b;
-  --rem-muted:#8a727d;
-
-  --rem-rose:#cf6b8c;
-  --rem-rose-strong:#b44d70;
-  --rem-rose-deep:#98395b;
-  --rem-rose-soft:#fcebf0;
-  --rem-rose-soft-2:#f9dce6;
-  --rem-rose-glow:rgba(207,107,140,.22);
-
-  --rem-peach:#e38f74;
-  --rem-peach-soft:#fff0e7;
-  --rem-peach-ink:#9a4e35;
-
-  --rem-lavender:#987bc2;
-  --rem-lavender-soft:#f3ebfb;
-  --rem-lavender-ink:#624789;
-
-  --rem-sage:#489773;
-  --rem-sage-soft:#e8f6ee;
-  --rem-sage-ink:#2a6c4e;
-
-  --rem-danger:#cf5c72;
-  --rem-danger-soft:#fdecef;
-  --rem-danger-ink:#9e334a;
-
-  --rem-border:#f1dde4;
-  --rem-border-strong:#e4c3ce;
-  --rem-line-hair:rgba(207,107,140,.14);
-
-  --rem-shadow-xs:0 2px 8px rgba(171,94,122,.05);
-  --rem-shadow-card:0 12px 30px -12px rgba(171,94,122,.14),0 2px 6px rgba(171,94,122,.04);
-  --rem-shadow-float:0 18px 42px -14px rgba(164,82,113,.22),0 4px 12px rgba(164,82,113,.07);
-  --rem-shadow-modal:0 34px 86px -14px rgba(68,30,48,.30),0 10px 26px rgba(171,94,122,.14);
-  --rem-inner-sheen:inset 0 1px 0 rgba(255,255,255,.94);
-
-  --rem-grad-primary:linear-gradient(135deg,#dc7b9c 0%,#c75c81 55%,#b84f74 100%);
-  --rem-grad-primary-hover:linear-gradient(135deg,#d26b8e 0%,#b84d72 55%,#a54266 100%);
-  --rem-grad-hero:linear-gradient(135deg,#fff7f9 0%,#fef1f4 52%,#f6eefb 100%);
-  --rem-grad-force-std:linear-gradient(145deg,#fff6f2 0%,#fdeef3 54%,#f5eefb 100%);
-  --rem-grad-force-m:linear-gradient(145deg,#fff2f6 0%,#fce7f0 52%,#f4eafb 100%);
-  --rem-scrim-force:radial-gradient(circle at 50% 24%,rgba(241,191,210,.30),rgba(42,24,35,.60));
-  --rem-scrim-dialog:radial-gradient(circle at 50% 28%,rgba(236,192,208,.22),rgba(42,24,35,.46));
-}
-
-body.dark #tab-reminders,
-html.dark #tab-reminders,
-body.dark .rem-dialog-backdrop,
-html.dark .rem-dialog-backdrop,
-body.dark .rem-force-backdrop,
-html.dark .rem-force-backdrop{
-  --rem-canvas:linear-gradient(155deg,#1a151c 0%,#221a23 48%,#1d1927 100%);
-  --rem-surface:rgba(38,30,40,.90);
-  --rem-surface-solid:#251d27;
-  --rem-surface-tint:#2d2330;
-  --rem-surface-peach:#332425;
-  --rem-surface-lavender:#2a2236;
-  --rem-surface-sage:#1d2c26;
-  --rem-surface-input:#1f1821;
-
-  --rem-ink:#f8eef3;
-  --rem-ink-soft:#dcc9d2;
-  --rem-muted:#b19aa5;
-
-  --rem-rose:#ea94b0;
-  --rem-rose-strong:#f1abc2;
-  --rem-rose-deep:#f8c4d5;
-  --rem-rose-soft:rgba(234,148,176,.17);
-  --rem-rose-soft-2:rgba(234,148,176,.26);
-  --rem-rose-glow:rgba(234,148,176,.28);
-
-  --rem-peach:#f0ad96;
-  --rem-peach-soft:rgba(240,173,150,.16);
-  --rem-peach-ink:#f5c2b0;
-
-  --rem-lavender:#c5a9ea;
-  --rem-lavender-soft:rgba(197,169,234,.16);
-  --rem-lavender-ink:#d8c4f4;
-
-  --rem-sage:#74cca2;
-  --rem-sage-soft:rgba(116,204,162,.16);
-  --rem-sage-ink:#98deb9;
-
-  --rem-danger:#ef869b;
-  --rem-danger-soft:rgba(239,134,155,.18);
-  --rem-danger-ink:#f7b1bf;
-
-  --rem-border:rgba(238,194,210,.15);
-  --rem-border-strong:rgba(238,194,210,.28);
-  --rem-line-hair:rgba(238,194,210,.12);
-
-  --rem-shadow-xs:0 2px 8px rgba(6,2,9,.26);
-  --rem-shadow-card:0 14px 34px rgba(6,2,9,.36);
-  --rem-shadow-float:0 20px 48px rgba(6,2,9,.46);
-  --rem-shadow-modal:0 36px 92px rgba(4,1,8,.66);
-  --rem-inner-sheen:inset 0 1px 0 rgba(255,232,240,.08);
-
-  --rem-grad-primary:linear-gradient(135deg,#e58aa8 0%,#d0688c 56%,#ba5579 100%);
-  --rem-grad-primary-hover:linear-gradient(135deg,#ed9bb6 0%,#da7799 56%,#c56286 100%);
-  --rem-grad-hero:linear-gradient(135deg,#2d222e 0%,#291f2c 52%,#241f31 100%);
-  --rem-grad-force-std:linear-gradient(145deg,#312329 0%,#2c202b 54%,#262033 100%);
-  --rem-grad-force-m:linear-gradient(145deg,#35222c 0%,#2f202d 52%,#281f35 100%);
-  --rem-scrim-force:radial-gradient(circle at 50% 24%,rgba(128,62,92,.30),rgba(10,6,14,.78));
-  --rem-scrim-dialog:radial-gradient(circle at 50% 28%,rgba(116,60,88,.22),rgba(10,6,14,.64));
-}
-
-/* ── 强制提醒页外层容器全宽铺满（彻底去掉 #page-memory 的左右留白与限宽） ── */
-body.reminders-active #page-memory,
-body:not(.chat-active):has(#tab-reminders.active) #page-memory{
-  width:100% !important;
-  max-width:none !important;
-  margin-left:0 !important;
-  margin-right:0 !important;
-  padding-left:0 !important;
-  padding-right:0 !important;
-  padding-inline:0 !important;
-}
-
-body.reminders-active .app-header,
-body:not(.chat-active):has(#tab-reminders.active) .app-header{
-  padding-left:14px !important;
-  padding-right:14px !important;
-}
-
-#tab-reminders{
-  width:100% !important;
-  max-width:none !important;
-  padding:0 !important;
-  margin:0 !important;
-}
-
-/* ── 页面画布与氛围光晕 ── */
-.rem-page{
-  position:relative;
-  width:100%;
-  max-width:none;
-  margin:0;
-  padding:10px 16px 64px;
-  color:var(--rem-ink);
-  overflow-x:clip;
-}
-
-.rem-page::before,
-.rem-page::after{
-  content:"";
-  position:absolute;
-  border-radius:50%;
-  pointer-events:none;
-  z-index:0;
-  filter:blur(42px);
-  opacity:.55;
-}
-
-.rem-page::before{
-  top:-36px;
-  right:-24px;
-  width:240px;
-  height:240px;
-  background:radial-gradient(circle,rgba(236,162,188,.34) 0%,rgba(236,162,188,0) 72%);
-}
-
-.rem-page::after{
-  top:170px;
-  left:-48px;
-  width:220px;
-  height:220px;
-  background:radial-gradient(circle,rgba(196,170,232,.26) 0%,rgba(196,170,232,0) 72%);
-}
-
-.rem-page > *{
-  position:relative;
-  z-index:1;
-}
-
-/* ── 顶部温柔手账 Hero 卡片 ── */
-.rem-head{
-  position:relative;
-  display:flex;
-  align-items:flex-end;
-  justify-content:space-between;
-  gap:16px;
-  flex-wrap:wrap;
-  margin-bottom:18px;
-  padding:22px 24px;
-  border-radius:26px;
-  border:1px solid var(--rem-border);
-  background:var(--rem-grad-hero);
-  box-shadow:var(--rem-shadow-card),var(--rem-inner-sheen);
-  overflow:hidden;
-}
-
-.rem-head-deco{
-  position:absolute;
-  top:-10px;
-  right:14px;
-  width:146px;
-  height:146px;
-  color:var(--rem-rose);
-  opacity:.13;
-  pointer-events:none;
-}
-
-.rem-head-copy{
-  position:relative;
-  z-index:1;
-  min-width:0;
-  flex:1 1 280px;
-}
-
-.rem-eyebrow{
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  margin-bottom:10px;
-  padding:4px 11px;
-  border-radius:999px;
-  background:var(--rem-surface);
-  border:1px solid var(--rem-border);
-  color:var(--rem-rose-strong);
-  font-size:11.5px;
-  font-weight:600;
-  letter-spacing:.04em;
-  box-shadow:var(--rem-shadow-xs);
-}
-
-.rem-eyebrow svg{
-  width:13px;
-  height:13px;
-  flex:0 0 auto;
-}
-
-.rem-head h2{
-  margin:0;
-  font-family:var(--ck-font-display,"Songti SC","Noto Serif SC",Georgia,serif);
-  font-size:26px;
-  font-weight:700;
-  line-height:1.2;
-  letter-spacing:.02em;
-  color:var(--rem-ink);
-}
-
-.rem-head p{
-  margin:8px 0 0;
-  max-width:540px;
-  font-size:13.5px;
-  line-height:1.65;
-  color:var(--rem-ink-soft);
-}
-
-.rem-head-actions{
-  position:relative;
-  z-index:1;
-  display:flex;
-  align-items:center;
-  gap:10px;
-  flex-wrap:wrap;
-}
-
-/* ── 按钮系统（柔润胶囊微立体） ── */
-.rem-btn{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:6px;
-  min-height:38px;
-  padding:8px 16px;
-  border-radius:999px;
-  border:1px solid var(--rem-border-strong);
-  background:var(--rem-surface);
-  color:var(--rem-ink);
-  font:inherit;
-  font-size:13px;
-  font-weight:500;
-  cursor:pointer;
-  box-shadow:var(--rem-shadow-xs),var(--rem-inner-sheen);
-  transition:transform .16s cubic-bezier(.2,.8,.2,1),background .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease;
-}
-
-.rem-btn svg{
-  width:14px;
-  height:14px;
-  flex:0 0 auto;
-}
-
-.rem-btn:hover:not(:disabled){
-  background:var(--rem-surface-tint);
-  border-color:var(--rem-rose);
-  color:var(--rem-rose-deep);
-  transform:translateY(-1px);
-  box-shadow:var(--rem-shadow-card);
-}
-
-.rem-btn:active:not(:disabled){
-  transform:translateY(0) scale(.98);
-}
-
-.rem-btn:disabled{
-  opacity:.55;
-  cursor:not-allowed;
-  transform:none;
-}
-
-.rem-btn-primary{
-  background:var(--rem-grad-primary);
-  color:#ffffff;
-  border-color:transparent;
-  box-shadow:0 8px 20px -6px rgba(196,86,125,.48),inset 0 1px 0 rgba(255,255,255,.32);
-}
-
-.rem-btn-primary:hover:not(:disabled){
-  background:var(--rem-grad-primary-hover);
-  color:#ffffff;
-  border-color:transparent;
-  box-shadow:0 12px 24px -6px rgba(196,86,125,.56),inset 0 1px 0 rgba(255,255,255,.36);
-}
-
-.rem-btn-menstrual{
-  background:var(--rem-rose-soft);
-  border-color:color-mix(in srgb,var(--rem-rose) 42%,transparent);
-  color:var(--rem-rose-deep);
-  font-weight:600;
-}
-
-.rem-btn-menstrual:hover:not(:disabled){
-  background:var(--rem-grad-primary);
-  border-color:transparent;
-  color:#ffffff;
-}
-
-.rem-btn-danger{
-  color:var(--rem-danger-ink);
-  border-color:color-mix(in srgb,var(--rem-danger) 28%,var(--rem-border));
-  background:var(--rem-danger-soft);
-}
-
-.rem-btn-danger:hover:not(:disabled){
-  background:var(--rem-danger);
-  color:#ffffff;
-  border-color:var(--rem-danger);
-}
-
-.rem-btn-sm{
-  min-height:32px;
-  padding:5px 12px;
-  font-size:12px;
-}
-
-/* ── 概览三联卡片 ── */
-.rem-summary-grid{
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:12px;
-  margin-bottom:16px;
-}
-
-.rem-stat{
-  position:relative;
-  display:flex;
-  align-items:center;
-  gap:12px;
-  background:var(--rem-surface);
-  backdrop-filter:blur(10px);
-  -webkit-backdrop-filter:blur(10px);
-  border:1px solid var(--rem-border);
-  border-radius:20px;
-  padding:14px 16px;
-  box-shadow:var(--rem-shadow-card),var(--rem-inner-sheen);
-  transition:transform .18s ease,border-color .18s ease;
-}
-
-.rem-stat-icon{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  width:40px;
-  height:40px;
-  flex:0 0 40px;
-  border-radius:14px;
-  background:var(--rem-rose-soft);
-  color:var(--rem-rose-strong);
-}
-
-.rem-stat-icon svg{
-  width:19px;
-  height:19px;
-}
-
-.rem-stat-icon.is-active{
-  background:var(--rem-lavender-soft);
-  color:var(--rem-lavender-ink);
-}
-
-.rem-stat-icon.is-next{
-  background:var(--rem-peach-soft);
-  color:var(--rem-peach-ink);
-}
-
-.rem-stat-body{
-  min-width:0;
-  flex:1;
-}
-
-.rem-stat-label{
-  display:block;
-  font-size:11.5px;
-  color:var(--rem-muted);
-  letter-spacing:.01em;
-}
-
-.rem-stat-val{
-  display:block;
-  margin-top:3px;
-  font-family:var(--ck-font-display,"Songti SC","Noto Serif SC",Georgia,serif);
-  font-size:21px;
-  font-weight:700;
-  line-height:1.25;
-  color:var(--rem-ink);
+/* Scoped to the reminder tab and its portalled dialogs. */
+:is(#tab-reminders,.rem-dialog-backdrop,.rem-force-backdrop,#ckActionModal.rem-delete-dialog){
+  --rm-paper:#fff;
+  --rm-ink:#1d2e50;
+  --rm-muted:#586987;
+  --rm-line:#dfe6f0;
+  --rm-tint:#f2f6fc;
+  --rm-accent:#345ac7;
+  --rm-accent-ink:#fff;
+  --rm-soft:#e9efff;
+  --rm-period:#923d70;
+  --rm-petal:#faedf4;
+  --rm-alert:#a33b27;
+  --rm-warn:#fff0e7;
+  --rm-start:#deecff;
+  --rm-end:#96bef5;
+  --rm-far:#a3bfee;
+  --rm-ridge:#779ae1;
+  --rm-mid:#527ac5;
+  --rm-near:#355a9c;
+  --rm-ink-hill:#223f7b;
+  --rm-water:#b7d6ff;
+  --rm-glint:#fff0cf;
+  --rm-halo:#fff;
+  --rm-birds:#526fa9;
+  --rm-numbers:"Avenir Next","Helvetica Neue",Arial,sans-serif;
+  --rm-pad:clamp(16px,4.5vw,28px);
+  color:var(--rm-ink);
+  font:400 15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
   font-variant-numeric:tabular-nums;
-  word-break:break-word;
+  overflow-wrap:anywhere;
+  text-align:left;
+  color-scheme:light;
 }
 
-.rem-stat.is-due{
-  border-color:color-mix(in srgb,var(--rem-rose) 52%,var(--rem-border));
-  background:linear-gradient(135deg,var(--rem-rose-soft) 0%,var(--rem-surface) 100%);
-  box-shadow:0 12px 28px -10px rgba(207,107,140,.30),var(--rem-inner-sheen);
+.dark :is(#tab-reminders,.rem-dialog-backdrop,.rem-force-backdrop,#ckActionModal.rem-delete-dialog){
+  --rm-paper:#161f32;
+  --rm-ink:#edf3ff;
+  --rm-muted:#adbfda;
+  --rm-line:#303f5a;
+  --rm-tint:#1d2a42;
+  --rm-accent:#acc6ff;
+  --rm-accent-ink:#132c5c;
+  --rm-soft:#22385e;
+  --rm-period:#ffb9d8;
+  --rm-petal:#3c293f;
+  --rm-alert:#ffb69e;
+  --rm-warn:#482c2b;
+  --rm-start:#22345c;
+  --rm-end:#3c5a98;
+  --rm-far:#596caf;
+  --rm-ridge:#3d5693;
+  --rm-mid:#2d447e;
+  --rm-near:#1a3060;
+  --rm-ink-hill:#0d1d41;
+  --rm-water:#5872ad;
+  --rm-glint:#ffcf9d;
+  --rm-halo:#99b5f3;
+  --rm-birds:#d2e4ff;
+  color-scheme:dark;
 }
-
-.rem-stat.is-due .rem-stat-icon{
-  background:var(--rem-grad-primary);
-  color:#ffffff;
-  box-shadow:0 6px 14px -4px rgba(196,86,125,.5);
-}
-
-.rem-stat.is-due .rem-stat-val{
-  color:var(--rem-rose-deep);
-}
-
-/* ── 状态提示横幅 ── */
-.rem-banner{
-  margin-bottom:14px;
-  padding:11px 16px;
-  border-radius:16px;
-  border:1px solid var(--rem-border);
-  background:var(--rem-surface);
-  color:var(--rem-ink-soft);
-  font-size:13px;
-  line-height:1.55;
-  box-shadow:var(--rem-shadow-xs);
-}
-
-.rem-banner.is-warn{
-  background:var(--rem-peach-soft);
-  border-color:color-mix(in srgb,var(--rem-peach) 36%,var(--rem-border));
-  color:var(--rem-peach-ink);
-}
-
-.rem-banner.is-error{
-  background:var(--rem-danger-soft);
-  border-color:color-mix(in srgb,var(--rem-danger) 40%,var(--rem-border));
-  color:var(--rem-danger-ink);
-}
-
-.rem-banner[hidden]{
-  display:none;
-}
-
-/* ── 快捷手账贴纸栏 ── */
-.rem-presets[hidden]{
-  display:none;
-}
-
-.rem-presets{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  flex-wrap:wrap;
-  margin-bottom:18px;
-  padding:10px 14px;
-  border-radius:20px;
-  background:var(--rem-surface);
-  border:1px solid var(--rem-border);
-  box-shadow:var(--rem-shadow-xs),var(--rem-inner-sheen);
-}
-
-.rem-presets-label{
-  display:inline-flex;
-  align-items:center;
-  gap:5px;
-  font-size:12px;
-  font-weight:600;
-  color:var(--rem-muted);
-  margin-right:2px;
-}
-
-.rem-preset-chip{
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  min-height:32px;
-  padding:5px 13px;
-  border-radius:999px;
-  border:1px solid var(--rem-border-strong);
-  background:var(--rem-surface-solid);
-  color:var(--rem-ink-soft);
+:is(#tab-reminders,.rem-dialog-backdrop,.rem-force-backdrop) [hidden]{display:none!important}
+:is(.rem-page,.rem-dialog-backdrop,.rem-force-backdrop) :is(p,h2,h3,dl,dd){margin:0;color:inherit}
+:is(.rem-page,.rem-dialog-backdrop,.rem-force-backdrop) :is(button,input,textarea,summary){
   font:inherit;
-  font-size:12.5px;
-  font-weight:500;
-  cursor:pointer;
-  transition:transform .16s ease,background .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease;
-}
-
-.rem-preset-chip svg{
-  width:13px;
-  height:13px;
-  flex:0 0 auto;
-  color:var(--rem-lavender);
-}
-
-.rem-preset-chip:hover{
-  background:var(--rem-lavender-soft);
-  border-color:var(--rem-lavender);
-  color:var(--rem-lavender-ink);
-  transform:translateY(-1.5px);
-  box-shadow:0 6px 14px -6px rgba(152,123,194,.36);
-}
-
-.rem-preset-chip.is-menstrual{
-  border-color:color-mix(in srgb,var(--rem-rose) 44%,var(--rem-border));
-  background:linear-gradient(135deg,var(--rem-rose-soft) 0%,var(--rem-surface-peach) 100%);
-  color:var(--rem-rose-deep);
-  font-weight:600;
-}
-
-.rem-preset-chip.is-menstrual svg{
-  color:var(--rem-rose-strong);
-}
-
-.rem-preset-chip.is-menstrual:hover{
-  background:var(--rem-grad-primary);
-  border-color:transparent;
-  color:#ffffff;
-  box-shadow:0 8px 18px -6px rgba(196,86,125,.45);
-}
-
-.rem-preset-chip.is-menstrual:hover svg{
-  color:#ffffff;
-}
-
-/* ── 提醒卡片列表 ── */
-.rem-list{
-  display:flex;
-  flex-direction:column;
-  gap:14px;
-}
-
-.rem-empty{
-  padding:36px 22px;
-  text-align:center;
-  background:var(--rem-surface);
-  border:1.5px dashed var(--rem-border-strong);
-  border-radius:26px;
-  color:var(--rem-muted);
-  box-shadow:var(--rem-shadow-card);
-}
-
-.rem-empty-emblem{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  width:56px;
-  height:56px;
-  margin-bottom:12px;
-  border-radius:20px;
-  background:var(--rem-rose-soft);
-  color:var(--rem-rose-strong);
-}
-
-.rem-empty-emblem svg{
-  width:26px;
-  height:26px;
-}
-
-.rem-empty h3{
-  margin:0 0 8px;
-  font-family:var(--ck-font-display,"Songti SC","Noto Serif SC",Georgia,serif);
-  font-size:19px;
-  color:var(--rem-ink);
-}
-
-.rem-empty p{
-  margin:0 auto 18px;
-  max-width:460px;
-  font-size:13.5px;
-  line-height:1.65;
-  color:var(--rem-ink-soft);
-}
-
-.rem-empty .rem-presets{
-  justify-content:center;
-  margin-bottom:0;
-  background:transparent;
-  border:none;
+  letter-spacing:inherit;
+  color:inherit;
+  margin:0;
   box-shadow:none;
+  background:none;
+  border:0;
   padding:0;
-}
-
-/* ── 单条手账风提醒卡片 ── */
-.rem-card{
-  position:relative;
-  background:var(--rem-surface);
-  backdrop-filter:blur(12px);
-  -webkit-backdrop-filter:blur(12px);
-  border:1px solid var(--rem-border);
-  border-radius:24px;
-  padding:18px 20px 16px 22px;
-  box-shadow:var(--rem-shadow-card),var(--rem-inner-sheen);
-  transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease,border-color .2s ease;
-  overflow:hidden;
-}
-
-.rem-card::before{
-  content:"";
-  position:absolute;
-  left:0;
-  top:16px;
-  bottom:16px;
-  width:4px;
-  border-radius:0 999px 999px 0;
-  background:linear-gradient(180deg,var(--rem-lavender) 0%,var(--rem-rose) 100%);
-  opacity:.72;
-}
-
-.rem-card:hover{
-  transform:translateY(-2px);
-  box-shadow:var(--rem-shadow-float),var(--rem-inner-sheen);
-}
-
-.rem-card.is-due{
-  border-color:color-mix(in srgb,var(--rem-rose) 54%,var(--rem-border));
-  background:linear-gradient(180deg,color-mix(in srgb,var(--rem-rose-soft) 55%,var(--rem-surface)) 0%,var(--rem-surface) 60%);
-}
-
-.rem-card.is-due::before{
-  background:var(--rem-grad-primary);
-  opacity:1;
-}
-
-.rem-card.is-snoozed{
-  border-color:color-mix(in srgb,var(--rem-peach) 48%,var(--rem-border));
-}
-
-.rem-card.is-snoozed::before{
-  background:linear-gradient(180deg,#f0a585 0%,#df7f65 100%);
-  opacity:.95;
-}
-
-.rem-card.is-menstrual-card{
-  border-color:color-mix(in srgb,var(--rem-rose) 42%,var(--rem-border));
-  background:linear-gradient(155deg,color-mix(in srgb,var(--rem-rose-soft) 45%,var(--rem-surface)) 0%,var(--rem-surface) 58%,color-mix(in srgb,var(--rem-lavender-soft) 45%,var(--rem-surface)) 100%);
-}
-
-.rem-card.is-menstrual-card::before{
-  background:linear-gradient(180deg,#e487a7 0%,#c4638a 60%,#a882cc 100%);
-  opacity:1;
-}
-
-.rem-card.is-paused,
-.rem-card.is-completed{
-  opacity:.72;
-}
-
-.rem-card.is-paused::before,
-.rem-card.is-completed::before{
-  background:var(--rem-border-strong);
-}
-
-.rem-card-top{
-  display:flex;
-  align-items:flex-start;
-  justify-content:space-between;
-  gap:12px;
-  flex-wrap:wrap;
-}
-
-.rem-card-head-left{
-  display:flex;
-  align-items:flex-start;
-  gap:12px;
   min-width:0;
-  flex:1;
+  -webkit-tap-highlight-color:transparent;
 }
-
-.rem-card-icon{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  width:40px;
-  height:40px;
-  flex:0 0 40px;
-  border-radius:14px;
-  background:var(--rem-lavender-soft);
-  color:var(--rem-lavender-ink);
-  box-shadow:var(--rem-shadow-xs);
+:is(.rem-page,.rem-dialog-backdrop,.rem-force-backdrop) :is(button,summary){
+  cursor:pointer;
+  touch-action:manipulation;
 }
-
-.rem-card-icon svg{
-  width:19px;
-  height:19px;
+:is(.rem-page,.rem-dialog-backdrop,.rem-force-backdrop) :focus-visible{
+  outline:3px solid var(--rm-accent);
+  outline-offset:2px;
 }
-
-.rem-card.is-menstrual-card .rem-card-icon{
-  background:linear-gradient(145deg,var(--rem-rose-soft) 0%,var(--rem-rose-soft-2) 100%);
-  color:var(--rem-rose-deep);
+:is(.rem-page,.rem-dialog-backdrop,.rem-force-backdrop) :disabled{opacity:.58;cursor:wait}
+:is(.rem-page,.rem-dialog-backdrop,.rem-force-backdrop) svg:not(.rem-scene){
+  width:18px;height:18px;flex:none;vertical-align:middle;
 }
-
-.rem-card.is-due .rem-card-icon{
-  background:var(--rem-grad-primary);
-  color:#ffffff;
-}
-
-.rem-card.is-snoozed .rem-card-icon{
-  background:var(--rem-peach-soft);
-  color:var(--rem-peach-ink);
-}
-
-.rem-card-title-wrap{
-  min-width:0;
-  flex:1;
-}
-
-.rem-card-title{
-  margin:0;
-  font-family:var(--ck-font-display,"Songti SC","Noto Serif SC",Georgia,serif);
-  font-size:18px;
-  font-weight:700;
-  line-height:1.3;
-  color:var(--rem-ink);
-  word-break:break-word;
-}
-
-.rem-card-note{
-  margin:5px 0 0;
-  font-size:13px;
-  line-height:1.58;
-  color:var(--rem-ink-soft);
-  white-space:pre-wrap;
-  word-break:break-word;
-}
-
-.rem-badge{
+:is(.rem-page,.rem-dialog-backdrop,.rem-force-backdrop) .rem-btn,
+.rem-dialog-backdrop .rem-dialog-close{
   display:inline-flex;
+  justify-content:center;
   align-items:center;
   gap:6px;
-  padding:5px 12px;
-  border-radius:999px;
-  font-size:12px;
+  min-height:42px;
+  padding:8px 15px;
+  font-size:14px;
   font-weight:600;
-  white-space:nowrap;
-  background:var(--rem-sage-soft);
-  color:var(--rem-sage-ink);
-  border:1px solid color-mix(in srgb,var(--rem-sage) 22%,transparent);
-}
-
-.rem-badge.is-due{
-  background:var(--rem-rose-soft);
-  color:var(--rem-rose-deep);
-  border-color:color-mix(in srgb,var(--rem-rose) 38%,transparent);
-}
-
-.rem-badge.is-due::before,
-.rem-badge.is-menstrual-active::before{
-  content:"";
-  width:7px;
-  height:7px;
-  border-radius:50%;
-  background:currentColor;
-  animation:remSoftDot 2s ease-in-out infinite;
-}
-
-.rem-badge.is-snoozed{
-  background:var(--rem-peach-soft);
-  color:var(--rem-peach-ink);
-  border-color:color-mix(in srgb,var(--rem-peach) 32%,transparent);
-}
-
-.rem-badge.is-menstrual-active{
-  background:linear-gradient(135deg,var(--rem-rose-soft) 0%,var(--rem-lavender-soft) 100%);
-  color:var(--rem-rose-deep);
-  border-color:color-mix(in srgb,var(--rem-rose) 38%,transparent);
-}
-
-.rem-badge.is-paused,
-.rem-badge.is-completed{
-  background:var(--rem-surface-tint);
-  color:var(--rem-muted);
-  border-color:var(--rem-border);
-}
-
-@keyframes remSoftDot{
-  0%,100%{transform:scale(1);opacity:1}
-  50%{transform:scale(1.35);opacity:.45}
-}
-
-/* ── 月经周期柔美可视化面板 ── */
-.rem-menstrual-panel{
-  margin-top:14px;
-  padding:16px;
-  border-radius:20px;
-  background:linear-gradient(145deg,color-mix(in srgb,var(--rem-rose-soft) 68%,var(--rem-surface-solid)) 0%,color-mix(in srgb,var(--rem-lavender-soft) 52%,var(--rem-surface-solid)) 100%);
-  border:1px solid color-mix(in srgb,var(--rem-rose) 24%,var(--rem-border));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
-}
-
-body.dark .rem-menstrual-panel,
-html.dark .rem-menstrual-panel{
-  box-shadow:inset 0 1px 0 rgba(255,232,240,.06);
-}
-
-.rem-cycle-hero{
-  display:flex;
-  align-items:center;
-  gap:16px;
-  margin-bottom:14px;
-}
-
-.rem-cycle-ring-wrap{
-  position:relative;
-  width:76px;
-  height:76px;
-  flex:0 0 76px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-}
-
-.rem-cycle-ring-svg{
-  width:76px;
-  height:76px;
-  transform:rotate(-90deg);
-}
-
-.rem-cycle-ring-track{
-  fill:none;
-  stroke:color-mix(in srgb,var(--rem-rose) 18%,transparent);
-  stroke-width:6.5;
-}
-
-.rem-cycle-ring-period{
-  fill:none;
-  stroke:color-mix(in srgb,var(--rem-rose) 42%,transparent);
-  stroke-width:6.5;
-  stroke-linecap:round;
-}
-
-.rem-cycle-ring-fill{
-  fill:none;
-  stroke:var(--rem-rose);
-  stroke-width:6.5;
-  stroke-linecap:round;
-  transition:stroke-dashoffset .45s cubic-bezier(.2,.8,.2,1);
-}
-
-.rem-cycle-ring-fill.is-delay{
-  stroke:var(--rem-danger);
-}
-
-.rem-cycle-ring-center{
-  position:absolute;
-  inset:0;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  text-align:center;
-  line-height:1.1;
-}
-
-.rem-cycle-ring-num{
-  font-family:var(--ck-font-display,"Songti SC","Noto Serif SC",Georgia,serif);
-  font-size:18px;
-  font-weight:700;
-  color:var(--rem-rose-deep);
-  font-variant-numeric:tabular-nums;
-}
-
-.rem-cycle-ring-sub{
-  margin-top:2px;
-  font-size:10px;
-  font-weight:600;
-  color:var(--rem-muted);
-}
-
-.rem-cycle-hero-text{
-  min-width:0;
-  flex:1;
-}
-
-.rem-cycle-hero-headline{
-  font-family:var(--ck-font-display,"Songti SC","Noto Serif SC",Georgia,serif);
-  font-size:16px;
-  font-weight:700;
-  color:var(--rem-ink);
-  line-height:1.35;
-}
-
-.rem-cycle-hero-sub{
-  margin-top:4px;
-  font-size:12.5px;
-  line-height:1.55;
-  color:var(--rem-ink-soft);
-}
-
-.rem-cycle-grid{
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:8px;
-}
-
-.rem-cycle-tile{
-  min-width:0;
-  padding:9px 11px;
-  border-radius:14px;
-  background:var(--rem-surface);
-  border:1px solid var(--rem-border);
-  box-shadow:var(--rem-shadow-xs);
-}
-
-.rem-cycle-tile span{
-  display:block;
-  font-size:11px;
-  color:var(--rem-muted);
-}
-
-.rem-cycle-tile strong{
-  display:block;
-  margin-top:4px;
-  font-size:13px;
-  font-weight:600;
-  color:var(--rem-ink);
-  word-break:break-word;
-  font-variant-numeric:tabular-nums;
-}
-
-.rem-cycle-bar-wrap{
-  margin-top:12px;
-}
-
-.rem-cycle-bar{
-  position:relative;
-  height:10px;
-  border-radius:999px;
-  background:color-mix(in srgb,var(--rem-rose) 14%,var(--rem-surface));
-  overflow:hidden;
-  box-shadow:inset 0 1px 2px rgba(152,57,91,.08);
-}
-
-.rem-cycle-bar-period{
-  position:absolute;
-  left:0;
-  top:0;
-  bottom:0;
-  background:linear-gradient(90deg,color-mix(in srgb,var(--rem-rose) 44%,transparent),color-mix(in srgb,var(--rem-peach) 36%,transparent));
-  border-radius:999px 0 0 999px;
-}
-
-.rem-cycle-bar-progress{
-  position:relative;
-  display:block;
-  height:100%;
-  border-radius:999px;
-  background:linear-gradient(90deg,#e78eab 0%,#cf648a 60%,#b55079 100%);
-  box-shadow:0 0 10px rgba(207,100,138,.45);
-}
-
-.rem-cycle-bar-progress.is-delay{
-  background:linear-gradient(90deg,#ea8598 0%,#cf5570 100%);
-}
-
-.rem-cycle-bar-caption{
-  margin-top:6px;
-  font-size:11.5px;
-  color:var(--rem-muted);
-  line-height:1.5;
-}
-
-.rem-menstrual-tip{
-  display:flex;
-  align-items:flex-start;
-  gap:8px;
-  margin-top:11px;
-  padding:9px 12px;
-  border-radius:14px;
-  background:var(--rem-surface-peach);
-  border:1px solid color-mix(in srgb,var(--rem-peach) 28%,var(--rem-border));
-  color:var(--rem-peach-ink);
-  font-size:12px;
-  line-height:1.55;
-}
-
-.rem-menstrual-tip svg{
-  width:15px;
-  height:15px;
-  flex:0 0 auto;
-  margin-top:2px;
-  color:var(--rem-peach);
-}
-
-/* ── 元数据柔色微胶囊 ── */
-.rem-meta{
-  display:flex;
-  flex-wrap:wrap;
-  gap:7px 8px;
-  margin-top:13px;
-  font-size:12px;
-  color:var(--rem-muted);
-}
-
-.rem-meta-pill{
-  display:inline-flex;
-  align-items:center;
-  gap:4px;
-  padding:4px 10px;
-  border-radius:999px;
-  background:var(--rem-surface-tint);
-  border:1px solid var(--rem-border);
   line-height:1.4;
-}
-
-.rem-meta strong{
-  color:var(--rem-ink);
-  font-weight:600;
-}
-
-.rem-last-reply{
-  margin-top:11px;
-  padding:9px 13px;
-  border-radius:14px;
-  background:var(--rem-surface-lavender);
-  border:1px solid color-mix(in srgb,var(--rem-lavender) 22%,var(--rem-border));
-  font-size:12px;
-  line-height:1.55;
-  color:var(--rem-lavender-ink);
-}
-
-.rem-card-actions{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  flex-wrap:wrap;
-  margin-top:14px;
-  padding-top:12px;
-  border-top:1px dashed var(--rem-border);
-}
-
-/* ── 折叠历史时间轴 ── */
-.rem-history-box{
-  margin-top:11px;
-  font-size:12px;
-  color:var(--rem-muted);
-}
-
-.rem-history-box summary{
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  padding:4px 10px;
-  border-radius:999px;
-  background:var(--rem-surface-tint);
-  color:var(--rem-ink-soft);
-  cursor:pointer;
-  user-select:none;
-  transition:background .15s ease,color .15s ease;
-}
-
-.rem-history-box summary:hover{
-  background:var(--rem-rose-soft);
-  color:var(--rem-rose-deep);
-}
-
-.rem-history-list{
-  margin:9px 0 0;
-  padding:0;
-  list-style:none;
-  display:flex;
-  flex-direction:column;
-  gap:7px;
-}
-
-.rem-history-list li{
-  padding:8px 12px;
   border-radius:12px;
-  background:var(--rem-surface-tint);
-  border:1px solid var(--rem-border);
-  color:var(--rem-ink-soft);
-  line-height:1.5;
+  background:var(--rm-tint);
+  color:var(--rm-ink);
+  transition:background-color .16s,transform .16s,filter .16s;
 }
-
-.rem-history-tag{
-  display:inline-block;
-  margin-right:7px;
-  padding:2px 8px;
-  border-radius:999px;
-  font-size:11px;
-  font-weight:600;
+:is(.rem-page,.rem-dialog-backdrop,.rem-force-backdrop) .rem-btn-primary{
+  background:var(--rm-accent);color:var(--rm-accent-ink);
 }
-
-.rem-history-tag.is-ok{
-  background:var(--rem-sage-soft);
-  color:var(--rem-sage-ink);
+:is(.rem-page,.rem-dialog-backdrop,.rem-force-backdrop) .rem-btn-text,
+.rem-page .rem-icon-btn{
+  padding:6px 3px;background:transparent;color:var(--rm-muted);font-size:13px;font-weight:500;
 }
-
-.rem-history-tag.is-defer{
-  background:var(--rem-peach-soft);
-  color:var(--rem-peach-ink);
+.rem-page .rem-icon-btn,.rem-dialog-backdrop .rem-dialog-close{width:42px;padding:0;flex:none}
+.rem-page .rem-btn-danger{color:var(--rm-alert);background:var(--rm-warn)}
+.rem-page .rem-btn-cycle{background:var(--rm-petal);color:var(--rm-period)}
+@media (hover:hover){
+  :is(.rem-page,.rem-dialog-backdrop,.rem-force-backdrop) button:not(:disabled):hover{
+    filter:brightness(.93);
+    box-shadow:inset 0 0 0 999px #6080c214;
+  }
 }
-
-.rem-m-rec-row{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
+:is(.rem-page,.rem-dialog-backdrop,.rem-force-backdrop) button:active{transform:scale(.97)}
+#ck-reminders-nav-badge:not(:empty){
+  font-size:11px;line-height:1.6;padding:2px 7px;border-radius:6px;background:#e4edff;color:#2149a3;
 }
+#ck-reminders-nav-badge.is-due{color:#8f301d;background:#ffe4d9}
+#ck-reminders-nav-badge:empty{display:none}
 
-.rem-m-rec-del{
-  border:none;
-  background:transparent;
-  color:var(--rem-danger-ink);
-  font:inherit;
-  font-size:11.5px;
-  cursor:pointer;
-  padding:3px 9px;
-  border-radius:999px;
-  flex:0 0 auto;
-  transition:background .15s ease;
+/* One continuous agenda on phones, a separate outlook column on wide screens. */
+body.reminders-active #page-memory{
+  width:100%!important;max-width:none!important;margin-inline:0!important;padding-inline:0!important;
 }
-
-.rem-m-rec-del:hover{
-  background:var(--rem-danger-soft);
+body.reminders-active .app-header{
+  padding-inline:clamp(12px,3vw,44px)!important;margin-bottom:0!important;
 }
-
-.rem-m-guide{
-  margin:9px 2px 0;
-  font-size:11.5px;
-  line-height:1.6;
-  color:var(--rem-muted);
+body.reminders-active:not(.dark){background:#f2f6fc}
+body.reminders-active.dark{background:#101828}
+#tab-reminders{width:100%;max-width:none;margin:0;padding:0}
+.rem-page{margin:0 auto;width:100%;max-width:1480px;padding:0 clamp(16px,3vw,44px) 64px}
+.rem-head{display:flex;align-items:center;gap:10px;padding:22px 0}
+.rem-head #reminders-title{margin-right:auto;font-size:clamp(24px,2.1vw,32px);font-weight:720;letter-spacing:.01em}
+#rem-refresh-btn svg{width:21px;height:21px}
+#rem-refresh-btn:disabled svg{animation:rm-sync 1s linear infinite}
+.rem-layout{
+  display:grid;grid-template-columns:minmax(0,39fr) minmax(0,61fr);
+  gap:20px clamp(18px,2.5vw,36px);align-items:start;
+  grid-template-rows:auto 1fr;
 }
-
-/* ── 侧栏温柔角标 ── */
-#ck-reminders-nav-badge{
-  margin-left:auto;
-  font-size:11px;
-  font-weight:600;
-  padding:2px 8px;
-  border-radius:999px;
-  line-height:1.45;
+.rem-agenda{grid-column:2;grid-row:1 / 3}
+.rem-agenda,#rem-page-presets,.rem-landscape,.rem-empty,.rem-banner{
+  min-width:0;border-radius:22px;background:var(--rm-paper);
 }
-
-#ck-reminders-nav-badge:empty{
-  display:none;
-}
-
-#ck-reminders-nav-badge.is-due{
-  background:linear-gradient(135deg,#dc7b9c,#be5378);
-  color:#ffffff;
-  box-shadow:0 3px 10px rgba(196,86,125,.35);
-}
-
-#ck-reminders-nav-badge.is-upcoming{
-  background:#fcebf0;
-  color:#a84768;
-}
-
-body.dark #ck-reminders-nav-badge.is-upcoming,
-html.dark #ck-reminders-nav-badge.is-upcoming{
-  background:rgba(234,148,176,.20);
-  color:#f5bfd1;
-}
-
-/* ── 编辑/新建与经期记录弹窗（柔雾奶油玻璃风） ── */
-.rem-dialog-backdrop{
-  position:fixed;
-  inset:0;
-  z-index:1260;
-  display:none;
-  align-items:center;
-  justify-content:center;
-  padding:16px;
-  background:var(--rem-scrim-dialog);
-  backdrop-filter:blur(10px) saturate(125%);
-  -webkit-backdrop-filter:blur(10px) saturate(125%);
-}
-
-.rem-dialog-backdrop.open{
-  display:flex;
-}
-
-.rem-dialog-card{
-  width:min(640px,calc(100vw - 20px));
-  max-height:calc(100dvh - 24px);
-  overflow-y:auto;
-  background:var(--rem-surface-solid);
-  color:var(--rem-ink);
-  border:1px solid var(--rem-border-strong);
-  border-radius:26px;
-  box-shadow:var(--rem-shadow-modal),var(--rem-inner-sheen);
-  padding:22px 24px;
-  animation:remModalBloom .24s cubic-bezier(.18,.9,.28,1);
-}
-
-.rem-mlog-card{
-  width:min(520px,calc(100vw - 20px));
-}
-
-.rem-dialog-head{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  margin-bottom:14px;
-  padding-bottom:12px;
-  border-bottom:1px dashed var(--rem-border);
-}
-
-.rem-dialog-head-title{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  min-width:0;
-}
-
-.rem-dialog-head-icon{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  width:34px;
-  height:34px;
-  flex:0 0 34px;
-  border-radius:12px;
-  background:var(--rem-rose-soft);
-  color:var(--rem-rose-strong);
-}
-
-.rem-dialog-head-icon svg{
-  width:17px;
-  height:17px;
-}
-
-.rem-dialog-head h3{
-  margin:0;
-  font-family:var(--ck-font-display,"Songti SC","Noto Serif SC",Georgia,serif);
-  font-size:19px;
-  font-weight:700;
-  color:var(--rem-ink);
-}
-
-.rem-dialog-close{
-  width:34px;
-  height:34px;
-  border:1px solid var(--rem-border);
-  border-radius:999px;
-  background:var(--rem-surface-tint);
-  color:var(--rem-muted);
-  font-size:18px;
-  line-height:1;
-  cursor:pointer;
-  transition:background .15s ease,color .15s ease,transform .15s ease;
-}
-
-.rem-dialog-close:hover{
-  background:var(--rem-rose-soft);
-  color:var(--rem-rose-deep);
-  transform:rotate(90deg);
-}
-
-.rem-mlog-desc{
-  margin:0 0 14px;
-  font-size:13px;
-  line-height:1.6;
-  color:var(--rem-ink-soft);
-}
-
-.rem-dialog-card.is-menstrual .rem-dialog-head-icon{
-  background:linear-gradient(135deg,var(--rem-rose-soft),var(--rem-lavender-soft));
-  color:var(--rem-lavender-ink);
-}
-
-.rem-editor-mode-back{
-  margin:-4px 0 12px;
-}
-
-.rem-link-btn{
-  display:inline-flex;
-  align-items:center;
-  gap:4px;
-  padding:4px 10px;
-  border:1px solid var(--rem-border);
-  border-radius:999px;
-  background:var(--rem-surface-tint);
-  color:var(--rem-rose-strong);
-  font:inherit;
-  font-size:12.5px;
-  font-weight:600;
-  cursor:pointer;
-  transition:background .15s ease,border-color .15s ease,color .15s ease;
-}
-
-.rem-link-btn:hover{
-  background:var(--rem-rose-soft);
-  border-color:var(--rem-rose);
-  color:var(--rem-rose-deep);
-}
-
-.rem-editor-presets{
-  flex-wrap:nowrap;
-  overflow-x:auto;
-  -webkit-overflow-scrolling:touch;
-  scrollbar-width:none;
-  padding:8px 10px;
-  margin-bottom:12px;
-  border-radius:14px;
-}
-
-.rem-editor-presets::-webkit-scrollbar{
-  display:none;
-}
-
-.rem-editor-presets .rem-presets-label,
-.rem-editor-presets .rem-preset-chip{
-  flex:0 0 auto;
-  white-space:nowrap;
-}
-
-/* ── 提醒频率四段胶囊切换 ── */
-.rem-schedule-seg-wrap{
-  margin-bottom:14px;
-}
-
-.rem-schedule-seg{
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:4px;
-  padding:4px;
-  border-radius:16px;
-  background:var(--rem-surface-tint);
-  border:1px solid var(--rem-border);
-}
-
-.rem-seg-btn{
-  appearance:none;
-  border:1px solid transparent;
-  border-radius:12px;
-  min-height:38px;
-  padding:7px 4px;
-  background:transparent;
-  color:var(--rem-ink-soft);
-  font:inherit;
-  font-size:13.5px;
-  font-weight:600;
-  line-height:1.2;
-  white-space:nowrap;
-  cursor:pointer;
-  transition:background .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease;
-}
-
-.rem-seg-btn:hover{
-  color:var(--rem-rose-deep);
-  background:color-mix(in srgb,var(--rem-rose-soft) 55%,transparent);
-}
-
-.rem-seg-btn.is-active{
-  background:var(--rem-surface-solid);
-  border-color:color-mix(in srgb,var(--rem-rose) 36%,var(--rem-border));
-  color:var(--rem-rose-deep);
-  box-shadow:0 3px 10px -4px rgba(171,94,122,.28),var(--rem-inner-sheen);
-}
-
-.rem-seg-btn:focus-visible{
-  outline:none;
-  box-shadow:0 0 0 3px var(--rem-rose-glow);
-}
-
-/* ── 月经智能自动模式提示条 ── */
-.rem-menstrual-auto-banner{
-  display:flex;
-  align-items:flex-start;
-  gap:10px;
-  margin-bottom:14px;
-  padding:11px 13px;
-  border-radius:16px;
-  background:linear-gradient(135deg,var(--rem-rose-soft) 0%,var(--rem-lavender-soft) 100%);
-  border:1px solid color-mix(in srgb,var(--rem-rose) 24%,var(--rem-border));
-}
-
-.rem-menstrual-auto-icon{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  width:28px;
-  height:28px;
-  flex:0 0 28px;
-  border-radius:10px;
-  background:var(--rem-surface-solid);
-  color:var(--rem-rose-strong);
-}
-
-.rem-menstrual-auto-icon svg{
-  width:15px;
-  height:15px;
-}
-
-.rem-menstrual-auto-banner p{
-  margin:0;
-  font-size:12.5px;
-  line-height:1.58;
-  color:var(--rem-ink-soft);
-}
-
-.rem-form-pair{
-  display:grid;
-  grid-template-columns:minmax(0,1.25fr) minmax(0,.85fr);
-  gap:12px;
-  min-width:0;
-}
-
-.rem-form-pair.wide{
-  grid-column:1 / -1;
-}
-
-.rem-form-grid{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  gap:13px;
-}
-
-.rem-field{
-  display:flex;
-  flex-direction:column;
-  gap:6px;
-  min-width:0;
-}
-
-.rem-field.wide{
-  grid-column:1 / -1;
-}
-
-.rem-field label{
-  font-size:12.5px;
-  font-weight:600;
-  color:var(--rem-ink-soft);
-}
-
-.rem-field input,
-.rem-field select,
-.rem-field textarea{
-  width:100%;
-  box-sizing:border-box;
-  min-height:42px;
-  padding:9px 13px;
-  border-radius:14px;
-  border:1.5px solid var(--rem-border-strong);
-  background:var(--rem-surface-input);
-  color:var(--rem-ink);
-  font:inherit;
-  font-size:15.5px;
-  transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
-}
-
-.rem-field textarea{
-  min-height:58px;
-  resize:vertical;
-}
-
-.rem-field input:focus,
-.rem-field select:focus,
-.rem-field textarea:focus{
-  outline:none;
-  border-color:var(--rem-rose);
-  box-shadow:0 0 0 4px var(--rem-rose-glow);
-}
-
-.rem-dialog-backdrop .rem-field .ck-select-button{
-  box-sizing:border-box;
-  min-height:42px;
-  padding:9px 13px !important;
-  gap:10px !important;
-  border:1.5px solid var(--rem-border-strong) !important;
-  border-radius:14px !important;
-  background:var(--rem-surface-input) !important;
-  color:var(--rem-ink) !important;
-  font-size:15.5px !important;
-  line-height:1.4 !important;
-  transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
-}
-
-.rem-dialog-backdrop .rem-field .ck-select-button span{
-  flex:1 1 auto;
-  min-width:0;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
-
-.rem-dialog-backdrop .rem-field .ck-select-button svg{
-  width:17px;
-  height:17px;
-  flex:none;
-  color:var(--rem-muted);
-}
-
-.rem-dialog-backdrop .rem-field .ck-select-button:hover{
-  border-color:var(--rem-rose) !important;
-  background:var(--rem-surface-tint) !important;
-}
-
-.rem-dialog-backdrop .rem-field .ck-select-button:focus-visible,
-.rem-dialog-backdrop .rem-field .ck-select-button[aria-expanded="true"]{
-  outline:none !important;
-  border-color:var(--rem-rose) !important;
-  box-shadow:0 0 0 4px var(--rem-rose-glow);
-}
-
-.rem-field small{
-  font-size:11.5px;
-  color:var(--rem-muted);
-  line-height:1.5;
-}
-
-.rem-check-label{
-  display:inline-flex !important;
-  flex-direction:row !important;
-  align-items:center;
-  gap:9px;
-  min-height:42px;
-  padding:0 12px;
-  border-radius:14px;
-  background:var(--rem-surface-tint);
-  border:1px solid var(--rem-border);
-  cursor:pointer;
-}
-
-.rem-check-label input[type="checkbox"]{
-  width:18px;
-  height:18px;
-  min-height:18px;
-  padding:0;
-  margin:0;
-  flex:0 0 auto;
-  accent-color:var(--rem-rose);
-}
-
-.rem-advanced-box{
-  margin-top:13px;
-  border-radius:16px;
-  border:1px dashed var(--rem-border-strong);
-  background:var(--rem-surface-tint);
-  overflow:hidden;
-}
-
-.rem-advanced-summary{
+.rem-banner{padding:12px 18px;font-size:14px;margin:0 0 16px;color:var(--rm-accent)}
+.rem-banner:is(.is-error,.is-warn),.rem-page .rem-menstrual-tip{background:var(--rm-warn);color:var(--rm-alert)}
+.rem-landscape{
   position:relative;
-  list-style:none;
-  padding:10px 34px 10px 13px;
-  font-size:12.5px;
-  font-weight:600;
-  color:var(--rem-ink-soft);
-  line-height:1.5;
-  cursor:pointer;
-  user-select:none;
-}
-
-.rem-advanced-summary::-webkit-details-marker{
-  display:none;
-}
-
-.rem-advanced-summary::after{
-  content:"▾";
-  position:absolute;
-  right:13px;
-  top:50%;
-  transform:translateY(-50%);
-  font-size:13px;
-  color:var(--rem-muted);
-  transition:transform .16s ease;
-}
-
-.rem-advanced-box[open] .rem-advanced-summary::after{
-  transform:translateY(-50%) rotate(180deg);
-}
-
-.rem-advanced-box[open] .rem-advanced-summary{
-  border-bottom:1px dashed var(--rem-border);
-  color:var(--rem-rose-strong);
-}
-
-.rem-advanced-body{
-  padding:12px 13px 13px;
-}
-
-.rem-advanced-box:not([open]) .rem-advanced-body{
-  display:none;
-}
-
-/* 兜底确保弹窗和页面内所有带 hidden 属性的字段与区块彻底隐藏 */
-#tab-reminders [hidden],
-.rem-dialog-backdrop [hidden],
-.rem-dialog-backdrop .rem-field[hidden],
-.rem-force-backdrop [hidden]{
-  display:none;
-}
-
-.rem-form-preview{
-  margin-top:14px;
-  padding:12px 14px;
-  border-radius:16px;
-  background:linear-gradient(135deg,var(--rem-rose-soft) 0%,var(--rem-lavender-soft) 100%);
-  border:1px solid color-mix(in srgb,var(--rem-rose) 24%,var(--rem-border));
-  color:var(--rem-ink-soft);
-  font-size:12.5px;
-  line-height:1.62;
-}
-
-.rem-form-error{
-  margin-top:10px;
-  color:var(--rem-danger-ink);
-  font-size:12.5px;
-  font-weight:500;
-}
-
-.rem-dialog-foot{
-  display:flex;
-  justify-content:flex-end;
-  gap:10px;
-  margin-top:18px;
-  padding-top:12px;
-  border-top:1px dashed var(--rem-border);
-}
-
-/* ============================================================
-   全屏强制提醒窗口 · 温柔有仪式感的不可跳过守候弹层
-   （高于聊天/侧栏/Codex，低于登录鉴权门锁 200000）
-   ============================================================ */
-.rem-force-backdrop{
-  position:fixed;
-  inset:0;
-  z-index:180000;
-  display:none;
-  align-items:center;
-  justify-content:center;
-  padding:16px;
-  background:var(--rem-scrim-force);
-  backdrop-filter:blur(14px) saturate(140%);
-  -webkit-backdrop-filter:blur(14px) saturate(140%);
-}
-
-.rem-force-backdrop.open{
-  display:flex;
-}
-
-body.ck-rem-force-open{
+  isolation:isolate;
   overflow:hidden;
+  background:linear-gradient(133deg,var(--rm-start) 20%,var(--rm-end) 100%);
 }
-
-.rem-force-card{
-  position:relative;
-  width:min(580px,calc(100vw - 20px));
-  max-height:calc(100dvh - 24px);
-  overflow-y:auto;
-  background:var(--rem-surface-solid);
-  color:var(--rem-ink);
-  border:1px solid color-mix(in srgb,var(--rem-rose) 38%,var(--rem-border));
-  border-radius:30px;
-  box-shadow:var(--rem-shadow-modal),0 0 0 1px rgba(255,255,255,.35) inset;
-  padding:0;
-  animation:remModalBloom .28s cubic-bezier(.18,.9,.28,1);
-}
-
-.rem-force-card.is-shake{
-  animation:remShake .34s ease;
-}
-
-@keyframes remModalBloom{
-  0%{opacity:0;transform:translateY(14px) scale(.95)}
-  100%{opacity:1;transform:translateY(0) scale(1)}
-}
-
-@keyframes remShake{
-  0%,100%{transform:translateX(0)}
-  22%{transform:translateX(-7px)}
-  50%{transform:translateX(7px)}
-  76%{transform:translateX(-3px)}
-}
-
-/* ── 弹窗顶部浪漫渐变头图区 ── */
-.rem-force-hero{
-  position:relative;
-  padding:18px 22px 20px;
-  background:var(--rem-grad-force-std);
-  border-bottom:1px solid var(--rem-border);
-  overflow:hidden;
-}
-
-.rem-force-card.is-menstrual .rem-force-hero{
-  background:var(--rem-grad-force-m);
-}
-
-.rem-force-hero::before,
-.rem-force-hero::after{
-  content:"";
-  position:absolute;
-  border-radius:50%;
+.rem-scene{position:absolute;height:100%;width:100%;right:0;bottom:0;pointer-events:none}
+#rem-outlook .rem-scene{max-height:58vw}
+.rem-landscape::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,var(--rm-start) 40%,transparent 69%);
   pointer-events:none;
 }
-
-.rem-force-hero::before{
-  top:-34px;
-  right:-20px;
-  width:140px;
-  height:140px;
-  background:radial-gradient(circle,rgba(232,145,173,.34) 0%,rgba(232,145,173,0) 70%);
+.rem-sky-copy{position:relative;z-index:1;width:54%;padding:26px 0 28px var(--rm-pad)}
+.rem-next-kicker{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;letter-spacing:.05em}
+.rem-sky-copy strong{
+  display:block;
+  font:500 clamp(48px,5vw,74px)/1.12 var(--rm-numbers);
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.055em;
+  margin:9px 0 4px;
+}
+.is-idle .rem-sky-copy strong{font-size:clamp(22px,3vw,32px);font-weight:700;line-height:1.5;letter-spacing:0}
+#rem-next-day,#ck-rem-force-day{font-size:14px;font-weight:500}
+#rem-next-name{
+  margin-top:18px;font-size:17px;font-weight:650;line-height:1.45;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
 }
 
-.rem-force-hero::after{
-  bottom:-46px;
-  left:-28px;
-  width:150px;
-  height:150px;
-  background:radial-gradient(circle,rgba(198,169,235,.28) 0%,rgba(198,169,235,0) 70%);
+
+.rem-page .rem-filters{
+  display:flex;gap:clamp(18px,2.8vw,40px);
+  padding:5px var(--rm-pad) 0;border-bottom:1px solid var(--rm-line);
 }
+.rem-filters button{
+  display:flex;align-items:center;gap:5px;
+  padding:14px 0 11px;min-height:50px;
+  font-size:14px;color:var(--rm-muted);white-space:nowrap;
+  border-bottom:3px solid transparent;border-radius:0;
+}
+.rem-filters button span{font:500 13px var(--rm-numbers)}
+.rem-filters [aria-pressed=true]{color:var(--rm-accent);border-color:currentColor;font-weight:700}
+.rem-list{padding:0 var(--rm-pad)}
+.rem-card{
+  --rail:76px;
+  display:grid;grid-template-columns:var(--rail) minmax(0,1fr);
+  gap:24px;position:relative;
+}
+.rem-date{
+  display:flex;flex-direction:column;align-items:flex-start;
+  padding-top:24px;font:500 14px/1.45 var(--rm-numbers);
+  color:var(--rm-muted);font-variant-numeric:tabular-nums;
+}
+.rem-date strong{font-size:20px;line-height:1.4;letter-spacing:-.04em;color:var(--rm-ink)}
+.rem-date small{font-size:12px;order:1;margin-top:2px}
+.rem-card::before,.rem-card::after{content:"";position:absolute;left:var(--rail)}
+.rem-card::before{top:0;bottom:0;width:1px;background:var(--rm-line)}
+.rem-card:first-child::before{top:37px}
+.rem-card:last-child::before{bottom:auto;height:37px}
+.rem-card:only-child::before{display:none}
+.rem-card::after{
+  top:33px;width:9px;height:9px;
+  border-radius:50%;transform:translateX(-4px);
+  background:var(--rm-accent);box-shadow:0 0 0 5px var(--rm-paper);
+}
+.rem-card.is-menstrual-card::after{background:var(--rm-period)}
+.rem-card:is(.is-snoozed,.is-due)::after{background:#e98451}
+.rem-card:is(.is-paused,.is-completed)::after{background:var(--rm-muted)}
+.rem-card-main{min-width:0;padding:16px 0 12px}
+.rem-card+.rem-card .rem-card-main{border-top:1px solid var(--rm-line)}
+.rem-row-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.rem-row-top .rem-icon-btn{margin-right:0}
+.rem-row-top .rem-card-title{font-size:17px;font-weight:650;line-height:1.5;padding:8px 0 4px}
+.rem-row-line{display:flex;align-items:baseline;column-gap:10px;row-gap:3px;flex-wrap:wrap;font-size:13px;color:var(--rm-muted)}
+.rem-status{color:var(--rm-accent);font-weight:600}
+.rem-frequency{font-weight:400}
+.is-menstrual-card .rem-status{color:var(--rm-period)}
+.is-due .rem-status,.is-snoozed .rem-status{color:var(--rm-alert)}
+:is(.is-completed,.is-paused) :is(.rem-status,.rem-card-title,.rem-date strong){color:var(--rm-muted)}
+.rem-card-main .rem-card-note{margin:6px 0 2px;white-space:pre-wrap;font-size:14px;color:var(--rm-muted)}
+.rem-row-foot{display:flex;align-items:center;gap:10px;float:left;position:relative;z-index:1}
+.rem-row-foot .rem-btn{min-height:40px;padding:6px 0}
+.rem-row-foot .rem-btn-primary{padding:6px 10px}
+.rem-card-main summary{
+  display:flex;align-items:center;gap:7px;min-height:40px;
+  list-style:none;line-height:1.5;color:var(--rm-muted);font-size:13px;
+}
+.rem-detail>summary{width:fit-content;margin-left:auto;justify-content:flex-end}
+.rem-card-main summary::-webkit-details-marker,.rem-advanced-box summary::-webkit-details-marker{display:none}
+:is(.rem-card-main,.rem-advanced-box) summary::after{
+  content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
+  transform:translateY(-2px) rotate(45deg);flex:none;margin:0 3px;
+}
+:is(.rem-card-main,.rem-dialog-card) details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+.rem-detail .rem-meta{
+  clear:both;display:grid;grid-template-columns:auto minmax(0,1fr);
+  gap:8px 14px;padding:14px;background:var(--rm-tint);border-radius:12px;font-size:13px;
+}
+.rem-meta dt,.rem-history-list,.rem-card-main .rem-m-guide{color:var(--rm-muted)}
+.rem-history-box{border-bottom:1px solid var(--rm-line)}
+.rem-history-box summary{justify-content:space-between}
+.rem-history-list{list-style:none;margin:0;padding:0;font-size:13px}
+.rem-history-list li{padding:6px 0}
+.rem-history-tag{color:var(--rm-alert);margin-right:10px;font-weight:600}
+.rem-history-tag.is-ok{color:var(--rm-accent)}
+.rem-m-rec-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rem-m-rec-row .rem-m-rec-del{flex:none;color:var(--rm-alert);min-height:40px;padding:0 5px}
+.rem-m-guide{font-size:12px;line-height:1.7;padding:10px 0}
+.rem-manage,.rem-cycle-actions{display:flex;gap:12px;align-items:center;margin-top:10px}
+.rem-manage .rem-btn{flex:1}
+.rem-menstrual-panel{margin:14px 0 6px}
+.rem-cycle-line{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;font-size:13px}
+.rem-cycle-line strong{color:var(--rm-period);font-size:15px}
+.rem-cycle-days{display:flex;align-items:center;gap:2px;margin:9px 0;height:14px}
+.rem-cycle-days span{flex:1;height:8px;background:var(--rm-line);border-radius:3px}
+.rem-cycle-days .is-period{background:#dd89af}
+.rem-cycle-days .is-today{height:14px;background:var(--rm-period)}
+.rem-menstrual-panel .rem-cycle-sub{color:var(--rm-muted);font-size:12px}
+.rem-menstrual-panel .rem-menstrual-tip{padding:10px;margin-top:8px;border-radius:10px;font-size:13px}
+.rem-cycle-actions .rem-btn{min-height:38px;font-size:13px}
+.rem-empty{padding:42px 0;text-align:center}
+.rem-empty p{max-width:360px;margin:10px auto 20px;font-size:14px;color:var(--rm-muted)}
+
+
+.rem-presets{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#rem-page-presets{padding:20px var(--rm-pad) 24px}
+.rem-presets-label{width:100%;font-size:14px;font-weight:600;margin-bottom:4px}
+.rem-presets .rem-preset-chip{
+  display:inline-flex;align-items:center;text-align:left;gap:6px;
+  min-height:40px;padding:8px 10px;border-radius:10px;
+  font-size:13px;color:var(--rm-ink);background:var(--rm-tint);
+}
+.rem-presets .rem-preset-chip svg{color:var(--rm-accent);width:16px;height:16px}
+.rem-presets .is-menstrual svg{color:var(--rm-period)}
+body.ck-rem-force-open,body:has(.rem-dialog-backdrop.open){overflow:hidden!important}
+.rem-dialog-backdrop,.rem-force-backdrop{
+  --rm-pad:24px;
+  display:none;position:fixed;inset:var(--rm-view-top,0) 0 auto;
+  height:100vh;height:var(--rm-view-height,100dvh);z-index:1260;
+  padding:max(10px,env(safe-area-inset-top)) 8px max(10px,env(safe-area-inset-bottom));
+  background:rgba(12,24,49,.5);overscroll-behavior:contain;
+  backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+}
+.rem-force-backdrop{z-index:180000}
+.rem-dialog-backdrop.open,.rem-force-backdrop.open{display:flex;justify-content:center;align-items:center}
+
+
+.rem-dialog-card,.rem-force-card,#ckActionModal.rem-delete-dialog .ck-action-dialog{
+  position:relative;
+  width:100%;max-width:540px;max-height:100%;
+  background:var(--rm-paper);border-radius:24px;border:none;
+  box-shadow:0 20px 72px #0b183b40;color:var(--rm-ink);
+  overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;outline:none;
+  animation:rm-enter .24s cubic-bezier(.2,.7,.35,1);
+}
+.rem-dialog-card{max-width:580px}
+.rem-mlog-card,#ckActionModal.rem-delete-dialog .ck-action-dialog{max-width:440px}
+.rem-dialog-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px var(--rm-pad);gap:6px;border-radius:0;
+}
+.rem-dialog-head.rem-landscape{min-height:96px}
+.rem-dialog-head .rem-scene{right:46px;width:auto;height:100%}
+.rem-dialog-head-title{
+  display:flex;align-items:center;gap:9px;position:relative;z-index:1;
+}
+.rem-landscape .rem-dialog-head-title{max-width:calc(100% - 145px)}
+.rem-dialog-head-title h3{font-size:21px;line-height:1.35;letter-spacing:.01em}
+.rem-dialog-head-icon{color:var(--rm-period)}
+.rem-dialog-head .rem-dialog-close{position:relative;z-index:1;background:var(--rm-paper);margin-right:-8px;border-radius:50%}
+.rem-dialog-close svg{width:21px;height:21px}
+.rem-mlog-card .rem-mlog-desc{
+  padding:0 var(--rm-pad) 18px;font-size:14px;color:var(--rm-muted);
+}
+.rem-editor-mode-back,.rem-editor-presets{padding:12px var(--rm-pad) 0}
+.rem-editor-presets{gap:6px}
+.rem-editor-presets .rem-presets-label{font-size:13px;color:var(--rm-muted)}
+.rem-editor-mode-back .rem-link-btn{color:var(--rm-accent);min-height:38px;font-size:14px}
+#ck-rem-editor-form,#ck-rem-mlog-form{padding:0 var(--rm-pad)}
+.rem-schedule-seg-wrap,.rem-menstrual-auto-banner{padding:18px 0}
+.rem-schedule-seg{
+  display:grid;grid-template-columns:1fr 1fr 1.35fr 1fr;background:var(--rm-tint);
+  padding:4px;border-radius:13px;gap:2px;
+}
+.rem-schedule-seg .rem-seg-btn{border-radius:10px;min-height:40px;font-size:14px;color:var(--rm-muted)}
+.rem-schedule-seg .is-active{
+  font-weight:650;background:var(--rm-paper);color:var(--rm-accent);box-shadow:0 2px 7px #0c245717;
+}
+.rem-menstrual-auto-banner{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--rm-period)}
+.rem-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 12px}
+.rem-form-grid .wide{grid-column:1/-1}
+.rem-form-pair{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px}
+.rem-field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.rem-field label,.rem-force-date-wrap label{font-weight:600;font-size:14px}
+.rem-field small{color:var(--rm-muted);font-size:12px;line-height:1.55}
+:is(.rem-dialog-card,.rem-force-card) :is(input:not([type=checkbox]),textarea){
+  display:block;width:100%;max-width:100%;min-width:0;
+  box-sizing:border-box;min-height:46px;line-height:1.45;
+  padding:10px 12px;background:var(--rm-tint);color:var(--rm-ink);
+  font-size:16px;border:1px solid var(--rm-line);border-radius:12px;
+  scroll-margin:18px 0 98px;
+}
+:is(.rem-dialog-card,.rem-force-card) :is(input[type=date],input[type=time]){
+  font:500 16px/1.4 var(--rm-numbers);
+  text-align:left;padding-inline:10px;
+}
+:is(.rem-dialog-card,.rem-force-card) input::-webkit-date-and-time-value{text-align:left;margin:0}
+:is(.rem-dialog-card,.rem-force-card) input::-webkit-datetime-edit{min-width:0;padding:0}
+:is(.rem-dialog-card,.rem-force-card) :is(input,textarea)::placeholder{color:var(--rm-muted);opacity:.89}
+:is(.rem-dialog-card,.rem-force-card) :is(input:not([type=checkbox]),textarea):focus{
+  border-color:var(--rm-accent);box-shadow:0 0 0 3px var(--rm-soft);outline:none;background:var(--rm-paper);
+}
+.rem-field textarea{resize:vertical}
+.rem-field .rem-check-label{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:400;min-height:44px}
+.rem-check-label input{width:19px;height:19px;flex:none;accent-color:var(--rm-accent)}
+.rem-advanced-box{margin:12px 0 0}
+.rem-advanced-box .rem-advanced-summary{
+  min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  list-style:none;font-size:14px;color:var(--rm-ink);font-weight:550;
+}
+.rem-advanced-body{padding:8px 0 14px}
+.rem-form-preview{
+  margin:6px 0 2px;font-size:13px;line-height:1.65;
+  background:var(--rm-soft);color:var(--rm-accent);border-radius:10px;padding:11px 14px;
+}
+.rem-form-error:not(:empty),.rem-force-feedback:not(:empty){
+  margin-top:12px;font-size:14px;color:var(--rm-alert);background:var(--rm-warn);border-radius:10px;padding:10px 12px;
+}
+.rem-force-feedback.is-ok{color:var(--rm-accent);background:var(--rm-soft)}
+.rem-dialog-foot{
+  display:grid;grid-template-columns:1fr 2fr;gap:10px;
+  position:sticky;bottom:0;z-index:2;
+  padding:16px var(--rm-pad) 20px;
+  margin:2px calc(-1 * var(--rm-pad)) 0;
+  background:var(--rm-paper);
+}
+.rem-dialog-foot .rem-btn,.rem-force-form .rem-btn{font-size:16px;min-height:48px}
+#ckActionModal.rem-delete-dialog .ck-action-dialog{padding:24px}
+#ckActionModal.rem-delete-dialog :is(#ck-action-title,#ck-action-message){color:var(--rm-ink);overflow-wrap:anywhere}
+#ckActionModal.rem-delete-dialog .modal-btns button{min-height:44px;border-radius:12px}
+#ckActionModal.rem-delete-dialog #ck-action-confirm{background:#b43932;color:#fff;border:none}
+
 
 .rem-force-preview-bar{
-  position:relative;
-  z-index:2;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-  margin:0 0 14px;
-  padding:8px 12px;
-  border-radius:14px;
-  background:var(--rem-surface-peach);
-  border:1px solid color-mix(in srgb,var(--rem-peach) 34%,var(--rem-border));
-  color:var(--rem-peach-ink);
-  font-size:12px;
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:4px var(--rm-pad);font-size:13px;color:var(--rm-muted);
+}
+.rem-force-preview-bar .rem-btn-text{color:var(--rm-accent);font-size:14px;font-weight:600}
+.rem-force-sky{border-radius:0}
+.rem-force-sky .rem-sky-copy{padding-block:20px}
+.rem-force-sky strong{font-size:50px;margin-block:4px}
+.rem-force-body{padding:20px var(--rm-pad) 24px}
+.rem-force-top{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
+.rem-force-pill{color:var(--rm-accent);font-weight:600}
+.is-menstrual .rem-force-pill{color:var(--rm-period)}
+.rem-force-counter,.rem-force-meta,.rem-force-prev{color:var(--rm-muted)}
+.rem-force-body .rem-force-title{font-size:23px;line-height:1.4;margin:7px 0 4px;text-wrap:pretty}
+.rem-force-meta,.rem-force-prev{font-size:13px;line-height:1.65}
+.rem-force-menstrual-info,.rem-force-prev,.rem-force-note{margin-top:10px}
+.rem-force-menstrual-info{color:var(--rm-period);font-size:14px}
+.rem-force-note{white-space:pre-wrap;font-size:15px;line-height:1.65}
+.rem-force-rule{margin-top:18px;padding-top:16px;border-top:1px solid var(--rm-line)}
+.rem-force-rule label{font-weight:600;font-size:16px}
+.rem-force-rule strong{font-size:18px;padding:2px 6px;border-radius:6px;background:var(--rm-soft);color:var(--rm-accent)}
+.rem-force-rule p{margin:6px 0 12px;font-size:13px;color:var(--rm-muted)}
+
+
+.rem-force-date-wrap{display:grid;grid-template-columns:1fr minmax(148px,55%);gap:10px;align-items:center;margin:0 0 12px}
+.rem-force-form .rem-force-input{min-height:50px}
+.rem-force-form .rem-force-submit{width:100%;margin-top:14px}
+.rem-force-form .rem-force-submit.is-defer{background:var(--rm-ink);color:var(--rm-paper)}
+.rem-force-card.is-shake .rem-force-input{animation:rm-nudge .24s ease-in-out;border-color:var(--rm-alert)}
+@keyframes rm-enter{from{opacity:.3;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes rm-nudge{30%{transform:translateX(-4px)}70%{transform:translateX(4px)}}
+@keyframes rm-sync{to{transform:rotate(360deg)}}
+
+@media(max-width:900px){
+  .rem-layout{display:flex;flex-direction:column;gap:16px;align-items:stretch}
+  .rem-sky-copy strong{font-size:56px}
+  #rem-outlook .rem-sky-copy{padding-block:24px}
+}
+@media(max-width:640px){
+  #tab-reminders,.rem-dialog-backdrop,.rem-force-backdrop{--rm-pad:clamp(14px,4.6vw,22px)}
+  .rem-page{padding:0 0 calc(38px + env(safe-area-inset-bottom))}
+  .rem-head{padding:14px var(--rm-pad);gap:6px}
+  .rem-layout{gap:0}
+  .rem-agenda,#rem-page-presets,#rem-outlook,.rem-banner{border-radius:0}
+  .rem-banner{margin:0}
+  #rem-page-presets{margin-top:12px}
+  #rem-outlook .rem-sky-copy{padding-block:18px 20px}
+  .rem-sky-copy strong{font-size:clamp(43px,13vw,56px);margin:6px 0 2px}
+  #rem-next-name{font-size:16px;margin-top:12px}
+  #rem-next-day,#ck-rem-force-day{font-size:13px}
+  .rem-page .rem-filters{justify-content:space-between;gap:6px;padding-top:0}
+  .rem-filters button{font-size:14px;gap:4px}
+  .rem-card{--rail:61px;gap:16px}
+  .rem-date strong{font-size:18px}
+  .rem-row-top .rem-card-title{font-size:16px}
+  .rem-card-main .rem-card-note{font-size:13px}
+  .rem-dialog-backdrop,.rem-force-backdrop{padding-inline:4px}
+  .rem-dialog-card,.rem-force-card{border-radius:20px}
+  .rem-force-sky .rem-sky-copy{padding-block:16px}
+  .rem-force-sky strong{font-size:44px}
+  .rem-force-body{padding-block:16px 18px}
+  .rem-force-body .rem-force-title{font-size:21px}
+  .rem-dialog-head.rem-landscape{min-height:84px}
+  .rem-dialog-head{padding-block:14px}
+  .rem-dialog-head-title h3{font-size:19px}
+  .rem-dialog-head .rem-scene{right:40px}
+  .rem-dialog-head .rem-dialog-close{margin-right:-4px}
+  .rem-landscape .rem-dialog-head-title{max-width:calc(100% - 106px)}
+  .rem-schedule-seg-wrap,.rem-menstrual-auto-banner{padding:14px 0}
+  .rem-dialog-foot{padding-block:14px}
+  .rem-form-pair{gap:8px}
+  .rem-form-grid{gap:12px 8px}
+  :is(.rem-dialog-card,.rem-force-card) :is(input[type=date],input[type=time]){padding-inline:6px}
+}
+@media(max-width:365px){
+  .rem-filters button{font-size:13px;gap:3px}
+  .rem-filters button span{font-size:12px}
+  .rem-card{--rail:55px;gap:13px}
+  .rem-date strong{font-size:16px}
+  .rem-row-line{gap:3px 7px}
+  .rem-row-line,.rem-card-main summary,.rem-row-foot .rem-btn{font-size:12px}
+  .rem-force-date-wrap{grid-template-columns:auto minmax(145px,58%)}
+  .rem-form-pair,.rem-advanced-body .rem-form-grid{grid-template-columns:1fr}
+  .rem-schedule-seg .rem-seg-btn{font-size:13px}
+  .rem-sky-copy{width:54%}
+  #rem-next-day,#ck-rem-force-day{font-size:12px}
+  #rem-next-name{font-size:15px}
+  .rem-dialog-head-title h3{font-size:17px}
+}
+@media(max-height:580px){
+  .rem-dialog-head.rem-landscape{min-height:62px;padding-block:10px}
+  .rem-force-sky .rem-sky-copy{padding-block:10px}
+  .rem-force-sky strong{font-size:32px}
+  .rem-dialog-foot{padding-block:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  :is(.rem-page,.rem-force-backdrop,.rem-dialog-backdrop) *{animation:none!important;transition:none!important}
 }
 
-.rem-force-preview-bar[hidden]{
-  display:none;
+.rem-next-kicker small{font-size:11px;letter-spacing:0;font-weight:450;white-space:nowrap}
+.rem-dialog-head .rem-scene{
+  -webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);
+  mask-image:linear-gradient(90deg,#000 86%,transparent);
 }
-
-.rem-force-top{
-  position:relative;
-  z-index:2;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-  margin-bottom:14px;
-}
-
-.rem-force-pill{
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  padding:5px 12px;
-  border-radius:999px;
-  background:var(--rem-surface);
-  border:1px solid color-mix(in srgb,var(--rem-rose) 36%,var(--rem-border));
-  color:var(--rem-rose-deep);
-  font-size:12px;
-  font-weight:700;
-  box-shadow:var(--rem-shadow-xs);
-}
-
-.rem-force-pill::before{
-  content:"";
-  width:7px;
-  height:7px;
-  border-radius:50%;
-  background:var(--rem-rose);
-  animation:remSoftDot 1.9s ease-in-out infinite;
-}
-
-.rem-force-counter{
-  padding:4px 10px;
-  border-radius:999px;
-  background:var(--rem-surface);
-  border:1px solid var(--rem-border);
-  font-size:11.5px;
-  font-weight:600;
-  color:var(--rem-muted);
-  font-variant-numeric:tabular-nums;
-}
-
-.rem-force-center{
-  position:relative;
-  z-index:2;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  text-align:center;
-}
-
-.rem-force-emblem{
-  position:relative;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  width:58px;
-  height:58px;
-  margin-bottom:12px;
-  border-radius:22px;
-  background:var(--rem-surface);
-  border:1px solid color-mix(in srgb,var(--rem-rose) 32%,var(--rem-border));
-  color:var(--rem-rose-strong);
-  box-shadow:0 12px 26px -8px rgba(196,86,125,.35),var(--rem-inner-sheen);
-}
-
-.rem-force-emblem::after{
-  content:"";
-  position:absolute;
-  inset:-6px;
-  border-radius:26px;
-  border:1.5px solid color-mix(in srgb,var(--rem-rose) 28%,transparent);
-  animation:remHaloPulse 2.8s ease-in-out infinite;
-  pointer-events:none;
-}
-
-.rem-force-emblem svg{
-  width:27px;
-  height:27px;
-}
-
-@keyframes remHaloPulse{
-  0%,100%{transform:scale(1);opacity:.65}
-  50%{transform:scale(1.09);opacity:.15}
-}
-
-.rem-force-title{
-  margin:0;
-  font-family:var(--ck-font-display,"Songti SC","Noto Serif SC",Georgia,serif);
-  font-size:23px;
-  font-weight:700;
-  line-height:1.3;
-  color:var(--rem-ink);
-  word-break:break-word;
-}
-
-.rem-force-meta{
-  margin-top:9px;
-  display:flex;
-  flex-wrap:wrap;
-  justify-content:center;
-  gap:6px;
-  font-size:12px;
-  line-height:1.45;
-  color:var(--rem-ink-soft);
-}
-
-.rem-force-meta-tag{
-  display:inline-flex;
-  align-items:center;
-  padding:3px 10px;
-  border-radius:999px;
-  background:var(--rem-surface);
-  border:1px solid var(--rem-border);
-}
-
-/* ── 弹窗正文与打卡表单区 ── */
-.rem-force-body{
-  padding:18px 22px 22px;
-}
-
-.rem-force-menstrual-info{
-  margin-bottom:12px;
-  padding:12px 14px;
-  border-radius:16px;
-  background:linear-gradient(135deg,var(--rem-rose-soft) 0%,var(--rem-lavender-soft) 100%);
-  border:1px solid color-mix(in srgb,var(--rem-rose) 28%,var(--rem-border));
-  color:var(--rem-ink);
-  font-size:13px;
-  line-height:1.62;
-}
-
-.rem-force-menstrual-info[hidden]{
-  display:none;
-}
-
-/* 手账便签纸风格备注 */
-.rem-force-note{
-  position:relative;
-  margin-bottom:12px;
-  padding:12px 14px 12px 17px;
-  border-radius:16px;
-  background:var(--rem-surface-tint);
-  border:1px solid var(--rem-border);
-  color:var(--rem-ink-soft);
-  font-size:13.5px;
-  line-height:1.65;
-  white-space:pre-wrap;
-  word-break:break-word;
-}
-
-.rem-force-note::before{
-  content:"";
-  position:absolute;
-  left:0;
-  top:10px;
-  bottom:10px;
-  width:4px;
-  border-radius:0 999px 999px 0;
-  background:linear-gradient(180deg,var(--rem-peach),var(--rem-rose));
-}
-
-.rem-force-note[hidden]{
-  display:none;
-}
-
-.rem-force-prev{
-  margin-bottom:12px;
-  padding:10px 13px;
-  border-radius:14px;
-  background:var(--rem-peach-soft);
-  border:1px solid color-mix(in srgb,var(--rem-peach) 30%,var(--rem-border));
-  color:var(--rem-peach-ink);
-  font-size:12.5px;
-  line-height:1.55;
-}
-
-.rem-force-prev[hidden]{
-  display:none;
-}
-
-.rem-force-rule{
-  padding:12px 14px;
-  border-radius:16px;
-  background:var(--rem-surface-sage);
-  border:1px solid color-mix(in srgb,var(--rem-sage) 24%,var(--rem-border));
-  color:var(--rem-ink-soft);
-  font-size:12.5px;
-  line-height:1.68;
-}
-
-.rem-force-rule strong{
-  display:inline-block;
-  margin:0 2px;
-  padding:1px 8px;
-  border-radius:999px;
-  background:var(--rem-rose-soft);
-  color:var(--rem-rose-deep);
-  font-weight:700;
-}
-
-.rem-force-form{
-  margin-top:14px;
-  display:flex;
-  flex-direction:column;
-  gap:11px;
-}
-
-.rem-force-date-wrap{
-  display:flex;
-  flex-direction:column;
-  gap:6px;
-  padding:11px 13px;
-  border-radius:16px;
-  background:var(--rem-surface-tint);
-  border:1px solid var(--rem-border);
-}
-
-.rem-force-date-wrap[hidden]{
-  display:none;
-}
-
-.rem-force-date-wrap label{
-  font-size:12px;
-  font-weight:600;
-  color:var(--rem-ink-soft);
-}
-
-.rem-force-date-wrap input[type="date"]{
-  width:100%;
-  box-sizing:border-box;
-  min-height:42px;
-  padding:8px 12px;
-  border-radius:12px;
-  border:1.5px solid var(--rem-border-strong);
-  background:var(--rem-surface-input);
-  color:var(--rem-ink);
-  font:inherit;
-  font-size:15px;
-}
-
-.rem-force-date-wrap input[type="date"]:focus{
-  outline:none;
-  border-color:var(--rem-rose);
-  box-shadow:0 0 0 4px var(--rem-rose-glow);
-}
-
-.rem-force-input{
-  width:100%;
-  box-sizing:border-box;
-  min-height:50px;
-  padding:11px 16px;
-  border-radius:16px;
-  border:1.5px solid var(--rem-border-strong);
-  background:var(--rem-surface-input);
-  color:var(--rem-ink);
-  font:inherit;
-  font-size:16px;
-  transition:border-color .16s ease,box-shadow .16s ease;
-}
-
-.rem-force-input::placeholder{
-  color:var(--rem-muted);
-}
-
-.rem-force-input:focus{
-  outline:none;
-  border-color:var(--rem-rose);
-  box-shadow:0 0 0 4px var(--rem-rose-glow);
-}
-
-.rem-force-feedback{
-  min-height:18px;
-  font-size:12.5px;
-  line-height:1.55;
-  color:var(--rem-danger-ink);
-  text-align:center;
-}
-
-.rem-force-feedback.is-ok{
-  color:var(--rem-sage-ink);
-  font-weight:600;
-}
-
-.rem-force-submit{
-  width:100%;
-  min-height:48px;
-  font-size:15.5px;
-  font-weight:600;
-  letter-spacing:.03em;
-}
-
-/* ── 响应式适配（平板宽屏 / 手机端 100% 贴边铺满，弹窗保持 v452，零横向溢出） ── */
-@media (max-width:1024px){
-  #tab-reminders .rem-page{
-    padding:6px 10px 56px;
+@supports selector(:has(*)){
+  .rem-card-main:not(:has(.rem-detail[open])) .rem-card-note{
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
   }
 }
-
-@media (max-width:640px){
-  body.reminders-active .app-header,
-  body:not(.chat-active):has(#tab-reminders.active) .app-header{
-    margin-bottom:8px !important;
-    padding-left:12px !important;
-    padding-right:12px !important;
-  }
-  #tab-reminders .rem-page{
-    width:100%;
-    max-width:none;
-    margin:0;
-    padding:0 0 56px;
-  }
-  .rem-head{
-    padding:16px 12px;
-    margin-bottom:12px;
-    border-radius:0 0 20px 20px;
-    border-left:0;
-    border-right:0;
-  }
-  .rem-head h2{
-    font-size:23px;
-  }
-  .rem-summary-grid{
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:8px;
-    padding:0 6px;
-    margin-bottom:12px;
-  }
-  .rem-summary-grid .rem-stat:last-child{
-    grid-column:1 / -1;
-  }
-  .rem-stat{
-    padding:11px 12px;
-    border-radius:14px;
-    gap:9px;
-  }
-  .rem-stat-icon{
-    width:34px;
-    height:34px;
-    flex:0 0 34px;
-    border-radius:11px;
-  }
-  .rem-stat-val{
-    font-size:19px;
-  }
-  .rem-banner{
-    border-radius:0;
-    border-left:0;
-    border-right:0;
-    padding:10px 12px;
-    margin-bottom:10px;
-  }
-  .rem-presets{
-    border-radius:0;
-    border-left:0;
-    border-right:0;
-    padding:10px 12px;
-    margin-bottom:12px;
-  }
-  .rem-empty{
-    border-radius:0;
-    border-left:0;
-    border-right:0;
-    padding:28px 14px;
-  }
-  .rem-list{
-    gap:10px;
-  }
-  .rem-card{
-    width:100%;
-    padding:14px 12px 14px 14px;
-    border-radius:0;
-    border-left:0;
-    border-right:0;
-  }
-  .rem-card-icon{
-    width:34px;
-    height:34px;
-    flex:0 0 34px;
-    border-radius:11px;
-  }
-  .rem-card-head-left{
-    gap:9px;
-  }
-  .rem-menstrual-panel{
-    margin-top:12px;
-    padding:12px 10px;
-    border-radius:14px;
-  }
-  .rem-form-grid{
-    grid-template-columns:1fr;
-  }
-  .rem-cycle-grid{
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:8px;
-  }
-  .rem-cycle-hero{
-    gap:10px;
-  }
-  .rem-dialog-backdrop,
-  .rem-force-backdrop{
-    padding:6px 4px;
-  }
-  .rem-dialog-card,
-  .rem-mlog-card{
-    width:100%;
-    max-width:100%;
-    max-height:calc(100dvh - 12px);
-    padding:18px 14px;
-    border-radius:20px;
-  }
-  .rem-force-card{
-    width:100%;
-    max-width:100%;
-    max-height:calc(100dvh - 12px);
-    border-radius:22px;
-  }
-  .rem-force-hero{
-    padding:16px 14px 16px;
-  }
-  .rem-force-body{
-    padding:14px 14px 18px;
-  }
-  .rem-force-title{
-    font-size:20px;
-  }
-}
-
-@media (max-width:375px){
-  .rem-form-pair{
-    grid-template-columns:1fr;
-  }
-  .rem-seg-btn{
-    font-size:12.5px;
-    padding:7px 2px;
-  }
-}
-
-@media (max-width:360px){
-  #tab-reminders .rem-page{
-    width:100%;
-    max-width:none;
-    margin:0;
-    padding:0 0 48px;
-  }
-  .rem-head{
-    padding:14px 10px;
-  }
-  .rem-card{
-    padding:13px 10px 13px 12px;
-  }
-  .rem-stat{
-    padding:10px 10px;
-    gap:8px;
-  }
-  .rem-stat-icon{
-    width:30px;
-    height:30px;
-    flex:0 0 30px;
-  }
-  .rem-cycle-ring-wrap,
-  .rem-cycle-ring-svg{
-    width:64px;
-    height:64px;
-    flex-basis:64px;
-  }
-  .rem-cycle-ring-num{
-    font-size:15px;
-  }
-  .rem-head-actions{
-    width:100%;
-  }
-  .rem-head-actions .rem-btn{
-    flex:1 1 auto;
-  }
-}
-
-@media (prefers-reduced-motion:reduce){
-  .rem-force-card,
-  .rem-dialog-card,
-  .rem-badge.is-due::before,
-  .rem-badge.is-menstrual-active::before,
-  .rem-force-pill::before,
-  .rem-force-emblem::after{
-    animation:none !important;
-  }
-  .rem-card,
-  .rem-btn,
-  .rem-preset-chip,
-  .rem-dialog-close{
-    transition:none !important;
-  }
+@media(max-width:360px){
+  .rem-next-kicker{gap:4px;letter-spacing:0;font-size:12px}
+  .rem-next-kicker small{font-size:10px}
 }

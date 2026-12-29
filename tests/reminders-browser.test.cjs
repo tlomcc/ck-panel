@@ -144,18 +144,16 @@ async function run() {
       const pageErrors = [];
 
       const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, serviceWorkers: 'block' });
-      await context.addInitScript(({ dark, nowMs }) => {
+      await context.addInitScript(({ nowMs }) => {
         localStorage.setItem('ckMemoryApiKey', 'test-panel-key');
         localStorage.setItem('ckChatConfig', JSON.stringify({
           gatewayBase: 'https://123.57.175.84:18443/gateway',
           panelKey: 'test-panel-key',
           model: 'test-model',
         }));
-        if (dark) localStorage.setItem('ckTheme', 'dark');
-        else localStorage.removeItem('ckTheme');
         window.__CK_REMINDERS_NOW_FN = () => nowMs;
         window.confirm = () => true;
-      }, { dark: vp.dark, nowMs: simNowMs });
+      }, { nowMs: simNowMs });
 
       const page = await context.newPage();
       page.on('pageerror', (err) => pageErrors.push(err.message));
@@ -235,6 +233,8 @@ async function run() {
       });
 
       await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
+      if (vp.dark) await page.evaluate(() => { if (!document.body.classList.contains('dark')) window.toggleTheme() });
+      assert.equal(await page.evaluate(() => document.body.classList.contains('dark')), vp.dark);
       // 1. Force reminder modal opens automatically for earliest due item: rem_menstrual_1 (due Dec 17)
       await page.waitForSelector('#ck-reminder-force-modal.open', { timeout: 10000 });
       assert.equal(await page.textContent('#ck-rem-force-title'), '月经周期强提醒', `${vp.name}: menstrual item should be first due`);
@@ -263,6 +263,7 @@ async function run() {
 
       // 3. Non-matching reply on Claude -> snoozes to tomorrow, advances to US VPS
       await page.fill('#ck-rem-force-input', '还没买卡');
+      assert.match(await page.textContent('#ck-rem-force-submit'), /明天 08:00 再提醒/);
       await page.click('#ck-rem-force-submit');
       await page.waitForFunction(() => {
         const el = document.getElementById('ck-rem-force-title');
@@ -272,6 +273,7 @@ async function run() {
 
       // 4. Exact "已续费" on US VPS -> advances to Jan 19, modal closes
       await page.fill('#ck-rem-force-input', '已续费');
+      assert.equal(await page.textContent('#ck-rem-force-submit'), '确认完成');
       await page.click('#ck-rem-force-submit');
       await page.waitForFunction(() => !document.getElementById('ck-reminder-force-modal').classList.contains('open'), { timeout: 5000 });
       assert.equal(items[1].next_due_date, '2027-01-19');
@@ -405,7 +407,12 @@ async function run() {
       await page.waitForSelector('#ck-reminder-editor-modal.open', { state: 'hidden' });
 
       // 7.7 Delete existing menstrual reminder -> quick-add menstrual chip reappears & creates cleanly with zero advanced edits
-      await mCard.getByRole('button', { name: '删除' }).click();
+      await mCard.locator('.rem-detail > summary').click();
+      await mCard.getByRole('button', { name: '删除', exact: true }).click();
+      await page.click('#ck-action-cancel');
+      assert.equal(items.length, 6);
+      await mCard.getByRole('button', { name: '删除', exact: true }).click();
+      await page.click('#ck-action-confirm');
       await page.waitForSelector('#rem-page-presets .rem-preset-chip.is-menstrual', { state: 'visible', timeout: 5000 });
       await page.click('#rem-page-presets .rem-preset-chip.is-menstrual');
       await page.waitForSelector('#ck-reminder-editor-modal.open', { timeout: 5000 });
@@ -416,6 +423,62 @@ async function run() {
       await page.click('#ck-rem-editor-save');
       await page.waitForFunction(() => !document.getElementById('ck-reminder-editor-modal').classList.contains('open'));
       assert.equal(items.length, 6, `${vp.name}: should have 6 items after re-adding menstrual reminder`);
+
+      // Verify the agenda and preview with real state transitions in the test store.
+      const once = page.locator('.rem-card').filter({hasText:'周三下午取体检报告'});
+      await once.locator('.rem-detail > summary').click();
+      await once.getByRole('button', {name:'暂停'}).click();
+      await page.click('#rem-filters [data-filter="paused"]');
+      await page.waitForSelector('.rem-card.is-paused');
+      assert.equal(await page.locator('.rem-card').count(), 1);
+      await once.getByRole('button', {name:'恢复启用'}).click();
+      await page.waitForSelector('#rem-list .rem-empty');
+      await page.click('#rem-filters [data-filter="active"]');
+      const rev = revision;
+      await once.getByRole('button', {name:'演练弹窗'}).click();
+      await page.fill('#ck-rem-force-input', '已完成');
+      await page.click('#ck-rem-force-submit');
+      assert.match(await page.textContent('#ck-rem-force-feedback'),/已完成/);
+      assert.equal(revision, rev);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#ck-reminder-force-modal.open', { state: 'hidden' });
+      await once.getByRole('button', {name:'编辑'}).click();
+      await page.fill('#ck-rem-f-time','16:45');
+      assert.equal(await page.getAttribute('#ck-rem-editor-card .rem-hour','transform'), 'rotate(142.5)');
+      assert.equal(await page.getAttribute('#ck-rem-editor-card .rem-minute','transform'), 'rotate(270)');
+      await page.focus('#ck-rem-schedule-seg [data-schedule="once"]');
+      await page.keyboard.press('ArrowRight');
+      assert.equal(await page.inputValue('#ck-rem-f-schedule'), 'monthly');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#ck-reminder-editor-modal.open', { state:'hidden' });
+
+      // Long, unbroken names and cross-year dates must not cause horizontal scrolling.
+      const longTitle = '远期续费'.repeat(20);
+      items = [
+        {...createdOnce, id:'long', title:longTitle, note:'x'.repeat(500), next_due_date:'2027-01-02'},
+        {...createdOnce, id:'snooze', title:'顺延事项', next_due_date:'2026-12-18', snooze_until_date:'2027-01-03'},
+        {...createdOnce, id:'done', title:'已完成事项', completed:true}
+      ];
+      revision++;
+      await page.evaluate(() => window.ckRemindersRefresh());
+      assert.equal(await page.textContent('#rem-next-name'),longTitle);
+      assert.equal(await page.textContent('.rem-card:first-child .rem-card-title'),longTitle);
+      assert.match(await page.textContent('#rem-next-day'),/2027/);
+      await page.locator('.rem-card').first().getByRole('button', {name:'演练弹窗'}).click();
+      await page.setViewportSize({width:vp.width,height:340});
+      await page.waitForTimeout(300);
+      const frame=await page.locator('.rem-force-card').evaluate(el=>[el.clientHeight,el.scrollWidth-el.clientWidth]);
+      assert(frame[0]<=340 && frame[1]<=1, 'short viewport must fit the preview');
+      await page.click('#ck-rem-force-preview-close');
+      await page.setViewportSize({width:vp.width,height:vp.height});
+      await page.click('#rem-filters [data-filter="completed"]');
+      assert.equal(await page.locator('.rem-card.is-completed').count(),1);
+      items = [];
+      revision++;
+      await page.evaluate(() => window.ckRemindersRefresh());
+      assert.equal(await page.locator('#rem-filters').isVisible(),false);
+      assert.equal(await page.locator('#rem-page-presets .rem-preset-chip').count(),5);
+
 
       // 8. Verify zero horizontal overflow
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

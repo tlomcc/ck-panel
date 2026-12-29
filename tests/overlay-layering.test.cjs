@@ -100,6 +100,7 @@ async function runViewportSuite(browser, baseUrl, viewport, dark) {
   await page.addInitScript((useDark) => {
     localStorage.setItem('ckMemoryApiKey', 'test-panel-key');
     localStorage.setItem('ckPanelUnlocked', '1');
+    window.__CK_REMINDERS_NOW_FN = () => Date.parse('2026-12-22T11:30:00+08:00');
     if (useDark) localStorage.setItem('ckTheme', 'dark');
     else localStorage.setItem('ckTheme', 'light');
   }, dark);

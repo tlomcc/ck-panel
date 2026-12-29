@@ -1,10 +1,10 @@
 {
-  "version": "chat-v471-summary-receipt",
+  "version": "chat-v472-reminder-landscape",
   "notes": [
-    "修复服务器已截断、手机仍显示旧轮数的问题。",
-    "同步完成后，可继续自动总结。保留新增对话和本机修改。"
+    "强制提醒改为日期清单，山景钟面显示下次提醒时间。",
+    "重新设计到期、演练和编辑弹窗，输入后可提前看到确认或顺延结果。"
   ],
-  "short_version": "v471",
-  "cache_name": "ck-panel-shell-v485-chat-v471-summary-receipt",
-  "updated_at": "2026-12-29T00:12:23+08:00"
+  "short_version": "v472",
+  "cache_name": "ck-panel-shell-v486-chat-v472-reminder-landscape",
+  "updated_at": "2026-12-29T11:35:05+08:00"
 }
