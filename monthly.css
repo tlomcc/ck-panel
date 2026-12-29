@@ -1,0 +1,50 @@
+.side-nav .side-memory{grid-template-columns:repeat(4,minmax(0,1fr))}
+.side-nav .side-memory .side-nav-item{font-size:clamp(12px,3.55vw,14px);white-space:nowrap}
+#tab-monthly{max-width:780px;margin:0 auto;color:var(--nb-ink);padding:12px clamp(10px,3vw,24px) 24px;font:15px/1.8 var(--ck-font-body)}
+#tab-monthly [hidden],#tab-monthly :is(#month-status,#month-picked):empty{display:none}
+#tab-monthly button{background:var(--nb-sage);color:var(--nb-sage-ink);border:1px solid transparent;border-radius:11px;font:600 14px/1.5 var(--ck-font-body);padding:8px 10px;min-height:44px;cursor:pointer}
+#tab-monthly :is(button,summary):focus-visible{outline:3px solid var(--ck-accent);outline-offset:2px}
+#tab-monthly button:disabled{background:var(--ck-surface-soft);color:var(--nb-muted);cursor:default}
+#tab-monthly small{color:var(--nb-muted);font-size:12px;line-height:1.65}
+#tab-monthly .month-head{gap:10px;flex-wrap:wrap}
+#month-through{margin-left:auto;font-variant-numeric:tabular-nums}
+#tab-monthly #month-refresh{background:transparent;padding:4px 8px}
+#month-calendar{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:6px;margin-bottom:14px}
+#month-calendar strong{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--nb-muted);margin:0 0 2px}
+#month-calendar strong::after{content:"";height:1px;flex:1;background:var(--nb-line)}
+#tab-monthly #month-calendar button{position:relative;padding:6px 0;background:var(--nb-paper);border-color:var(--nb-line);color:var(--nb-ink);font-variant-numeric:tabular-nums}
+#tab-monthly #month-calendar .picked::after{content:"";position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:1px;background:var(--ck-amber)}
+#tab-monthly #month-calendar button[aria-current],#tab-monthly #month-attach:enabled{background:var(--ck-action-fill);color:var(--ck-action-ink);border-color:transparent}
+#tab-monthly #month-calendar button[aria-current].picked::after{background:currentColor}
+#month-status{padding:20px 0;color:var(--nb-muted)}
+#month-reading{background:var(--nb-paper);border:1px solid var(--nb-line);border-radius:16px;padding:0 clamp(16px,4vw,36px) 18px;overflow-wrap:anywhere}
+.month-title{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:13px;color:var(--nb-muted);margin-bottom:18px}
+.month-title span:first-child{background:var(--nb-sage);color:var(--nb-sage-ink);font-weight:650;padding:10px 14px 14px;clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%)}
+.month-title strong,#month-reading aside{color:var(--nb-peach-ink);background:var(--nb-peach);border-radius:8px;font:500 13px/1.75 var(--ck-font-body);padding:3px 9px}
+#month-reading aside{margin:12px 0 20px;padding:10px 14px}
+#month-reading h3{font:700 clamp(21px,4vw,28px)/1.45 "Songti SC","STSong",serif;margin:0;text-wrap:balance}
+#month-reading :is(p,li){white-space:pre-wrap;font-size:16px;line-height:1.95;margin:10px 0 16px}
+#month-reading .month-overview{color:var(--nb-sage-ink)}
+#month-reading details{border-top:1px solid var(--nb-line);padding:4px 0}
+#month-reading details[open]{padding-bottom:16px}
+#month-reading summary{display:flex;align-items:baseline;gap:10px;padding:12px 0;line-height:1.6;font-size:17px;cursor:pointer;list-style:none}
+#month-reading summary::-webkit-details-marker{display:none}
+#month-reading summary span{font:600 13px/1.4 ui-monospace,monospace;color:var(--nb-sage-ink)}
+#month-reading summary::after{content:"＋";color:var(--nb-muted);margin-left:auto}
+#month-reading details[open]>summary::after{content:"−"}
+#month-reading h4{font-size:16px;margin:10px 0;color:var(--nb-peach-ink)}
+#month-reading ul{padding-left:21px}
+#month-actions{position:sticky;bottom:0;z-index:3;background:var(--nb-paper);border:1px solid var(--nb-line);box-shadow:var(--ck-shadow-sm);border-radius:16px 16px 0 0;padding:10px 12px calc(9px + env(safe-area-inset-bottom));margin-top:14px}
+#month-picked{display:flex;gap:8px;overflow-x:auto;padding:3px;margin-bottom:7px}
+#tab-monthly #month-picked button{font-size:13px;flex:none;padding:6px 10px;min-height:36px}
+.month-controls{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px}
+#tab-monthly .month-controls button{padding-inline:4px}
+#month-actions small{display:block;margin-top:6px}
+@media(max-width:600px){
+  #month-calendar{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #tab-monthly .month-head{gap:6px}
+  #tab-monthly .ck-notebook-stamp{width:32px;height:32px}
+  #tab-monthly #month-refresh{padding-inline:4px}
+  #month-reading :is(p,li){font-size:15px}
+}
+@media(max-height:480px){#month-actions{position:static}}

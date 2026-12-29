@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v480-chat-tones';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v481-monthly';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -7142,6 +7142,7 @@ async function chatSessionMenu(id,event){
   if(answer==='delete')return chatDeleteSession(id);
 }
 function chatRenderSessions(){
+  if(window.ckMonthly)ckMonthly.checkDraft();
   var list=document.getElementById('chat-session-list');
   var count=document.getElementById('chat-session-count');
   if(count)count.textContent=String(chatSessions.length);
@@ -8516,6 +8517,7 @@ function chatKeepLatestVisible(opts){
   });
 }
 function chatStoreDraftMessage(opts){
+  if(window.ckMonthly&&!ckMonthly.checkDraft())return;
   if(chatEditingIndex>=0)return;
   if(chatImageEncodingCount>0||chatFileReadingCount>0){
     toast(chatFileReadingCount>0?'文件读取中':'图片处理中');
@@ -10909,6 +10911,7 @@ async function chatSendMessage(){
     toast(chatFileReadingCount>0?'文件读取中':'图片处理中');
     return;
   }
+  if(window.ckMonthly&&!ckMonthly.checkDraft())return;
   if(text||chatDraftImages.length||chatDraftFiles.length||chatPendingMessages().length||chatFailedUserMessages().length){
     var imageSnapshot=Array.isArray(chatDraftImages)?chatDraftImages.slice(0,CHAT_IMAGE_MAX_COUNT):[];
     var fileSnapshot=chatNormalizeFileList(chatDraftFiles);
@@ -11040,6 +11043,7 @@ async function chatSubmitPendingMessages(options){
     pending=[regeneratePending];
   }
   var draftImages=options.inputSnapshot?chatNormalizeImageList(options.draftImages):chatNormalizeImageList(chatDraftImages);
+  if(!options.inputSnapshot&&window.ckMonthly&&!ckMonthly.checkDraft())return;
   var draftFiles=options.inputSnapshot?chatNormalizeFileList(options.draftFiles):chatNormalizeFileList(chatDraftFiles);
   var extra=chatComposeFileText(extraText,draftFiles);
   var hasPlanned=pending.some(chatMessageHasContent)||failed.length>0||!!extra||draftImages.length>0;
@@ -11842,6 +11846,7 @@ function switchPanelTab(tab,opts) {
   if(subTabs)subTabs.style.display=(tab==='apiconfig')?'grid':'none';
   var panel=document.getElementById('tab-'+tab);
   if(panel)panel.classList.add('active');
+  if(window.ckMonthly)ckMonthly.navigate(tab);
   if(tab==='records'&&typeof ckActiveMemoryRefresh==='function')ckActiveMemoryRefresh();
   if(tab==='apiconfig'){
     renderApiConfig();

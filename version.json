@@ -1,9 +1,9 @@
 {
-  "version": "chat-v480-chat-tones",
+  "version": "chat-v481-monthly",
   "notes": [
-    "待发送消息改用浅一档的气泡和小钟标记。思考框的标题、展开内容和复制按钮跟随聊天页明暗配色。"
+    "新增月总结：按月阅读，选择后加入聊天草稿，点发送才交给小克。"
   ],
-  "short_version": "v480",
-  "cache_name": "ck-panel-shell-v494-chat-v480-chat-tones",
-  "updated_at": "2026-12-29T22:26:34+08:00"
+  "short_version": "v481",
+  "cache_name": "ck-panel-shell-v495-chat-v481-monthly",
+  "updated_at": "2026-12-29T22:50:22+08:00"
 }
