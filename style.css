@@ -448,30 +448,7 @@ body{
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
 }
 
-body.dark{
-  --ck-bg:#080d13;
-  --ck-bg-soft:#0c121a;
-  --ck-surface:#111821;
-  --ck-surface-2:#151f2b;
-  --ck-surface-3:#0e151e;
-  --ck-text:#e8eef7;
-  --ck-text-soft:#c5d1df;
-  --ck-muted:#8fa0b4;
-  --ck-faint:#657588;
-  --ck-border:#243244;
-  --ck-border-strong:#33475e;
-  --ck-accent:#4aa3ff;
-  --ck-accent-strong:#2f7dea;
-  --ck-accent-soft:#132c47;
-  --ck-accent-rgb:74,163,255;
-  --ck-cyan:#22d3ee;
-  --ck-danger:#ef4444;
-  --ck-shadow:0 22px 55px rgba(0,0,0,.28);
-  --ck-shadow-soft:0 10px 30px rgba(0,0,0,.22);
-  background:linear-gradient(180deg,var(--ck-bg-soft) 0%,var(--ck-bg) 100%);
-  color:var(--ck-text);
-  color-scheme:dark;
-}body,
+body,
 button,
 input,
 textarea,
@@ -1174,25 +1151,7 @@ body{
   background:linear-gradient(180deg,#fffbf3 0%,#f7f1e6 100%)!important;
 }
 
-body.dark{
-  --ck-bg:#101915;
-  --ck-bg-soft:#132019;
-  --ck-surface:#18241e;
-  --ck-surface-2:#1e2c25;
-  --ck-surface-3:#142019;
-  --ck-text:#eef8f2;
-  --ck-text-soft:#cfe1d8;
-  --ck-muted:#96aaa1;
-  --ck-faint:#6f837a;
-  --ck-border:#2a3c33;
-  --ck-border-strong:#3a5147;
-  --ck-accent:#7ad7bd;
-  --ck-accent-strong:#4db99e;
-  --ck-accent-soft:#17382f;
-  --ck-accent-rgb:122,215,189;
-  --ck-cyan:#a9e8d5;
-  background:linear-gradient(180deg,#132019 0%,#101915 100%)!important;
-}
+
 .nav-item.active{
   color:var(--ck-accent-strong)!important;
 }
@@ -1269,25 +1228,7 @@ body{
   background:linear-gradient(180deg,#f8fbf7 0%,#eef7f2 100%)!important;
 }
 
-body.dark{
-  --ck-bg:#101813;
-  --ck-bg-soft:#142019;
-  --ck-surface:#17231d;
-  --ck-surface-2:#1d2a23;
-  --ck-surface-3:#122019;
-  --ck-text:#eef8f2;
-  --ck-text-soft:#d3e3db;
-  --ck-muted:#98aaa1;
-  --ck-faint:#72847b;
-  --ck-border:#2b3d34;
-  --ck-border-strong:#3b5248;
-  --ck-accent:#80dab8;
-  --ck-accent-strong:#56c7a0;
-  --ck-accent-soft:#16372c;
-  --ck-accent-rgb:128,218,184;
-  --ck-cyan:#bae9d6;
-  background:linear-gradient(180deg,#142019 0%,#101813 100%)!important;
-}
+
 
 .page{
   max-width:1040px;
@@ -3009,8 +2950,9 @@ body.dark.chat-active .chat-settings textarea{
   color:var(--chat-text);
 }
 body.dark.chat-active .chat-md code{
-  background:#1f2931;
-  border-color:#2b3741;
+  background:var(--ck-bg-soft);
+  border-color:var(--ck-line);
+  color:var(--ck-blue);
 }
 body.dark.chat-active .chat-md .cb,
 body.dark.chat-active .chat-md .cb pre,
@@ -4035,6 +3977,7 @@ body.dark .fact-badge-topic{background:#232b30;color:#93a2ad}
 .facts-empty b{color:var(--ck-text,#1c2028);font-size:14px}
 .facts-empty span{font-size:11px;line-height:1.6}
 .facts-empty-error b{color:#b45309}
+body.dark .facts-empty-error b,body.dark #fact-detail-save-status.is-error{color:var(--ck-danger-ink)}
 .facts-more-wrap{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding-top:8px;color:var(--ck-muted,#8c939e);font-size:10px}
 .facts-more-wrap .btn{min-width:112px}
 .fact-detail-loading{padding:60px 20px;text-align:center;color:var(--ck-muted,#8c939e);font-size:13px}

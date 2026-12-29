@@ -22,6 +22,10 @@ body.chat-active .chat-head-actions #chat-wake-shortcut:focus-visible svg{stroke
 @media(max-width:760px){body.chat-active .chat-head-actions #chat-wake-shortcut svg{width:20px!important;height:20px!important}}
 /* Recall split button: one 32px visual frame, two independent 44px hit areas. */
 .chat-quick-fact-control{position:relative;display:flex;align-items:center;align-self:center;gap:0;height:var(--ck-tap,44px);border:0;background:transparent;--quick-fact-ink:color-mix(in srgb,var(--ck-ui-jade) 90%,black 10%);--quick-fact-tint:color-mix(in srgb,var(--ck-surface) 90%,var(--quick-fact-ink) 10%);--quick-fact-stroke:var(--ck-line)}
+body.dark{
+  --ck-ui-jade:var(--ck-accent);--ck-ui-ink:var(--ck-text);--ck-ui-mist:var(--ck-accent-wash);
+  --ck-ui-line:var(--ck-line);--ck-ui-blue:var(--ck-blue);
+}
 body.dark .chat-quick-fact-control{--quick-fact-ink:var(--ck-accent-strong)}
 .chat-quick-fact-control::before{content:"";position:absolute;inset:6px 0;border:1px solid var(--quick-fact-stroke);border-radius:var(--ck-radius-sm);background:var(--ck-surface-soft);pointer-events:none;transition:background var(--ck-motion-fast) var(--ck-ease),border-color var(--ck-motion-fast) var(--ck-ease)}
 .chat-quick-fact-control.is-on{--quick-fact-stroke:color-mix(in srgb,var(--ck-line) 75%,var(--quick-fact-ink) 25%)}
@@ -50,8 +54,8 @@ body.chat-active .chat-quick-fact-menu button[aria-checked="true"]{background:va
 .chat-quick-fact-menu [aria-checked="true"] .chat-quick-fact-check{visibility:visible}
 body.chat-active .chat-msg-usage .chat-usage-read{color:#267eaa!important;font-weight:600!important}
 body.chat-active .chat-msg-usage .chat-usage-create{color:#9a752f!important}
-body.dark.chat-active .chat-msg-usage .chat-usage-read{color:#7fc2e2!important}
-body.dark.chat-active .chat-msg-usage .chat-usage-create{color:#d4b674!important}
+body.dark.chat-active .chat-msg-usage .chat-usage-read{color:var(--ck-blue)!important}
+body.dark.chat-active .chat-msg-usage .chat-usage-create{color:var(--ck-amber)!important}
 /* Each piece owns a grid cell; metadata must never float over the preview. */
 body.chat-active .chat-session-item{grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;grid-auto-rows:auto!important;height:auto!important;row-gap:4px!important;column-gap:8px!important;align-items:center!important}
 body.chat-active .chat-session-item .chat-session-title{grid-area:1 / 1!important;max-width:100%!important}
@@ -91,11 +95,11 @@ body.chat-active .loading-bar-inner{background:var(--ck-ui-jade)!important}
 body.chat-active .loading-text{font:11px/1.6 "Microsoft YaHei UI",system-ui,sans-serif!important;letter-spacing:1px;color:#829389!important;margin-top:12px!important}
 .ds-retry-queue{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px;border:1px solid var(--ck-ui-line);border-radius:16px;margin-bottom:16px;background:var(--ck-ui-mist)}
 .ds-retry-queue b{font-size:14px}.ds-retry-queue p,.ds-retry-queue>span{font-size:12px;color:#6b8076;margin:6px 0 0}.ds-retry-queue>p{width:100%}
-body.dark .panel-version-notes,body.dark.chat-active .chat-search,body.dark .ds-retry-queue{background:#26332f;color:#d4e1d9;border-color:#3d5248}
-body.dark .panel-version-notes>b{color:#d4e1d9}
-body.dark.chat-active .loading-bar-wrap{background:#202d28!important}
-body.dark.chat-active .startup-name{color:#d3e9de!important}
-body.dark .chat-action-levels button[aria-checked="true"]{background:#314b40;color:#a2caba}
+body.dark .panel-version-notes,body.dark.chat-active .chat-search,body.dark .ds-retry-queue{background:var(--ck-surface-soft);color:var(--ck-text);border-color:var(--ck-line)}
+body.dark .panel-version-notes>b{color:var(--ck-text)}
+body.dark .chat-action-levels button{color:var(--ck-muted)}
+body.dark #chat-action-mode-hint{color:var(--ck-muted)}
+body.dark .chat-action-levels button[aria-checked="true"]{background:var(--ck-accent-soft);color:var(--ck-accent-strong)}
 @media(max-width:600px){.panel-version-notes{top:62px;right:16px}.chat-search{gap:3px!important;padding-inline:9px!important}}
 @media(prefers-reduced-motion:reduce){body.chat-active .loading-bar-wrap.done{transition:none!important}}
 
@@ -135,7 +139,7 @@ body.chat-active #chat-side-worldbook #chat-worldbook-content{min-height:240px!i
 #chat-side-worldbook .chat-worldbook-delete{border:0;background:transparent;color:#a17772;font:11px/1.5 inherit;cursor:pointer;padding:8px 0}
 body.chat-active #chat-side-worldbook .chat-worldbook-footer .chat-cache-save-btn{width:auto!important;padding:9px 18px!important;border:0!important;border-radius:9px!important;background:#537e5a!important;color:#fff!important;font-size:12px!important}
 body.chat-active #chat-side-worldbook :is(input,textarea,select,button):focus-visible{outline:2px solid #8eb68e!important;outline-offset:2px!important}
-body.dark.chat-active #chat-side-worldbook{--book-paper:#26342d;--book-tint:#2d3f32;--book-line:#3c5142;--book-ink:#d1e3d2;--book-muted:#a0b5a3}
+body.dark.chat-active #chat-side-worldbook{--book-paper:var(--ck-surface);--book-tint:var(--ck-surface-soft);--book-line:var(--ck-line);--book-ink:var(--ck-text);--book-muted:var(--ck-muted)}
 
 /* A quiet mint welcome, with the same little sprout cat as the installed app. */
 body.chat-active #loading-wrap{inset:0!important;transform:none!important;width:100%!important;height:100%!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;padding:28px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:radial-gradient(ellipse at 50% 40%,#fafff6 0,#edf8f0 65%,#e3f2e5 100%)!important;z-index:20000!important}
@@ -146,6 +150,23 @@ body.chat-active #loading-wrap .loading-bar{width:104px!important;height:3px!imp
 body.chat-active #loading-wrap .loading-bar-inner{background:#8fb486!important;box-shadow:none!important}
 body.chat-active #loading-wrap .loading-text{font-size:10px!important;letter-spacing:1px;color:#8ba189!important;margin-top:12px!important}
 body.chat-active #loading-wrap.done{opacity:0!important;pointer-events:none!important;visibility:hidden;transition:opacity .25s ease,visibility .25s!important}
+/* Dawn cat under a crescent. Keep the original app icon and silhouette. */
+body.dark.chat-active #loading-wrap{
+  background:radial-gradient(ellipse 360px 300px at 50% 39%,#203748,transparent),var(--ck-bg)!important;
+}
+body.dark.chat-active #loading-wrap .startup-icon{
+  position:relative;box-shadow:0 16px 36px rgba(3,9,18,.24)!important;
+  background:linear-gradient(155deg,#96b5d1,#60a7aa)!important;
+}
+body.dark.chat-active #loading-wrap .startup-icon img{mix-blend-mode:multiply}
+body.dark.chat-active #loading-wrap .startup-icon::after{
+  content:"";position:absolute;right:14%;top:10%;width:14%;height:14%;border-radius:50%;
+  box-shadow:-5px 4px 0 #ffdda9;transform:rotate(-18deg);pointer-events:none;
+}
+body.dark.chat-active #loading-wrap .startup-name{color:var(--ck-text)!important}
+body.dark.chat-active #loading-wrap :is(.startup-subtitle,.loading-text){color:var(--ck-muted)!important}
+body.dark.chat-active #loading-wrap .loading-bar{background:var(--ck-line)!important}
+body.dark.chat-active #loading-wrap .loading-bar-inner{background:var(--ck-accent)!important}
 @media(prefers-reduced-motion:reduce){body.chat-active #loading-wrap.done{transition:none!important}}
 
 /* A tiny cat-shaped magnifier leads a compact, useful search notebook. */
@@ -173,12 +194,12 @@ body.chat-active #chat-search input{width:100%;min-width:0;height:38px!important
 #chat-search mark{background:#d9eccb;color:#36562f;border-radius:3px;padding:0 1px}
 #chat-search .chat-search-empty{margin:0;padding:4px 2px 2px;font-size:11px;line-height:1.6;color:#92a08c}
 #chat-search button:focus-visible,#chat-search .chat-search-field:focus-within{outline:2px solid #92b18b;outline-offset:2px}
-body.dark.chat-active #chat-search{background:#27382b!important;border-color:#3b503d}
-body.dark #chat-search .chat-search-heading,body.dark #chat-search .chat-search-result-copy{color:#bed4b8}
-body.dark #chat-search .chat-search-field,body.dark #chat-search .chat-search-result.is-current{background:#223026;border-color:#43583f}
-body.dark.chat-active #chat-search input{color:#d4e5cf!important}
-body.dark #chat-search .chat-search-navigation button,body.dark #chat-search .chat-search-result:hover{background:#354a35;color:#bdd7b4!important}
-body.dark #chat-search mark{background:#526b43;color:#f0f8e8}
+body.dark.chat-active #chat-search{background:var(--ck-bg-soft)!important;border-color:var(--ck-line)}
+body.dark #chat-search .chat-search-heading,body.dark #chat-search .chat-search-result-copy{color:var(--ck-text-soft)}
+body.dark #chat-search .chat-search-field,body.dark #chat-search .chat-search-result.is-current{background:var(--ck-surface);border-color:var(--ck-line)}
+body.dark.chat-active #chat-search input{color:var(--ck-text)!important}
+body.dark #chat-search .chat-search-navigation button,body.dark #chat-search .chat-search-result:hover{background:var(--ck-surface-soft);color:var(--ck-text)!important}
+body.dark #chat-search mark{background:var(--ck-accent-soft);color:var(--ck-text)}
 @media(max-width:600px){body.chat-active #chat-search{padding:11px 12px!important;max-height:38vh}#chat-search .chat-search-heading>span{font-size:9px}}
 /* Equal side columns keep the name at the center of the whole chat header. */
 body.chat-active .chat-titlebar:has(.chat-quick-fact-control){--chat-title-max:calc(100vw - 376px);display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;padding:0 16px!important;gap:10px!important}
@@ -202,8 +223,9 @@ body.chat-active .chat-titlebar .chat-quick-actions-toggle[hidden]{display:none!
 body.chat-active .chat-titlebar .chat-quick-actions-toggle svg{fill:none;stroke:currentColor;stroke-width:1.6!important;stroke-linecap:round;stroke-linejoin:round;transform:none!important}
 body.chat-active .chat-titlebar .chat-quick-actions-toggle[aria-pressed="true"]{background:#e3efe9!important;color:var(--ck-ui-jade)!important}
 body.chat-active .chat-quick-actions-toggle[aria-pressed="true"] .chat-action-page{fill:#c3ded1}
-body.dark.chat-active .chat-titlebar .chat-quick-actions-toggle[aria-pressed="true"]{background:#304a3f!important;color:#a2ceba!important}
-body.dark.chat-active .chat-quick-actions-toggle[aria-pressed="true"] .chat-action-page{fill:#426453}
+body.dark.chat-active .chat-titlebar .chat-quick-actions-toggle[aria-pressed="false"]{color:var(--ck-muted)!important}
+body.dark.chat-active .chat-titlebar .chat-quick-actions-toggle[aria-pressed="true"]{background:var(--ck-accent-soft)!important;color:var(--ck-accent-strong)!important}
+body.dark.chat-active .chat-quick-actions-toggle[aria-pressed="true"] .chat-action-page{fill:var(--ck-user-bubble)}
 body.chat-active .chat-titlebar .chat-quick-actions-toggle:focus-visible{outline:2px solid #83ab8b!important;outline-offset:3px!important}
 /* Streaming reasoning stays compact; numeric timing does not shift its label. */
 body.chat-active .chat-thinking-label{font-variant-numeric:tabular-nums;white-space:nowrap;flex:0 0 auto}
@@ -221,7 +243,7 @@ body.chat-active .chat-head-actions #chat-wake-shortcut[hidden]{display:none!imp
 body.chat-active .chat-head-actions #chat-wake-shortcut svg{stroke-width:1.6!important;transform:none!important;transition:none!important}
 body.chat-active .chat-head-actions #chat-wake-shortcut[aria-pressed="true"]{color:var(--ck-ui-jade)!important}
 body.chat-active #chat-wake-shortcut[aria-pressed="true"] path{fill:currentColor!important}
-body.dark.chat-active .chat-head-actions #chat-wake-shortcut[aria-pressed="true"]{color:#a2ceba!important}
+body.dark.chat-active .chat-head-actions #chat-wake-shortcut[aria-pressed="true"]{color:var(--ck-accent-strong)!important}
 body.chat-active .chat-head-actions #chat-wake-shortcut[aria-pressed="false"],
 body.chat-active .chat-head-actions #chat-wake-shortcut[aria-pressed="false"]:is(:hover,:focus,:active){background:transparent!important;color:#84948b!important;outline:none!important}
 body.chat-active #chat-wake-shortcut[aria-pressed="false"] path{fill:none!important}

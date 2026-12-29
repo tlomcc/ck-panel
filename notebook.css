@@ -9,11 +9,14 @@
   --ck-cache-below:#a67424;--ck-cache-miss:#b45f6b;--ck-cache-unknown:#7c878d;
 }
 body.dark{
-  --nb-paper:#23312a;--nb-page:#1b2821;--nb-ink:#d4e5d4;--nb-muted:#a0b3a1;--nb-line:#3c5140;
-  --nb-sage:#2e4130;--nb-sage-ink:#b2d3a7;--nb-lilac:#393044;--nb-lilac-ink:#cdb0df;
-  --nb-sky:#2a3c48;--nb-sky-ink:#a2c8e2;--nb-peach:#42382b;--nb-peach-ink:#e0bd92;
-  --ck-cache-full:#7fc8f0;--ck-cache-partial:#87d7a7;--ck-cache-created:#c8a3e8;
-  --ck-cache-below:#e4bb6d;--ck-cache-miss:#ed9faa;--ck-cache-unknown:#a3afb6;
+  --nb-paper:var(--ck-surface);--nb-page:var(--ck-bg);--nb-ink:var(--ck-text);
+  --nb-muted:var(--ck-muted);--nb-line:var(--ck-line);
+  --nb-sage:var(--ck-accent-soft);--nb-sage-ink:var(--ck-accent-strong);
+  --nb-lilac:var(--ck-violet-wash);--nb-lilac-ink:var(--ck-violet);
+  --nb-sky:var(--ck-blue-wash);--nb-sky-ink:var(--ck-blue);
+  --nb-peach:var(--ck-amber-wash);--nb-peach-ink:var(--ck-amber);
+  --ck-cache-full:var(--ck-blue);--ck-cache-partial:var(--ck-accent);--ck-cache-created:var(--ck-violet);
+  --ck-cache-below:var(--ck-amber);--ck-cache-miss:var(--ck-danger);--ck-cache-unknown:var(--ck-muted);
 }
 body [data-notebook="lilac"]{--nb-tint:var(--nb-lilac);--nb-accent:var(--nb-lilac-ink)}
 body [data-notebook="sky"]{--nb-tint:var(--nb-sky);--nb-accent:var(--nb-sky-ink)}
@@ -293,6 +296,7 @@ body.chat-active .chat-drawer :is(button,input):focus-visible{outline:2px solid 
 .chat-prompt-standby>summary,.chat-digest-reserve>summary{font-size:13px;font-weight:650;cursor:pointer;line-height:1.7}
 .chat-prompt-standby[open]>summary,.chat-digest-reserve[open]>summary{margin-bottom:16px}
 .chat-digest-reserve>summary small{display:block;font-size:12px;font-weight:400;color:var(--text-secondary);padding-left:14px}
+body.dark .chat-field-count{opacity:1;color:var(--ck-muted)}
 .chat-field-count{display:block;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;font-weight:400;opacity:.7;margin-top:5px}
 .chat-digest-days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .chat-digest-days label{min-width:0;font-size:12px!important}
@@ -395,8 +399,7 @@ body :is(.ck-sub-card,.ck-server-card){scroll-padding-block:20px}
 @media(prefers-reduced-motion:reduce){.facts-filter-panel>summary svg{transition:none}}
 
 /* Legacy palettes no longer lower the contrast of shared captions. */
-body{--ck-muted:var(--nb-muted);--ck-faint:var(--nb-muted)}
-body.dark{--ck-muted:var(--nb-muted);--ck-faint:var(--nb-muted)}
+body:not(.dark){--ck-muted:var(--nb-muted);--ck-faint:var(--nb-muted)}
 body :is(.fact-category-label,.fact-state,.fact-person-chip,.fact-person-empty,.fact-source-missing){font-size:12px;line-height:1.5}
 body .facts-more-wrap{font-size:12px;color:var(--nb-muted)}
 body .chat-settings small,body .chat-drawer small{font-size:12px}

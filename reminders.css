@@ -34,18 +34,18 @@
 }
 
 .dark :is(#tab-reminders,.rem-dialog-backdrop,.rem-force-backdrop,#ckActionModal.rem-delete-dialog){
-  --rm-paper:#161f32;
-  --rm-ink:#edf3ff;
-  --rm-muted:#adbfda;
-  --rm-line:#303f5a;
-  --rm-tint:#1d2a42;
-  --rm-accent:#acc6ff;
-  --rm-accent-ink:#132c5c;
-  --rm-soft:#22385e;
-  --rm-period:#ffb9d8;
-  --rm-petal:#3c293f;
-  --rm-alert:#ffb69e;
-  --rm-warn:#482c2b;
+  --rm-paper:var(--ck-surface);
+  --rm-ink:var(--ck-text);
+  --rm-muted:var(--ck-muted);
+  --rm-line:var(--ck-line);
+  --rm-tint:var(--ck-surface-soft);
+  --rm-accent:var(--ck-blue);
+  --rm-accent-ink:#142a46;
+  --rm-soft:var(--ck-blue-wash);
+  --rm-period:var(--ck-mood);
+  --rm-petal:#422e41;
+  --rm-alert:var(--ck-amber);
+  --rm-warn:var(--ck-amber-wash);
   --rm-start:#22345c;
   --rm-end:#3c5a98;
   --rm-far:#596caf;

@@ -95,55 +95,70 @@
   --ck-scrim-dialog:rgba(0,0,0,.45);
 }
 
+/* 月下湖面 · background, reading surface, inset controls, floating sheets. */
 body.dark,
 html.dark{
   color-scheme:dark;
 
-  --ck-bg:#101512;
-  --ck-bg-soft:#151c18;
-  --ck-surface:#19211d;
-  --ck-surface-soft:#1e2822;
-  --ck-surface-raised:#222d27;
-  --ck-surface-overlay:rgba(25,33,29,.95);
+  --ck-bg:#111821;
+  --ck-bg-soft:#161f2b;
+  --ck-surface:#1c2735;
+  --ck-surface-soft:#222f3e;
+  --ck-surface-raised:#29394a;
+  --ck-surface-overlay:rgba(28,39,53,.97);
 
-  --ck-text:#edf3ef;
-  --ck-text-soft:#c4d0c8;
-  --ck-muted:#9caaa2;
-  --ck-faint:#7f8d85;
+  --ck-text:#dce6ed;
+  --ck-text-soft:#becdda;
+  --ck-muted:#a3b5c6;
+  --ck-faint:#96aabc;
 
-  --ck-accent:#61c58e;
-  --ck-accent-strong:#79d6a0;
-  --ck-accent-soft:#203d2c;
-  --ck-accent-wash:#17271e;
-  --ck-accent-rgb:97,197,142;
-  --ck-action-fill:#79d6a0;
-  --ck-action-ink:#183a28;
-  --ck-user-bubble:#285f42;
-  --ck-user-bubble-border:#367d56;
+  --ck-accent:#87d8cc;
+  --ck-accent-strong:#a1e7db;
+  --ck-accent-soft:#25464e;
+  --ck-accent-wash:#1c363e;
+  --ck-accent-rgb:135,216,204;
+  --ck-action-fill:var(--ck-accent);
+  --ck-action-ink:#112d32;
+  --ck-user-bubble:#204b56;
+  --ck-user-bubble-border:#34606a;
+  --ck-user-ink:#e2f4f1;
 
-  --ck-blue:#7ca2cc;
-  --ck-violet:#b08bc7;
-  --ck-amber:#d2a05b;
-  --ck-danger:#df7777;
-  --ck-place:#66c2b0;
-  --ck-mood:#d68aa8;
-  --ck-topic:#93a2ad;
-  --ck-amber-wash:#33291a;
+  --ck-blue:#a1c9fa;
+  --ck-violet:#c8b8ef;
+  --ck-amber:#f1be90;
+  --ck-danger:#fa9eaa;
+  --ck-place:var(--ck-accent);
+  --ck-mood:#ecafca;
+  --ck-topic:var(--ck-muted);
+  --ck-amber-wash:#40332e;
+  --ck-blue-wash:#253b54;
+  --ck-violet-wash:#36334e;
 
-  --ck-line:#2c3931;
-  --ck-line-soft:#243029;
-  --ck-line-strong:#3b4b42;
-  --ck-focus:rgba(97,197,142,.24);
+  --ck-line:#324253;
+  --ck-line-soft:#283544;
+  --ck-line-strong:#495e70;
+  --ck-focus:rgba(var(--ck-accent-rgb),.24);
 
-  --ck-shadow-xs:0 1px 2px rgba(0,0,0,.16);
-  --ck-shadow-sm:0 7px 20px rgba(0,0,0,.19);
-  --ck-shadow-md:0 18px 42px rgba(0,0,0,.28);
-  --ck-shadow-overlay:0 30px 80px rgba(0,0,0,.48);
+  --ck-shadow-xs:0 1px 2px rgba(4,10,18,.12);
+  --ck-shadow-sm:0 4px 12px rgba(4,10,18,.16);
+  --ck-shadow-md:0 14px 32px rgba(4,10,18,.26);
+  --ck-shadow-overlay:0 24px 72px rgba(4,10,18,.44);
+  --ck-scrim:rgba(5,10,19,.56);
+  --ck-scrim-dialog:rgba(5,10,19,.66);
 
-  --ck-danger-ink:#f3a0a0;
-  --ck-danger-wash:#352020;
-  --ck-on-danger:#2a1414;
-  --ck-warn-ink:#d2a05b;
+  --ck-danger-ink:#ffadb7;
+  --ck-danger-wash:#432b38;
+  --ck-on-danger:#35151e;
+  --ck-warn-ink:var(--ck-amber);
+
+  /* Compatibility names still used by the archive and connection panels. */
+  --ck-surface-2:var(--ck-surface-soft);
+  --ck-surface-3:var(--ck-bg-soft);
+  --ck-border:var(--ck-line);
+  --ck-border-strong:var(--ck-line-strong);
+  --ck-cyan:var(--ck-accent-strong);
+  --ck-shadow:var(--ck-shadow-md);
+  --ck-shadow-soft:var(--ck-shadow-sm);
 }
 
 /* chat-redesign 2026-11-19: the only responsive token overrides. */

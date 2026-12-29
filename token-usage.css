@@ -9,8 +9,9 @@
   margin:0 auto 24px;padding:24px clamp(20px,2.4vw,32px);max-width:1200px;
 }
 .dark .usage-page{
-  --u-paper:#18211e;--u-ink:#edf6f2;--u-soft:#aec1b9;--u-jade:#62d6ae;--u-tea:#254b40;
-  --u-surface:#202e29;--u-rule:#30433b;--u-other:#9baaa5;--u-focus:#8deaca;
+  --u-paper:var(--ck-surface);--u-ink:var(--ck-text);--u-soft:var(--ck-muted);
+  --u-jade:var(--ck-accent);--u-tea:var(--ck-accent-soft);--u-focus:var(--ck-accent-strong);
+  --u-surface:var(--ck-surface-soft);--u-rule:var(--ck-line);--u-other:var(--ck-muted);
 }
 .usage-page :is(p,h2,h3,dl,dd,dt){margin:0}
 .usage-page [hidden]{display:none!important}

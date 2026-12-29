@@ -74,11 +74,7 @@ body{
   -webkit-font-smoothing:antialiased;
   text-rendering:optimizeLegibility;
 }
-body.dark{
-  background:
-    radial-gradient(circle at 82% -10%,rgba(97,197,142,.06),transparent 28rem),
-    linear-gradient(180deg,var(--ck-bg) 0%,#121914 100%) fixed!important;
-}
+body.dark{background:var(--ck-bg)!important}
 
 ::selection{background:var(--ck-accent-soft);color:var(--ck-text)}
 
@@ -276,8 +272,8 @@ body.chat-active .chat-md .cb code{
 body.dark.chat-active .chat-md .cb,
 body.dark.chat-active .chat-md pre,
 body.dark.chat-active .chat-md .cb code{
-  border-color:#2b3932!important;
-  background:#18211d!important;
+  border-color:var(--ck-line)!important;
+  background:var(--ck-bg)!important;
   color:var(--ck-text)!important;
 }
 
@@ -414,45 +410,60 @@ body.chat-active .loading-text{color:var(--ck-muted)!important}
 
 /* Auth gate 已迁入 components.css（Phase 6 第二组） */
 
-/* ---- Dark paper, not black iOS chrome ---- */
+/* Night reading surfaces. Leave pending messages, failures and stop controls
+   to their state-specific rules in chat-page.css and wechat.css. */
 body.dark.chat-active,
 body.dark.chat-active #page-memory,
 body.dark.chat-active #tab-chat,
 body.dark.chat-active .chat-shell,
-body.dark.chat-active .chat-main,
-body.dark.chat-active .chat-messages{
-  background:
-    radial-gradient(circle at 50% -12%,rgba(97,197,142,.065),transparent 26rem),
-    linear-gradient(180deg,var(--ck-bg) 0%,#121814 100%)!important;
+body.dark.chat-active .chat-main{
+  background:var(--ck-bg)!important;
+}
+body.dark.chat-active #chat-messages{
+  background:radial-gradient(ellipse 72% 340px at 85% -110px,rgba(94,156,180,.095),transparent),
+    var(--ck-bg)!important;
 }
 body.dark.chat-active .chat-head,
-body.dark.chat-active .chat-compose{
-  border-color:var(--ck-line)!important;
-  background:rgba(25,33,29,.94)!important;
+body.dark.chat-active .chat-titlebar,
+body.dark.chat-active .chat-compose,
+body.dark.chat-active .chat-compose-row{
+  border-color:var(--ck-line-soft)!important;
+  background:var(--ck-bg-soft)!important;
 }
-body.dark.chat-active .chat-titlebar h2,
-body.dark.chat-active .chat-icon-btn{color:var(--ck-text)!important}
+body.dark.chat-active .chat-titlebar h2{color:var(--ck-text)!important}
+body.dark.chat-active .chat-icon-btn{color:var(--ck-text-soft)!important}
+body.dark.chat-active .chat-titlebar .chat-online-dot{background:var(--ck-accent)!important}
 body.dark.chat-active .chat-bubble.assistant{
   --wx-bubble-bg:var(--ck-surface);
-  border-color:var(--ck-line)!important;
-  background:var(--ck-surface)!important;
+  border-color:var(--ck-line-soft)!important;
+  background:var(--wx-bubble-bg)!important;
   color:var(--ck-text)!important;
-  box-shadow:var(--ck-shadow-sm)!important;
+  box-shadow:var(--ck-shadow-xs)!important;
 }
 body.dark.chat-active .chat-bubble.user{
   --wx-bubble-bg:var(--ck-user-bubble);
   border-color:var(--ck-user-bubble-border)!important;
-  background:linear-gradient(160deg,#2e6c4b 0%,var(--ck-user-bubble) 62%)!important;
-  color:#eff8f2!important;
+  background:linear-gradient(150deg,rgba(var(--ck-accent-rgb),.085),transparent 72%),var(--wx-bubble-bg)!important;
+  color:var(--ck-user-ink)!important;
+  box-shadow:inset 0 1px rgba(205,250,245,.045),var(--ck-shadow-xs)!important;
 }
 body.dark.chat-active .chat-welcome b{color:var(--ck-text)!important}
-body.dark.chat-active .chat-send,
-body.dark.chat-active .chat-send:not(:disabled){
-  background:linear-gradient(180deg,var(--ck-accent),var(--ck-accent-strong))!important;
-  box-shadow:0 3px 10px rgba(0,0,0,.3)!important;
+body.dark.chat-active .chat-send:not(.chat-stop-btn){
+  background:var(--ck-action-fill)!important;
+  color:var(--ck-action-ink)!important;
+  box-shadow:none!important;
 }
+body.dark.chat-active .chat-send:not(.chat-stop-btn):enabled:hover{background:var(--ck-accent-strong)!important}
 body.dark.chat-active #chat-input,
-body.dark.chat-active .chat-plus-btn,
+body.dark.chat-active .chat-plus-btn{
+  background:var(--ck-surface-soft)!important;
+  border-color:var(--ck-line-strong)!important;
+  color:var(--ck-text)!important;
+}
+body.dark.chat-active #chat-input:focus{
+  border-color:var(--ck-accent)!important;
+  box-shadow:0 0 0 2px var(--ck-focus)!important;
+}
 body.dark.chat-active .chat-drawer,
 body.dark.chat-active .chat-settings,
 body.dark.chat-active .chat-drawer-head,

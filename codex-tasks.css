@@ -12,7 +12,7 @@
   --cx-cross:linear-gradient(45deg,transparent 42%,currentColor 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,currentColor 42% 58%,transparent 58%);
   --nb-line:var(--ck-line-strong);--nb-paper:var(--ck-surface);--nb-ink:var(--ck-text);--nb-soft:var(--ck-surface-soft);
 }
-html.dark .cx-overlay,body.dark .cx-overlay{--cx-question:#bd9aed;--cx-question-wash:#2b2238;--cx-danger-ink:#f3a0a0;--cx-danger-wash:#352020;--cx-warn-ink:#d2a05b;--cx-on-danger:#2a1414}
+html.dark .cx-overlay,body.dark .cx-overlay{--cx-question:var(--ck-violet);--cx-question-wash:var(--ck-violet-wash);--cx-danger-ink:var(--ck-danger-ink);--cx-danger-wash:var(--ck-danger-wash);--cx-warn-ink:var(--ck-warn-ink);--cx-on-danger:var(--ck-on-danger)}
 @media(min-width:641px){.cx-overlay{--cx-ctl:36px;--cx-head-h:52px;--cx-pad:var(--cx-5);--cx-sidebar-width:200px}}
 @media(min-width:901px){.cx-overlay{--cx-sidebar-width:224px}}
 @media(min-width:1100px){.cx-overlay{--cx-field:40px;--cx-fz-field:var(--cx-fz-md)}}

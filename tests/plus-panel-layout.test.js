@@ -66,9 +66,10 @@ assert(/id="chat-side-model"/.test(html)&&/id="chat-side-debug"/.test(html),'sid
 
 // ── 聊天标题栏的 Fact B/C 快捷键 ─────────────────────────────────────
 assert((html.match(/id="chat-quick-fact-toggle"/g)||[]).length===1,'Fact B/C shortcut must render exactly once');
-const chatHead=html.slice(html.indexOf('<div class="chat-head-actions">'),html.indexOf('</div>',html.indexOf('<div class="chat-head-actions">'))+6);
-assert(chatHead.indexOf('chat-search-toggle')<chatHead.indexOf('chat-quick-fact-toggle')&&!chatHead.includes('chat-theme-toggle'),'Search and Fact B/C occupy the header; theme lives in debug');
-assert(/chat-quick-fact-toggle[^>]*>\s*<svg/.test(chatHead)&&/chat-quick-fact-letter/.test(chatHead),'Fact shortcut needs a compact icon with a visible mode letter');
+const chatHead=html.slice(html.indexOf('<div class="chat-titlebar">'),html.indexOf('id="chat-messages"'));
+assert(chatHead.includes('chat-search-toggle')&&chatHead.indexOf('chat-search-toggle')<chatHead.indexOf('chat-quick-fact-toggle')&&!chatHead.includes('chat-theme-toggle'),'Search and recall occupy the header; theme stays outside it');
+assert(/id="chat-quick-fact-toggle"[^>]*>\s*<span[^>]*id="chat-quick-fact-letter"[^>]*>[ABC]<\/span>/.test(chatHead),'Recall button must show the current mode letter');
+assert(/id="chat-quick-fact-menu-toggle"[^>]*>\s*<svg/.test(chatHead),'The adjacent menu button must show the chevron');
 
 // ── 供应商接口类型 ─────────────────────────────────────────────────
 assert(/function providerNormalizeApiType\(/.test(source),'provider API type normalizer must exist');

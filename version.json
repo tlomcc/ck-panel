@@ -1,10 +1,10 @@
 {
-  "version": "chat-v474-sidebar",
+  "version": "chat-v475-moonlit",
   "notes": [
-    "侧栏重新分组，三种记忆并排显示，小爪印标出当前页。",
-    "轻点顶部的小猫或天空切换日夜，向左滑动可收起侧栏。"
+    "暗色模式换成墨蓝底和湖青气泡，聊天、侧栏、任务中心和工具页统一配色。",
+    "时间、发送键和确认弹窗更清晰。刷新后从启动页开始沿用上次选择的明暗模式。"
   ],
-  "short_version": "v474",
-  "cache_name": "ck-panel-shell-v488-chat-v474-sidebar",
-  "updated_at": "2026-12-29T12:50:40+08:00"
+  "short_version": "v475",
+  "cache_name": "ck-panel-shell-v489-chat-v475-moonlit",
+  "updated_at": "2026-12-29T12:54:21+08:00"
 }

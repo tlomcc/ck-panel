@@ -875,7 +875,7 @@ body.dark.chat-active .chat-session-list{
 body.dark.chat-active .chat-drawer-head b,
 body.dark.chat-active .chat-drawer-close,
 body.dark.chat-active .chat-drawer-actions .chat-icon-btn{color:#f2f2f2!important}
-body.dark.chat-active .chat-drawer-head #chat-session-count{background:#303033!important;color:#aaa!important}
+body.dark.chat-active .chat-drawer-head #chat-session-count{background:var(--ck-surface-raised)!important;color:var(--ck-text-soft)!important}
 body.dark.chat-active .chat-session-row{border-color:transparent!important;border-left-color:transparent!important;background:transparent!important;box-shadow:none!important}
 body.dark.chat-active .chat-session-row::after{background:#2a2a2c!important}
 body.dark.chat-active .chat-session-row:hover{border-left-color:transparent!important;background:#262628!important;box-shadow:none!important}
@@ -1213,11 +1213,11 @@ body.dark.chat-active .chat-msg-row.state-stopped .chat-bubble.assistant{--wx-bu
 body.dark.chat-active .chat-msg-row.state-error .chat-msg-time{color:#e38b8b!important}
 body.dark.chat-active .chat-msg-row.state-error .chat-msg-time::before{background:#3b1111!important;color:#fecaca!important}
 body.dark.chat-active .chat-msg-row.state-stopped .chat-msg-time::before{background:#303033!important;color:#aaa!important}
-body.dark.chat-active .chat-msg-row.pending .chat-bubble.user{--wx-bubble-bg:#183524;border-color:#3f8155!important;background:var(--wx-bubble-bg)!important;color:#bde8c9!important}
+body.dark.chat-active .chat-msg-row.pending .chat-bubble.user{--wx-bubble-bg:var(--ck-accent-wash);border-color:var(--ck-user-bubble-border)!important;background:var(--wx-bubble-bg)!important;color:var(--ck-accent-strong)!important}
 body.dark.chat-active .chat-msg-row.pending .chat-msg-meta-pending{color:#8bd2a1!important}
 body.dark.chat-active .chat-user-retry{color:#ef8d8d}
 body.dark.chat-active .chat-md .cb{background:#151b23!important;border-color:#2b3440!important}
-body.dark.chat-active .chat-md .cb-head{background:#1e2731!important}
+body.dark.chat-active .chat-md .cb-head{background:var(--ck-surface-soft)!important}
 body.dark.chat-active .chat-tool-card{background:#151b23!important}
 
 @media(max-height:500px) and (orientation:landscape){

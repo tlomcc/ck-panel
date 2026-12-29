@@ -80,12 +80,12 @@ body.chat-active .chat-plus-grid :is([data-setting="memory"],[data-setting="dige
 body.chat-active .chat-plus-grid [data-setting="time"]>span{color:#aa671e!important;background:#fff6e9!important}
 body.chat-active .chat-plus-grid :is([data-setting="trim"],[data-setting="cleanup"],[data-setting="history"],[data-setting="gateway"])>span{color:#2563ab!important;background:#eef5ff!important}
 body.dark.chat-active .chat-settings{
-  --settings-ink:#e4ecf5;--settings-muted:#a0afc0;--settings-paper:#151d27;
-  --settings-surface:#1d2835;--settings-line:#354354;--settings-window:#82b6f6;
-  --settings-global:#c4a3f0;--settings-window-bg:#203751;--settings-global-bg:#352b49;
-  --settings-teal:#7bd0bd;--settings-amber:#f2bb73;
+  --settings-ink:var(--ck-text);--settings-muted:var(--ck-muted);--settings-paper:var(--ck-bg);
+  --settings-surface:var(--ck-surface);--settings-line:var(--ck-line);--settings-window:var(--ck-blue);
+  --settings-global:var(--ck-violet);--settings-window-bg:var(--ck-blue-wash);--settings-global-bg:var(--ck-violet-wash);
+  --settings-teal:var(--ck-accent);--settings-amber:var(--ck-amber);
 }
-body.dark.chat-active .chat-plus-grid [data-setting]>span{background:#253443!important;border-color:#3d4e60!important;color:#b6cbe3!important}
+body.dark.chat-active .chat-plus-grid [data-setting]>span{background:var(--ck-surface-soft)!important;border-color:var(--ck-line)!important;color:var(--ck-text-soft)!important}
 @media(max-width:480px){
   body.chat-active .chat-settings .chat-side-panel{padding:14px 12px calc(20px + env(safe-area-inset-bottom))!important}
   body.chat-active .chat-settings .chat-setting-group{padding:12px}

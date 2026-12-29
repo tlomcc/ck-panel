@@ -142,7 +142,7 @@ button:disabled,
 .btn-red{
   border:none;
   background:var(--ck-danger);
-  color:#fff;
+  color:var(--ck-on-danger);
   box-shadow:none;
 }
 
@@ -727,4 +727,4 @@ body.chat-active .ck-backtop{display:none}
 .ck-backend-card small{opacity:.75}
 .ck-auth-backend{display:none}
 .panel-auth-gate .ck-auth-backend{display:inline-flex;margin-bottom:10px}
-body.dark .ck-backend-card input,body.dark .ck-backend-card select{background:#202923;border-color:#49564c}
+body.dark .ck-backend-card input,body.dark .ck-backend-card select{background:var(--ck-surface-soft);border-color:var(--ck-line-strong)}

@@ -2319,7 +2319,7 @@ body.dark.chat-active .chat-edit-actions{color:#94a3b8!important}
 body.dark.chat-active .chat-edit-cancel{background:#10161d!important;border-color:#2b3440!important;color:#cbd5e1!important}
 body.dark.chat-active .chat-edit-save{background:#e5e7eb!important;color:#111827!important}
 body.dark.chat-active .chat-recall{border-color:#2f3b37!important;background:#121b18!important}
-body.dark.chat-active .chat-recall-head{color:#a7c1b7!important}
+body.dark.chat-active .chat-recall-head{color:var(--ck-accent)!important}
 body.dark.chat-active .chat-recall-body{color:#91a29a!important}
 body.dark.chat-active input[readonly]{background:#111827!important;color:#cbd5e1!important}
 body.dark.chat-active .chat-tool-card{
@@ -2403,7 +2403,7 @@ body.dark.chat-active .chat-thinking{
   border-left-color:#d6a33a!important;
   background:#272211!important;
 }
-body.dark.chat-active .chat-thinking-head{color:#f0c46d!important}
+body.dark.chat-active .chat-thinking-head{color:var(--ck-amber)!important}
 body.dark.chat-active .chat-thinking-body{color:#dbc48f!important}
 body.dark.chat-active .chat-setting-label-row small{color:#718078!important}
 body.dark.chat-active .chat-settings label.is-disabled{color:#68766e!important}
@@ -3833,8 +3833,8 @@ body.dark.chat-active #chat-input{
 
 body.dark.chat-active .chat-recall,
 body.dark.chat-active .chat-thinking{
-  background:#14251c!important;
-  border-color:#274632!important;
+  background:var(--ck-bg-soft)!important;
+  border-color:var(--ck-line)!important;
 }
 
 @keyframes ckOnlinePulse{

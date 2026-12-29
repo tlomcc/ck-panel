@@ -6,7 +6,7 @@
 
 /* ==== ROOT BEGIN ==== */
 #tab-chat{--ck-chat-fz:14px;--ck-chat-lh:1.6;--ck-chat-col:860px;--ck-chat-bubble-max:86%;--ck-thinking-fz:11px;--ck-thinking-max-width:min(66.6667vw,100%);--ck-thinking-head-h:22px;--ck-chat-meta-fz:10px;--ck-chat-meta-ink:rgba(94,114,102,.64);-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body.dark #tab-chat,body.theme-dark #tab-chat{--ck-chat-meta-ink:rgba(173,192,180,.55)}
+body.dark #tab-chat,body.theme-dark #tab-chat{--ck-chat-meta-ink:var(--ck-faint)}
 @media (min-width:641px) and (max-width:760px){#tab-chat{--ck-ctl:44px;--ck-head-h:48px;--ck-pad:var(--ck-space-4)}}
 @media (min-width:761px){#tab-chat{--ck-chat-bubble-max:min(80%,640px);--ck-thinking-max-width:66.6667%}}
 /* ==== ROOT END ==== */
@@ -247,6 +247,8 @@ body.dark #tab-chat,body.theme-dark #tab-chat{--ck-chat-meta-ink:rgba(173,192,18
 }
 #tab-chat .chat-messages .chat-usage-read i{color:#267eaa!important}
 #tab-chat .chat-messages .chat-usage-create i{color:#9a752f!important}
+body.dark #tab-chat .chat-messages .chat-usage-read i{color:var(--ck-blue)!important}
+body.dark #tab-chat .chat-messages .chat-usage-create i{color:var(--ck-amber)!important}
 #tab-chat .chat-messages .chat-usage-ratio i{color:var(--ck-text-soft)!important}
 @media (max-width:520px){
   #tab-chat .chat-messages .chat-msg-usage{
