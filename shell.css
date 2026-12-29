@@ -55,8 +55,8 @@ body:not(.chat-active) .theme-toggle{
   box-shadow:var(--ck-shadow-xs);
   cursor:pointer;
 }
-body:not(.chat-active) .hamburger-btn:hover,
-body:not(.chat-active) .theme-toggle:hover{border-color:var(--ck-line-strong);background:var(--ck-accent-wash);color:var(--ck-accent-strong)}
+body:not(.chat-active) .hamburger-btn:hover:where(.ck-hover *),
+body:not(.chat-active) .theme-toggle:hover:where(.ck-hover *){border-color:var(--ck-line-strong);background:var(--ck-accent-wash);color:var(--ck-accent-strong)}
 body:not(.chat-active) .hamburger-btn:active{transform:scale(.96)}
 body:not(.chat-active) .hamburger-btn svg{
   width:18px;
@@ -221,8 +221,8 @@ body.dark .side-nav #ck-sub-nav-state:is([data-level=warning],[data-level=high],
 .side-memory .side-current,.side-system .side-current{position:absolute;right:6px;top:6px;width:5px;height:5px}
 .side-nav #ck-reminders-nav-badge:not(:empty)+.side-current{margin-left:0}
 @media (hover:hover){
-  .side-nav-item:not(.active):hover{background:var(--nb-page)}
-  .side-close:hover::before,.side-scenery:hover .side-mode::before{background:var(--nb-paper)}
+  .side-nav-item:not(.active):hover:where(.ck-hover *){background:var(--nb-page)}
+  .side-close:hover:where(.ck-hover *)::before,.side-scenery:hover:where(.ck-hover *) .side-mode::before{background:var(--nb-paper)}
 }
 @media(prefers-reduced-motion:no-preference){
   .side-drawer.open .side-line>path:first-child{stroke-dasharray:300;animation:side-write .54s ease-out}
@@ -274,7 +274,7 @@ body.dark .side-nav #ck-sub-nav-state:is([data-level=warning],[data-level=high],
   text-overflow:ellipsis;
   transition:background .14s ease,color .14s ease,border-color .14s ease;
 }
-.sub-tab:hover{background:var(--ck-surface-soft);color:var(--ck-text)}
+.sub-tab:hover:where(.ck-hover *){background:var(--ck-surface-soft);color:var(--ck-text)}
 .sub-tab.active{border-bottom-color:var(--ck-accent);color:var(--ck-accent-strong);font-weight:600}
 
 body.dark .app-header,
@@ -283,7 +283,7 @@ body.dark:not(.chat-active) .hamburger-btn,
 body.dark:not(.chat-active) .theme-toggle{border-color:var(--ck-line);background:var(--ck-surface-soft);color:var(--ck-text-soft)}
 body.dark:not(.chat-active) .panel-version-badge{border-color:var(--ck-line);background:var(--ck-surface-soft);color:var(--ck-muted)}
 body.dark .sub-tab{color:var(--ck-muted)}
-body.dark .sub-tab:hover{background:var(--ck-surface-soft);color:var(--ck-text)}
+body.dark .sub-tab:hover:where(.ck-hover *){background:var(--ck-surface-soft);color:var(--ck-text)}
 body.dark .sub-tab.active{border-bottom-color:var(--ck-accent);color:var(--ck-accent)}
 
 @media(max-width:760px){

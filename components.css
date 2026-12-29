@@ -14,7 +14,7 @@
 ::-webkit-scrollbar{width:6px;height:6px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:var(--ck-line-strong);border-radius:999px}
-::-webkit-scrollbar-thumb:hover{background:var(--ck-faint)}
+:where(.ck-hover) ::-webkit-scrollbar-thumb:hover{background:var(--ck-faint)}
 .menu-popup.show{display:block;animation:ckPopIn .16s var(--ck-ease)}
 .menu-popup-item.danger{color:var(--ck-danger)}
 @keyframes ckPopIn{
@@ -125,7 +125,7 @@ button:disabled,
   color:var(--ck-action-ink);
   box-shadow:none;
 }
-.btn-blue:hover{
+.btn-blue:hover:where(.ck-hover *){
   border-color:var(--ck-accent-strong);
   background:var(--ck-accent-strong);
 }
@@ -135,7 +135,7 @@ button:disabled,
   color:var(--ck-accent-strong);
   box-shadow:none;
 }
-.btn-outline:hover{
+.btn-outline:hover:where(.ck-hover *){
   border-color:var(--ck-accent);
   background:var(--ck-accent-wash);
 }
@@ -176,8 +176,8 @@ button:disabled,
 .toast .toast-message{color:var(--ck-text)}
 .toast .toast-close,
 .toast .toast-copy{display:none;color:var(--ck-muted)}
-.toast .toast-copy:hover,
-.toast .toast-close:hover{color:var(--ck-accent-strong)}
+.toast .toast-copy:hover:where(.ck-hover *),
+.toast .toast-close:hover:where(.ck-hover *){color:var(--ck-accent-strong)}
 .toast.toast-error{border-left-color:var(--ck-danger)}
 
 /* 聊天页里 Toast 抬高，避开输入区 */
@@ -252,7 +252,7 @@ body.chat-active .toast.toast-error .toast-copy{
   user-select:none;
   -webkit-user-select:none;
 }
-body.chat-active .toast.toast-error .toast-copy:hover{
+body.chat-active .toast.toast-error .toast-copy:hover:where(.ck-hover *){
   background:#ffe4e7;
   border-color:#d77d8a;
   color:#751421;
@@ -286,7 +286,7 @@ body.chat-active .toast.toast-closable.toast-error .toast-close{
   user-select:none;
   -webkit-user-select:none;
 }
-body.chat-active .toast.toast-closable.toast-error .toast-close:hover{
+body.chat-active .toast.toast-closable.toast-error .toast-close:hover:where(.ck-hover *){
   background:#ffe0e3;
   color:#751421;
 }
@@ -310,7 +310,7 @@ body.dark.chat-active .toast.toast-error .toast-copy{
   background:#402027;
   color:#ffc0c8;
 }
-body.dark.chat-active .toast.toast-error .toast-copy:hover{
+body.dark.chat-active .toast.toast-error .toast-copy:hover:where(.ck-hover *){
   border-color:#9d4d5a;
   background:#51242b;
   color:#ffe8eb;
@@ -320,7 +320,7 @@ body.dark.chat-active .toast.toast-error .toast-copy.copied{
   background:#173923;
   color:#9ce3b4;
 }
-body.dark.chat-active .toast.toast-closable.toast-error .toast-close:hover{
+body.dark.chat-active .toast.toast-closable.toast-error .toast-close:hover:where(.ck-hover *){
   background:#51242b;
   color:#ffe8eb;
 }
@@ -503,7 +503,7 @@ body.panel-auth-locked .page{visibility:hidden}
   fill:currentColor;
   stroke:none;
 }
-.brand-mark:hover .ck-mark{transform:scale(1.06)}
+.brand-mark:hover:where(.ck-hover *) .ck-mark{transform:scale(1.06)}
 .brand-mark .ck-mark{transition:transform var(--ck-motion-fast) var(--ck-ease)}
 
 /* ---- CK 品牌页：点击标识弹出的身份卡 ---- */
@@ -552,7 +552,7 @@ body.panel-auth-locked .page{visibility:hidden}
   color:var(--ck-muted);
   cursor:pointer;
 }
-.ck-brand-close:hover{background:var(--ck-surface-soft);color:var(--ck-text)}
+.ck-brand-close:hover:where(.ck-hover *){background:var(--ck-surface-soft);color:var(--ck-text)}
 .ck-brand-close svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 
 /* 顶部的织线组：五根渐隐记忆线，一根被点亮 */
@@ -707,7 +707,7 @@ body.ck-brand-open{overflow:hidden}
   transition:opacity var(--ck-motion-fast) var(--ck-ease),transform var(--ck-motion-fast) var(--ck-ease),border-color var(--ck-motion-fast) var(--ck-ease),background var(--ck-motion-fast) var(--ck-ease);
 }
 .ck-backtop.show{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0)}
-.ck-backtop:hover{border-color:var(--ck-accent);background:var(--ck-accent-wash)}
+.ck-backtop:hover:where(.ck-hover *){border-color:var(--ck-accent);background:var(--ck-accent-wash)}
 .ck-backtop:focus-visible{outline:2px solid var(--ck-accent);outline-offset:3px}
 .ck-backtop svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 body.chat-active .ck-backtop{display:none}

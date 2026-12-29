@@ -17,7 +17,7 @@
   padding:0 10px;min-height:40px;box-shadow:none;border:0;border-radius:8px;
   font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;
 }
-.usage-page :is(button,summary):hover:not(:disabled){color:var(--u-focus);background:var(--u-surface)}
+.usage-page :is(button,summary):hover:where(.ck-hover *):not(:disabled){color:var(--u-focus);background:var(--u-surface)}
 .usage-page :is(button,select,summary):focus-visible{outline:2px solid var(--u-focus);outline-offset:2px}
 .usage-page button:disabled{cursor:default;opacity:.4}
 .usage-page button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}

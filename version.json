@@ -1,9 +1,9 @@
 {
-  "version": "chat-v477-ribbon",
+  "version": "chat-v478-touch",
   "notes": [
-    "换上抱着小螃蟹的少女图标，侧栏和浏览器标签页也戴上了同款蝴蝶结。"
+    "修复触屏点按图标、收起菜单或返回页面后仍有底色和边框残留的问题。"
   ],
-  "short_version": "v477",
-  "cache_name": "ck-panel-shell-v491-chat-v477-ribbon",
-  "updated_at": "2026-12-29T13:40:01+08:00"
+  "short_version": "v478",
+  "cache_name": "ck-panel-shell-v492-chat-v478-touch",
+  "updated_at": "2026-12-29T13:44:55+08:00"
 }

@@ -101,8 +101,8 @@
 #tab-chat #chat-settings :is(.btn-outline,.btn-red,.chat-wide-btn.chat-btn-secondary){border:1px solid var(--ck-line-strong)!important;background:var(--ck-surface)!important;color:var(--ck-text)!important}
 #tab-chat #chat-settings .btn-red{color:var(--ck-danger-ink)!important}
 @media (hover:hover){
-#tab-chat #chat-settings :is(.chat-cache-save-btn,.chat-wide-btn:not(.chat-btn-secondary),.btn-primary,.btn-blue):hover:not(:disabled){filter:brightness(.94)}
-#tab-chat #chat-settings :is(.btn-outline,.btn-red,.chat-wide-btn.chat-btn-secondary):hover:not(:disabled){background:var(--ck-surface-soft)!important}
+#tab-chat #chat-settings :is(.chat-cache-save-btn,.chat-wide-btn:not(.chat-btn-secondary),.btn-primary,.btn-blue):hover:where(.ck-hover *):not(:disabled){filter:brightness(.94)}
+#tab-chat #chat-settings :is(.btn-outline,.btn-red,.chat-wide-btn.chat-btn-secondary):hover:where(.ck-hover *):not(:disabled){background:var(--ck-surface-soft)!important}
 }
 /* 保存状态文字：12px；成功不靠绿色小字（浅色 --ck-accent-strong 对比不够），出错用危险色 */
 #tab-chat #chat-settings .chat-cache-save-status{color:var(--ck-muted)!important;font-size:var(--ck-fz-xs)!important;font-weight:400!important;line-height:1.4!important}
@@ -279,7 +279,7 @@
 /* “清空”和上一条/下一条：次按钮 */
 #tab-chat #chat-search :is(.chat-search-field>button,.chat-search-navigation button){flex:none;min-width:var(--ck-tap);min-height:var(--ck-tap);padding:0 12px;border:1px solid var(--ck-line-strong);border-radius:8px;background:var(--ck-surface);color:var(--ck-text);font-size:var(--ck-fz-sm);font-weight:600;line-height:1;white-space:nowrap}
 #tab-chat #chat-search .chat-search-navigation button{color:var(--ck-text) !important;font-size:var(--ck-fz-sm) !important}
-#tab-chat #chat-search :is(.chat-search-field>button,.chat-search-navigation button):not(:disabled):hover{background:var(--ck-surface-soft)}
+#tab-chat #chat-search :is(.chat-search-field>button,.chat-search-navigation button):not(:disabled):hover:where(.ck-hover *){background:var(--ck-surface-soft)}
 #tab-chat #chat-search button:disabled{opacity:.45;cursor:default}
 #tab-chat #chat-search .chat-search-navigation{gap:8px;font-size:var(--ck-fz-xs);line-height:1.4;color:var(--ck-text-soft)}
 #tab-chat #chat-search .chat-search-navigation>span{min-width:0;font-variant-numeric:tabular-nums}
@@ -287,7 +287,7 @@
 /* 结果行 */
 #tab-chat #chat-search .chat-search-results{gap:4px}
 #tab-chat #chat-search .chat-search-result{justify-content:center;gap:4px;min-height:48px;padding:8px 12px;border-radius:8px;background:transparent;color:var(--ck-text)}
-#tab-chat #chat-search .chat-search-result:hover{background:var(--ck-surface-soft)}
+#tab-chat #chat-search .chat-search-result:hover:where(.ck-hover *){background:var(--ck-surface-soft)}
 #tab-chat #chat-search .chat-search-result.is-current{background:var(--ck-surface);border-color:var(--ck-line);box-shadow:inset 3px 0 var(--ck-accent-strong)}
 #tab-chat #chat-search .chat-search-result-meta{gap:8px;font-size:var(--ck-fz-xs);line-height:1.4;color:var(--ck-text-soft);font-variant-numeric:tabular-nums}
 #tab-chat #chat-search .chat-search-result-meta b{font-size:var(--ck-fz-xs);font-weight:600;color:var(--ck-text-soft)}
@@ -322,7 +322,7 @@
 #ckActionModal .ck-action-dialog .ck-action-choice small{color:var(--ck-text-soft)!important;font-size:var(--ck-fz-xs)!important;line-height:1.4!important}
 #ckActionModal .ck-action-dialog .ck-action-choice.active{background-color:var(--ck-accent-wash)!important}
 #ckActionModal .ck-action-dialog .ck-action-choice.danger{color:var(--ck-danger-ink)!important}
-#ckActionModal .ck-action-dialog .ck-action-choice.danger:hover{background-color:var(--ck-danger-wash)!important}
+#ckActionModal .ck-action-dialog .ck-action-choice.danger:hover:where(.ck-hover *){background-color:var(--ck-danger-wash)!important}
 
 /* 按钮行：右对齐、间距 8；手机上等宽，放不下时换行 */
 #ckActionModal .modal-btns,#ck-backend-dialog .modal-btns{gap:var(--ck-space-2);justify-content:flex-end}
@@ -363,7 +363,7 @@
 #tab-chat .ck-select-button{box-sizing:border-box;height:var(--ck-tap);min-height:var(--ck-tap);padding:8px 8px 8px 12px!important;gap:8px!important;border:1px solid var(--ck-line-strong)!important;border-radius:8px!important;background:var(--ck-surface)!important;box-shadow:none;color:var(--ck-text)!important;font-size:var(--ck-fz-field)!important;font-weight:400!important;line-height:1.5!important;letter-spacing:0}
 #tab-chat .ck-select-button span{display:block;flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;overflow-wrap:normal}
 #tab-chat .ck-select-button svg{width:16px;height:16px;flex:none;color:var(--ck-muted)}
-#tab-chat .ck-select-button:hover{border-color:var(--ck-line-strong)!important;background:var(--ck-surface-soft)!important}
+#tab-chat .ck-select-button:hover:where(.ck-hover *){border-color:var(--ck-line-strong)!important;background:var(--ck-surface-soft)!important}
 #tab-chat .ck-select-button:is(:focus-visible,[aria-expanded=true]){border-color:var(--ck-accent-strong)!important}
 #tab-chat .ck-select-button:focus-visible{outline:2px solid var(--ck-accent-strong)!important;outline-offset:2px}
 #tab-chat .ck-select-button:disabled{background:var(--ck-surface-soft)!important;color:var(--ck-muted)!important;opacity:1;cursor:default}

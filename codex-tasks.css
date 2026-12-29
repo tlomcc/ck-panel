@@ -51,7 +51,7 @@ body.cx-open{position:fixed!important;inset:0;width:100%;height:100%}
 .cx-overlay .ck-select{display:block;min-width:0;max-width:100%}
 /* notebook.css 给 .ck-select-button 的内边距、圆角、间距、悬停色带 !important，只能同样用 !important 盖回本界面的阶梯；颜色经 --nb-* 变量接管 */
 .cx-overlay .ck-select-button{width:100%;min-width:0;min-height:var(--cx-field);padding:0 var(--cx-3)!important;border-radius:var(--cx-r)!important;gap:var(--cx-2)!important;font:400 var(--cx-fz-field)/1.5 var(--ck-font-body);text-align:left}
-.cx-overlay .ck-select-button:hover{border-color:var(--ck-line-strong)!important;background:var(--ck-surface-soft)!important}
+.cx-overlay .ck-select-button:hover:where(.ck-hover *){border-color:var(--ck-line-strong)!important;background:var(--ck-surface-soft)!important}
 .cx-overlay .ck-select-button:focus-visible{outline:2px solid var(--ck-accent-strong)!important}
 .cx-overlay .ck-select-button span{display:block;flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;overflow-wrap:normal}
 .cx-overlay .ck-select-button svg{width:16px;height:16px;color:var(--ck-muted)}
@@ -59,8 +59,8 @@ body.cx-open{position:fixed!important;inset:0;width:100%;height:100%}
 .cx-visually-hidden{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .cx-muted{color:var(--cx-note);font-size:var(--cx-fz-xs);line-height:1.4}
 @media(hover:hover){
-  .cx-overlay .btn:hover:not(:disabled,.cx-task-notice){background:var(--ck-surface-soft)}
-  .cx-overlay .btn-blue:hover:not(:disabled){background:color-mix(in srgb,var(--ck-action-fill) 94%,black)}
+  .cx-overlay .btn:hover:where(.ck-hover *):not(:disabled,.cx-task-notice){background:var(--ck-surface-soft)}
+  .cx-overlay .btn-blue:hover:where(.ck-hover *):not(:disabled){background:color-mix(in srgb,var(--ck-action-fill) 94%,black)}
 }
 
 /* ── 4 头部 ─────────────────────────────────────────── */
@@ -179,7 +179,7 @@ body.cx-open{position:fixed!important;inset:0;width:100%;height:100%}
 .cx-task-notice.cx-sort-ghost{opacity:.4}
 .cx-overlay .cx-task-notice.cx-sort-chosen{box-shadow:var(--ck-shadow-md);cursor:grabbing}
 .cx-sorting{cursor:grabbing}
-@media(hover:hover){.cx-task-notice:hover{filter:brightness(.97)}}
+@media(hover:hover){.cx-task-notice:hover:where(.ck-hover *){filter:brightness(.97)}}
 
 /* ── 8 对话区 ───────────────────────────────────────── */
 .cx-feed-area{background:var(--ck-bg);position:relative;display:flex;flex:1;min-width:0;min-height:0}
@@ -348,7 +348,7 @@ button.cx-live-progress-head::before{content:"";position:absolute;inset:-6px 0}
 .cx-att-spinner{flex:none;width:16px;height:16px;border:2px solid var(--ck-line-strong);border-top-color:var(--ck-accent-strong);border-radius:50%;animation:cx-spin .75s linear infinite}
 .cx-overlay .cx-att-retry{min-width:44px;min-height:28px;padding:0 var(--cx-2);font-size:var(--cx-fz-xs)}
 .cx-att-remove{display:grid;place-items:center;flex:none;width:28px;height:28px;padding:0;border:0;border-radius:var(--cx-r-pill);background:transparent;color:var(--ck-muted);font:500 18px/1 var(--ck-font-body)}
-.cx-att-remove:hover{background:var(--ck-surface);color:var(--cx-danger-ink)}
+.cx-att-remove:hover:where(.ck-hover *){background:var(--ck-surface);color:var(--cx-danger-ink)}
 .cx-attach-opts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--cx-1) var(--cx-3);width:100%;max-width:var(--cx-col);margin-bottom:var(--cx-2)}
 .cx-attach-toggle{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:28px;max-width:100%;color:var(--ck-text-soft);font-size:var(--cx-fz-xs);cursor:pointer}
 .cx-overlay .cx-attach-toggle input[type=checkbox],.cx-overlay .cx-attach-menu-toggle input[type=checkbox]{width:16px;height:16px}
@@ -357,16 +357,16 @@ button.cx-live-progress-head::before{content:"";position:absolute;inset:-6px 0}
 .cx-input-row:has(#cx-input:disabled){background:var(--ck-surface-soft)}
 .cx-attach-wrap{position:relative;flex:none;display:flex;align-items:flex-end;padding:2px 0 2px 2px}
 .cx-attach-btn{display:grid;place-items:center;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border:0;border-radius:var(--cx-r);background:transparent;color:var(--ck-text-soft);font:400 22px/1 var(--ck-font-body)}
-.cx-attach-btn:hover:not(:disabled),.cx-attach-btn[aria-expanded=true]{background:var(--ck-surface-soft);color:var(--cx-accent-ink)}
+.cx-attach-btn:hover:where(.ck-hover *):not(:disabled),.cx-attach-btn[aria-expanded=true]{background:var(--ck-surface-soft);color:var(--cx-accent-ink)}
 .cx-attach-menu{position:absolute;left:0;bottom:calc(100% + var(--cx-2));z-index:var(--cx-z-pop);display:flex;flex-direction:column;gap:2px;min-width:184px;max-width:min(248px,calc(100vw - 24px));padding:var(--cx-1);border:1px solid var(--ck-line);border-radius:var(--cx-r-card);background:var(--ck-surface);box-shadow:var(--ck-shadow-md);animation:cx-pop 120ms var(--ck-ease)}
 .cx-attach-menu-item{display:flex;align-items:center;width:100%;min-height:40px;padding:0 var(--cx-3);border:0;border-radius:var(--cx-r);background:transparent;color:var(--ck-text);font:500 var(--cx-fz-sm)/1.2 var(--ck-font-body);text-align:left;white-space:nowrap}
-.cx-attach-menu-item:hover{background:var(--ck-surface-soft)}
+.cx-attach-menu-item:hover:where(.ck-hover *){background:var(--ck-surface-soft)}
 .cx-attach-menu-toggle{display:flex;align-items:center;gap:var(--cx-2);min-height:36px;margin-top:2px;padding:var(--cx-1) var(--cx-3);border-top:1px solid var(--ck-line);color:var(--ck-text-soft);font-size:var(--cx-fz-xs);cursor:pointer;white-space:nowrap}
 .cx-overlay #cx-input{display:block;flex:1;min-width:0;width:100%;max-width:var(--cx-col);min-height:44px;border:0;border-radius:var(--cx-r-card) var(--cx-r-card) 0 0;background:transparent;font-size:var(--cx-fz-lg);resize:none;outline-offset:-2px}
 /* 浮层打开时整块抬到导航之上，避免浮层里的按钮被导航圆键盖住 */
 .cx-compose:has(.cx-schedule-options[open]),.cx-compose:has(#cx-attach-menu:not([hidden])),.cx-live-progress[data-open=true]{z-index:var(--cx-z-nav)}
 .cx-compose-bar{display:flex;align-items:center;gap:var(--cx-1);width:100%;min-width:0;padding:0 var(--cx-1);border:1px solid var(--ck-line-strong);border-top:0;border-radius:0 0 var(--cx-r-card) var(--cx-r-card);background:var(--ck-surface)}
-.cx-compose:focus-within :is(.cx-input-row,.cx-compose-bar){border-color:var(--ck-accent-strong)}
+.cx-compose:has(:focus-visible) :is(.cx-input-row,.cx-compose-bar){border-color:var(--ck-accent-strong)}
 .cx-compose-settings{--nb-line:transparent;display:flex;align-items:center;gap:var(--cx-2);flex:0 1 45%;min-width:0}
 .cx-compose-settings :is(.ck-select,label){flex:1;min-width:0}
 .cx-overlay .cx-compose-settings .ck-select-button{min-height:var(--cx-ctl);padding:0 var(--cx-2)!important;font-size:var(--cx-fz-sm)}

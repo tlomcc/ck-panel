@@ -58,7 +58,7 @@ body.chat-active .chat-settings :is(input:not([type="checkbox"]):not([type="radi
 body.chat-active .chat-settings :is(input,select,textarea)::placeholder{color:var(--nb-muted)!important;opacity:.8}
 body.chat-active .chat-settings textarea{line-height:1.9!important;padding:13px!important}
 body.chat-active .chat-settings :is(.chat-wide-btn,.chat-cache-save-btn){border:1px solid var(--nb-line)!important;background:var(--nb-tint)!important;color:var(--nb-accent)!important;border-radius:11px!important;box-shadow:none!important;font-weight:600!important;min-height:40px!important}
-body.chat-active .chat-settings :is(.chat-wide-btn,.chat-cache-save-btn):hover{background:color-mix(in srgb,var(--nb-tint) 88%,var(--nb-accent))!important}
+body.chat-active .chat-settings :is(.chat-wide-btn,.chat-cache-save-btn):hover:where(.ck-hover *){background:color-mix(in srgb,var(--nb-tint) 88%,var(--nb-accent))!important}
 body.chat-active .chat-settings .chat-side-panel>.chat-wide-btn{align-self:flex-end!important;width:auto!important;min-width:136px!important;padding-inline:22px!important}
 body.chat-active .chat-settings .chat-setting-help{color:var(--nb-muted);border-top-color:var(--nb-line)}
 body.chat-active .chat-settings .chat-side-panel>.chat-setting-help{padding:0 4px}
@@ -189,7 +189,7 @@ body .ck-select-button{
 body .ck-select-button[hidden]{display:none!important}
 body .ck-select-button span{min-width:0;overflow-wrap:anywhere}
 body .ck-select-button svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6}
-body .ck-select-button:hover{border-color:#80ab92!important;background:var(--nb-soft,#f3f8f4)!important}
+body .ck-select-button:hover:where(.ck-hover *){border-color:#80ab92!important;background:var(--nb-soft,#f3f8f4)!important}
 body .ck-select-button:focus-visible{outline:3px solid #9dcbb4!important;outline-offset:2px}
 body .ck-select-button:disabled{opacity:.5;cursor:default}
 body .ck-action-dialog{padding:23px!important;border-radius:23px!important;max-height:min(84dvh,760px)!important;display:flex!important;flex-direction:column!important;gap:12px!important}
@@ -285,7 +285,7 @@ body.chat-active .chat-drawer .chat-session-more svg{fill:currentColor;stroke-wi
 body.chat-active .chat-drawer :is(.chat-folder-empty,.chat-session-search-empty){margin:4px 6px;padding:16px 12px;border:1px dashed var(--nb-line);border-radius:12px;background:transparent;color:var(--nb-muted);font-size:12px;line-height:1.8;text-align:left}
 body.chat-active .chat-drawer :is(button,input):focus-visible{outline:2px solid var(--nb-sage-ink)!important;outline-offset:-2px!important}
 @media(hover:hover){
-  body.chat-active .chat-drawer .chat-session-row:not(.active):hover,body.chat-active .chat-drawer :is(.chat-drawer-folder,.chat-session-more,.chat-folder-menu,.chat-drawer-close):hover{background:var(--nb-page)!important;color:var(--nb-ink)!important}
+  body.chat-active .chat-drawer .chat-session-row:not(.active):hover:where(.ck-hover *),body.chat-active .chat-drawer :is(.chat-drawer-folder,.chat-session-more,.chat-folder-menu,.chat-drawer-close):hover:where(.ck-hover *){background:var(--nb-page)!important;color:var(--nb-ink)!important}
 }
 @media(prefers-reduced-motion:reduce){
   body.chat-active .chat-shell .chat-drawer,body.chat-active .chat-drawer .chat-folder-chevron{transition:none!important}
@@ -325,7 +325,7 @@ body :is(.facts-page-head,#tab-status>.tab-head,.api-page-head) h2{font-size:22p
 body .sub-tab{min-height:44px;font-size:13px}
 body .brand-lockup p{font-size:12px}
 body .btn-blue{background:var(--ck-action-fill);border-color:var(--ck-action-fill);color:var(--ck-action-ink)}
-body .btn-blue:hover{background:var(--ck-action-fill);border-color:var(--ck-action-fill);color:var(--ck-action-ink);filter:brightness(.94)}
+body .btn-blue:hover:where(.ck-hover *){background:var(--ck-action-fill);border-color:var(--ck-action-fill);color:var(--ck-action-ink);filter:brightness(.94)}
 body .prov-add{background:var(--ck-action-fill);border-color:var(--ck-action-fill);color:var(--ck-action-ink);min-height:40px;font-size:13px}
 body .empty-state{font-size:var(--ck-type-body);line-height:1.75}
 body .empty-state.small{font-size:var(--ck-type-caption)}

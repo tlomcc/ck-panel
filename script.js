@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v477-ribbon';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v478-touch';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -657,6 +657,30 @@ function memoryRawContent(raw){
 function timeAgo(dateStr){if(!dateStr)return'';var d=new Date(dateStr);if(isNaN(d.getTime())){var norm=String(dateStr).replace(/[.\/]/g,'-').replace(/-+/g,'-').replace(/-$/,'');d=new Date(norm)}if(isNaN(d.getTime()))return'';var now=new Date(),diff=Math.floor((now-d)/864e5);if(diff<=0)return'今天';if(diff===1)return'昨天';if(diff<30)return diff+'天前';if(diff<365)return Math.floor(diff/30)+'个月前';return Math.floor(diff/365)+'年前'}
 function dateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function normalizeDateKey(s){return String(s||'').slice(0,10).replace(/[./]/g,'-')}
+// Touch browsers can keep :hover after a tap, including across a drawer close.
+// Only real mouse/trackpad movement enables it, even on hybrid devices.
+(function(){
+  var enabled=false;
+  function setHover(value){
+    if(enabled===value)return;
+    enabled=value;
+    document.documentElement.classList.toggle('ck-hover',value);
+  }
+  function clearHover(){setHover(false)}
+  var capture={capture:true,passive:true};
+  document.addEventListener('pointermove',function(event){
+    if(!event.buttons)setHover(event.pointerType==='mouse');
+  },capture);
+  document.addEventListener('pointerdown',function(event){
+    if(event.pointerType!=='mouse')clearHover();
+  },capture);
+  document.addEventListener('click',clearHover,capture);
+  document.addEventListener('keydown',clearHover,capture);
+  window.addEventListener('blur',clearHover);
+  window.addEventListener('pagehide',clearHover);
+  window.addEventListener('popstate',clearHover);
+})();
+
 function init(){
   syncPanelVersionBadge();
   startPanelVersionWatcher();
