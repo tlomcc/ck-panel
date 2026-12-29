@@ -133,7 +133,7 @@ async function runBrowserChecks() {
 
       const drawer = page.locator('#side-drawer');
       const items = drawer.locator('.side-nav-item');
-      assert.equal(await items.count(), 12);
+      assert.equal(await items.count(), 13);
       assert.equal(await menuBtn.getAttribute('aria-expanded'), 'true');
       assert.equal(await page.evaluate(() => document.activeElement.dataset.tab), 'chat');
       assert.equal(await drawer.locator('[aria-current="page"]').count(), 1);
@@ -178,6 +178,11 @@ async function runBrowserChecks() {
       };
       // Verify the active entry on return from a different page.
       await openDrawer();
+      await drawer.locator('[data-tab="monthly"]').click();
+      await page.waitForSelector('#tab-monthly.active');
+      await openDrawer();
+      assert.equal(await drawer.locator('[aria-current="page"]').getAttribute('data-tab'), 'monthly');
+      assert(await drawer.locator('[data-tab="monthly"] .side-current').isVisible());
       await drawer.locator('[data-tab="records"]').click();
       await page.waitForSelector('#tab-records.active');
       await openDrawer();
