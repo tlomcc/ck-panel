@@ -24,43 +24,59 @@ body.dark{
   --ck-ui-jade:var(--ck-accent);--ck-ui-ink:var(--ck-text);--ck-ui-mist:var(--ck-accent-wash);
   --ck-ui-line:var(--ck-line);--ck-ui-blue:var(--ck-blue);
 }
-/* Recall design supplied by the isolated frontend sample. */
-/* 只影响召回组件，深浅颜色跟随宿主主题类。 */
-#tab-chat .chat-quick-fact-control {
-  --cr-bg: #f4f6f5;
-  --cr-fg: #485954;
-  --cr-fill: #e6f3ed;
-  --cr-accent: #105b48;
-  --cr-knob: #fff;
-  --cr-slider: #1d775d;
-  --cr-muted: #687872;
-  --cr-line: #dce6e0;
-  --cr-surface: #fff;
-  --cr-ink: #182c26;
-  --cr-height: 38px;
-  --cr-radius: 12px;
+/* Chat header. Reserve two equal sides even when their button counts differ. */
+#tab-chat .chat-head { container: ck-head / inline-size }
+#tab-chat .chat-head .chat-titlebar {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+  gap: 4px !important;
+}
+#tab-chat .chat-head :is(.chat-left-actions, .chat-head-actions, .chat-title-center) {
+  position: static !important;
+  width: auto !important;
+}
+#tab-chat .chat-head .chat-title-center {
+  /* 304 = 2 × (8px outer + 140px action group + 4px gap). */
+  max-width: clamp(56px, 100vw - 304px, 320px) !important;
+  max-width: clamp(56px, 100cqi - 304px, 320px) !important;
+  justify-self: center;
+  min-width: 0;
+  padding: 2px 4px !important;
+  transform: none !important;
+}
+#tab-chat .chat-head #chat-title::before { display: none !important }
+#tab-chat .chat-head .chat-left-actions { justify-self: start }
+#tab-chat .chat-head .chat-head-actions { justify-self: end }
+@container ck-head (max-width: 359px) {
+  #tab-chat .chat-head .chat-titlebar :is(.chat-left-actions, .chat-head-actions) {
+    column-gap: 2px !important;
+  }
+}
+
+/* The letter is a bookmark. Solid = enabled, outline = retained mode. */
+#tab-chat .ck-recall {
+  --cr-jade: #246c64;
+  --cr-paper: #fff;
+  --cr-mark: var(--ck-muted);
+  --cr-letter: var(--cr-mark);
+  --cr-cut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24'%3E%3Cpath d='M1 22V4Q1 1 4 1H16Q19 1 19 4V22Q19 23.5 17.5 22.75L10 19 2.5 22.75Q1 23.5 1 22Z' fill='none' stroke='black' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --cr-solid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24'%3E%3Cpath d='M1 22V4Q1 1 4 1H16Q19 1 19 4V22Q19 23.5 17.5 22.75L10 19 2.5 22.75Q1 23.5 1 22Z' stroke='black' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E");
   position: relative;
   display: inline-flex;
-  flex: none;
+  width: calc(2 * var(--ck-tap));
+  flex: 0 1 auto;
+  min-width: 60px;
   align-self: center;
-  gap: 0;
-  border: 0;
-  align-items: stretch;
-  color: var(--cr-fg);
-  background-color: var(--cr-bg);
-  border-radius: var(--cr-radius);
-  font: inherit;
-  font-size: 14px;
-  line-height: 1.5;
-  vertical-align: middle;
-  transition: background-color .16s, color .16s;
+  color: var(--ck-text-soft);
+  font: 500 14px/1.4 var(--ck-font-body);
 }
-#tab-chat .chat-quick-fact-control[hidden], #tab-chat .chat-quick-fact-control [hidden] { display: none }
-#tab-chat .chat-quick-fact-control:has(.chat-quick-fact-toggle[aria-checked=true]) {
-  background-color: var(--cr-fill);
-  color: var(--cr-accent);
+body:is(.dark, .theme-dark) #tab-chat .ck-recall {
+  --cr-jade: var(--ck-accent);
+  --cr-paper: var(--ck-action-ink);
 }
-#tab-chat .chat-quick-fact-control button {
+#tab-chat .ck-recall[hidden], #tab-chat .ck-recall [hidden],
+#tab-chat .ck-recall :is(.cr-track, .cr-label) { display: none }
+#tab-chat .ck-recall button {
   appearance: none;
   display: inline-flex;
   align-items: center;
@@ -68,41 +84,31 @@ body.dark{
   gap: 7px;
   margin: 0;
   padding: 0;
-  min-block-size: var(--cr-height);
   box-sizing: border-box;
+  min-height: var(--ck-tap);
   border: 0;
+  border-radius: var(--ck-radius-sm);
   background: transparent;
   color: inherit;
   font: inherit;
-  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
-  white-space: nowrap;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color .14s;
 }
-#tab-chat .chat-quick-fact-control button > * { pointer-events: none }
-#tab-chat .chat-quick-fact-control .chat-quick-fact-toggle {
-  padding-inline: 10px 12px;
-  border-radius: var(--cr-radius) 0 0 var(--cr-radius);
+#tab-chat .ck-recall button > * { pointer-events: none }
+#tab-chat .ck-recall .cr-toggle {
+  flex: 1 1 50%;
+  justify-content: flex-end;
+  padding-right: 5px;
 }
-/* 工具栏拥挤时由宿主在根元素加 data-compact。 */
-#tab-chat .chat-quick-fact-control[data-compact] .cr-label { display: none }
-#tab-chat .chat-quick-fact-control .chat-quick-fact-menu-toggle {
-  position: relative;
-  width: var(--cr-height);
-  border-radius: 0 var(--cr-radius) var(--cr-radius) 0;
+#tab-chat .ck-recall .cr-more {
+  flex: 1 1 50%;
+  justify-content: flex-start;
+  padding-left: 4px;
+  color: var(--ck-text-soft);
 }
-#tab-chat .chat-quick-fact-control .chat-quick-fact-menu-toggle::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  width: 1px;
-  height: 46%;
-  background: currentColor;
-  opacity: .22;
-}
-#tab-chat .chat-quick-fact-control .chat-quick-fact-menu-toggle svg {
+#tab-chat .ck-recall .cr-more svg {
   width: 18px;
   height: 18px;
   fill: none;
@@ -110,141 +116,107 @@ body.dark{
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform .16s;
 }
-#tab-chat .chat-quick-fact-control .chat-quick-fact-menu-toggle[aria-expanded=true] svg { transform: rotate(180deg) }
-#tab-chat .chat-quick-fact-control .cr-letter {
-  box-sizing: border-box;
-  width: 22px;
-  height: 20px;
+#tab-chat .ck-recall .cr-more[aria-expanded=true] svg { transform: rotate(180deg) }
+#tab-chat .ck-recall .cr-letter {
   position: relative;
-  top: -1px;
+  isolation: isolate;
+  width: 20px;
+  height: 24px;
   display: inline-grid;
   place-items: center;
-  border: 1.5px solid currentColor;
-  border-radius: 7px 7px 7px 2px;
-  font: 700 13px/1 Arial, sans-serif;
-}
-#tab-chat .chat-quick-fact-control .cr-letter::after {
-  content: "";
-  position: absolute;
-  bottom: -4px;
-  left: -1.5px;
-  border-top: 5px solid currentColor;
-  border-right: 6px solid transparent;
-}
-#tab-chat .chat-quick-fact-control .cr-track {
-  position: relative;
-  width: 24px;
-  height: 14px;
-  margin-inline-start: 2px;
-  border-radius: 999px;
-  background: var(--cr-muted);
-  transition: background-color .16s;
-}
-#tab-chat .chat-quick-fact-control .cr-track::before {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--cr-knob);
-  transition: transform .16s ease-out;
-}
-#tab-chat .chat-quick-fact-control .chat-quick-fact-toggle[aria-checked=true] .cr-track { background: var(--cr-slider) }
-#tab-chat .chat-quick-fact-control .chat-quick-fact-toggle[aria-checked=true] .cr-track::before { transform: translateX(10px) }
-#tab-chat .chat-quick-fact-control .cr-menu {
   box-sizing: border-box;
+  padding-bottom: 4px;
+  font: 700 12px/1 Arial, sans-serif;
+  color: var(--cr-letter);
+}
+#tab-chat .ck-recall .cr-letter::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--cr-mark);
+  -webkit-mask: var(--cr-cut) center / contain no-repeat;
+  mask: var(--cr-cut) center / contain no-repeat;
+}
+#tab-chat .ck-recall button[aria-checked=true] {
+  --cr-cut: var(--cr-solid);
+  --cr-mark: var(--cr-jade);
+  --cr-letter: var(--cr-paper);
+  color: var(--cr-jade);
+}
+/* A 320px title and two 202px groups fit with room for the 24px gutters. */
+@container ck-head (min-width: 761px) {
+  #tab-chat .ck-recall { width: auto; flex: none }
+  #tab-chat .ck-recall:not([data-compact]) .cr-label { display: inline }
+  #tab-chat .ck-recall .cr-toggle { flex: none; padding-left: 10px }
+  #tab-chat .ck-recall .cr-more { flex: none; width: 36px }
+}
+
+/* Native positioning keeps the menu anchored in the popover top layer too. */
+#tab-chat .ck-recall .cr-menu {
   position: fixed;
-  z-index: 1200;
   inset: auto;
-  width: min(216px, 100vw - 16px);
-  max-height: calc(100dvh - 16px);
+  z-index: 1200;
+  box-sizing: border-box;
+  width: min(190px, 100vw - 120px);
+  max-height: calc(100dvh - var(--ck-head-h) - 16px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--cr-surface);
-  color: var(--cr-ink);
-  padding: 6px;
+  background: var(--ck-surface);
+  color: var(--ck-text);
+  border: 1px solid var(--ck-line);
+  border-radius: 14px;
+  box-shadow: var(--ck-shadow-md);
+  padding: 5px;
   margin: 0;
-  border: 1px solid var(--cr-line);
-  border-radius: 16px;
-  /* 仅弹出的选项菜单使用阴影 */
-  box-shadow: 0 8px 32px rgb(10 34 25 / 12%), 0 2px 6px rgb(10 34 25 / 5%);
 }
-#tab-chat .chat-quick-fact-control .cr-caption {
-  color: var(--cr-fg);
-  font-size: 13px;
-  font-weight: 500;
-  padding: 6px 10px 8px;
+#tab-chat .ck-recall .cr-caption {
+  color: var(--ck-muted);
+  font-size: 12px;
+  padding: 7px 11px 5px;
 }
-#tab-chat .chat-quick-fact-control .cr-menu button {
+#tab-chat .ck-recall .cr-menu button {
+  display: flex;
   width: 100%;
-  gap: 12px;
-  padding: 8px 13px 8px 10px;
-  min-height: 44px;
   justify-content: flex-start;
-  border-radius: 10px;
+  gap: 12px;
+  padding: 0 14px 0 11px;
 }
-#tab-chat .chat-quick-fact-control .cr-menu button[aria-checked=true] {
-  color: var(--cr-accent);
-  background: var(--cr-fill);
+#tab-chat .ck-recall .cr-menu button[aria-checked=true] {
+  background: var(--ck-accent-wash);
   font-weight: 600;
 }
-#tab-chat .chat-quick-fact-control .cr-menu button[aria-checked=true]::after {
+#tab-chat .ck-recall .cr-menu button[aria-checked=true]::after {
   content: "";
-  margin-inline-start: auto;
-  width: 6px;
-  height: 11px;
+  margin-left: auto;
+  width: 5px;
+  height: 10px;
   border: solid currentColor;
   border-width: 0 2px 2px 0;
   transform: translateY(-1px) rotate(45deg);
 }
-@media (hover: hover) {
-  #tab-chat .chat-quick-fact-control button:enabled:hover {
-    background-color: color-mix(in srgb, currentColor 7%, transparent);
-  }
-}
-#tab-chat .chat-quick-fact-control button:enabled:active, #tab-chat .chat-quick-fact-control .chat-quick-fact-menu-toggle[aria-expanded=true] {
-  background-color: color-mix(in srgb, currentColor 11%, transparent);
-}
-#tab-chat .chat-quick-fact-control button:focus-visible {
-  outline: 2px solid var(--cr-accent);
+#tab-chat .ck-recall button:focus-visible {
+  outline: 2px solid var(--cr-jade);
   outline-offset: -2px;
 }
-#tab-chat .chat-quick-fact-control button:disabled { cursor: not-allowed; opacity: .6 }
-@media (pointer: coarse), (max-width: 640px) {
-  #tab-chat .chat-quick-fact-control { --cr-height: 44px }
-  #tab-chat .chat-quick-fact-control .chat-quick-fact-toggle { padding-inline: 12px 14px }
-  #tab-chat .chat-quick-fact-control .cr-menu button { min-height: 48px }
+#tab-chat .ck-recall button:disabled { opacity: .55; cursor: not-allowed }
+@media (hover: hover) {
+  #tab-chat .ck-recall button:enabled:hover { background-color: var(--ck-surface-soft) }
 }
-@media (prefers-reduced-motion: reduce) {
-  #tab-chat .chat-quick-fact-control, #tab-chat .chat-quick-fact-control *, #tab-chat .chat-quick-fact-control ::before { transition: none }
+#tab-chat .ck-recall button:enabled:active,
+#tab-chat .ck-recall .cr-more[aria-expanded=true] { background-color: var(--ck-accent-soft) }
+@media (prefers-reduced-motion: no-preference) {
+  #tab-chat .ck-recall .cr-more svg { transition: transform .16s var(--ck-ease) }
 }
 @media (forced-colors: active) {
-  #tab-chat .chat-quick-fact-control, #tab-chat .chat-quick-fact-control .cr-track { outline: 1px solid ButtonText }
-  #tab-chat .chat-quick-fact-control .cr-track::before { background: ButtonText }
-  #tab-chat .chat-quick-fact-control button:focus-visible { outline-color: Highlight }
-}
-
-body.dark #tab-chat .chat-quick-fact-control,body.theme-dark #tab-chat .chat-quick-fact-control{--cr-bg:#262a29;--cr-fg:#c3cdc9;--cr-fill:#1e3a31;--cr-accent:#a5e6ce;--cr-knob:#142820;--cr-slider:#79d7b4;--cr-muted:#9fafa7;--cr-line:#3d4a44;--cr-surface:#212624;--cr-ink:#edf5f1;}
-
-@media(max-width:760px){
- #tab-chat .chat-quick-fact-control .cr-label{display:none}
- #tab-chat .chat-head .chat-titlebar{grid-template-columns:minmax(0,1fr) minmax(20px,auto) max-content!important}
- #tab-chat .chat-head .chat-title-center{max-width:clamp(20px,calc(100vw - 350px),160px)!important}
-}
-@media(min-width:361px) and (max-width:480px){
- #tab-chat .chat-head .chat-icon-btn{flex-basis:clamp(28px,calc((100vw - 280px)/4),44px);width:clamp(28px,calc((100vw - 280px)/4),44px)!important}
-}
-/* Keep every existing action available on the narrowest phones. */
-@media(max-width:360px){
- #tab-chat .chat-head{--ck-head-h:96px}
- #tab-chat .chat-head .chat-titlebar{grid-template-areas:"title left" "right right";grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:44px 44px;padding-block:4px!important;row-gap:0!important}
- #tab-chat .chat-head .chat-title-center{grid-area:title;max-width:100%!important;justify-self:start}
- #tab-chat .chat-head .chat-left-actions{grid-area:left;justify-self:end}
- #tab-chat .chat-head .chat-head-actions{grid-area:right;justify-self:end}
+  #tab-chat .ck-recall .cr-letter {
+    --cr-mark: ButtonText;
+    --cr-letter: ButtonText;
+    forced-color-adjust: none;
+  }
+  #tab-chat .ck-recall [aria-checked=true] .cr-letter { --cr-letter: ButtonFace }
+  #tab-chat .ck-recall button:focus-visible { outline-color: Highlight }
 }
 body.chat-active .chat-msg-usage .chat-usage-read{color:#267eaa!important;font-weight:600!important}
 body.chat-active .chat-msg-usage .chat-usage-create{color:#9a752f!important}
@@ -381,23 +353,6 @@ body.dark.chat-active #chat-search input{color:var(--ck-text)!important}
 body.dark #chat-search .chat-search-navigation button,body.dark #chat-search .chat-search-result:hover:where(.ck-hover *){background:var(--ck-surface-soft);color:var(--ck-text)!important}
 body.dark #chat-search mark{background:var(--ck-accent-soft);color:var(--ck-text)}
 @media(max-width:600px){body.chat-active #chat-search{padding:11px 12px!important;max-height:38vh}#chat-search .chat-search-heading>span{font-size:9px}}
-/* Equal side columns keep the name at the center of the whole chat header. */
-body.chat-active .chat-titlebar:has(.chat-quick-fact-control){--chat-title-max:calc(100vw - 540px);display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;padding:0 16px!important;gap:10px!important}
-body.chat-active .chat-titlebar:has(.chat-quick-fact-control) :is(.chat-left-actions,.chat-head-actions){position:static!important;width:auto!important;grid-template-columns:none!important;grid-auto-flow:column!important;grid-auto-columns:max-content!important;min-width:0}
-body.chat-active .chat-titlebar:has(.chat-quick-fact-control) .chat-left-actions{justify-self:start}
-body.chat-active .chat-titlebar:has(.chat-quick-fact-control) .chat-head-actions{justify-self:end}
-body.chat-active .chat-titlebar:has(.chat-quick-fact-control) .chat-title-center{position:static!important;transform:none!important;max-width:min(320px,var(--chat-title-max))!important;width:max-content;min-width:0;padding:2px 4px!important;justify-self:center}
-@media(max-width:760px){
-  body.chat-active .chat-titlebar:has(.chat-quick-fact-control){--chat-title-max:calc(100vw - 290px);padding:0 7px!important;gap:4px!important}
-  body.chat-active .chat-titlebar:has(.chat-quick-fact-control) :is(.chat-left-actions,.chat-head-actions){gap:4px!important}
-  body.chat-active .chat-titlebar:has(#chat-search-toggle:not([hidden])):has(#chat-quick-actions-toggle:not([hidden])){--chat-title-max:calc(100vw - 318px)}
-}
-@media(max-width:360px){
-  body.chat-active .chat-titlebar:has(.chat-quick-fact-control){--chat-title-max:calc(100vw - 258px)}
-  body.chat-active .chat-titlebar:has(.chat-quick-fact-control) .chat-icon-btn{width:30px!important;min-width:30px!important}
-  body.chat-active .chat-titlebar:has(.chat-quick-fact-control) :is(.chat-left-actions,.chat-head-actions){gap:2px!important}
-  body.chat-active .chat-titlebar:has(#chat-search-toggle:not([hidden])):has(#chat-quick-actions-toggle:not([hidden])){--chat-title-max:calc(100vw - 274px)}
-}
 body.chat-active .chat-titlebar .chat-quick-actions-toggle{display:grid!important;place-items:center!important;align-self:center!important;padding:0!important;opacity:1!important;transform:none!important;color:#84948b!important;background:transparent!important;box-shadow:none!important}
 body.chat-active .chat-titlebar .chat-quick-actions-toggle[hidden]{display:none!important}
 body.chat-active .chat-titlebar .chat-quick-actions-toggle svg{fill:none;stroke:currentColor;stroke-width:1.6!important;stroke-linecap:round;stroke-linejoin:round;transform:none!important}

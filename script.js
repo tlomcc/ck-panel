@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v483-recall-dual';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v484-recall-bookmark';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -2893,7 +2893,10 @@ function chatOpenQuickFactMenu(event){
     }
   }
   var selected=menu.querySelector('[aria-checked="true"]');
-  if(selected)selected.focus({preventScroll:true});
+  if(selected){
+    selected.focus({preventScroll:true});
+    selected.scrollIntoView({block:'nearest'});
+  }
 }
 function chatCloseQuickFactMenu(restoreFocus){
   var menu=document.getElementById('chat-quick-fact-menu');
@@ -2924,7 +2927,10 @@ function chatQuickFactKeydown(event){
     var current=options.indexOf(document.activeElement);
     var next=event.key==='Home'?0:event.key==='End'?options.length-1:
       (current+(event.key==='ArrowUp'?-1:1)+options.length)%options.length;
-    if(options[next])options[next].focus({preventScroll:true});
+    if(options[next]){
+      options[next].focus({preventScroll:true});
+      options[next].scrollIntoView({block:'nearest'});
+    }
   }else{return}
   event.preventDefault();
   event.stopPropagation();

@@ -50,7 +50,7 @@ for(const mode of ['a','b','c'])for(const enabled of [true,false]){
 }
 assert(script.includes("'召回，'+quickLabel+' '+quickName"),'Quick switch label must identify current mode');
 assert(/name="chat-fact-recall-mode" value="c"/.test(html),'C option missing');
-assert(/\.chat-quick-fact-toggle/.test(fs.readFileSync(path.join(root,'chat-ui.css'),'utf8')),'quick controls need compact chat header styling');
+assert(/\.ck-recall \.cr-toggle/.test(fs.readFileSync(path.join(root,'chat-ui.css'),'utf8')),'quick controls need compact chat header styling');
 assert(/chat-quick-fact-toggle/.test(html)&&!/fact-quick-cloud/.test(html),'quick control uses the compact recall split button');
 assert(/小模型先判定/.test(script),'strict A description must explain the model gate');
 
