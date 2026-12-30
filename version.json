@@ -1,10 +1,10 @@
 {
-  "version": "chat-v487-crab-video",
+  "version": "chat-v488-media-cache",
   "notes": [
-    "三击待机页改为 Claude 螃蟹高清动态视频，移除拉链设计。",
-    "输入停留当前帧，清空续播；保留原退出操作，减少动态效果或视频失败时显示静态螃蟹。"
+    "待机视频独立保存在本机，重复进入及普通界面升级继续复用。",
+    "保留现有播放和退出操作，补齐离线静态螃蟹资源。"
   ],
-  "short_version": "v487",
-  "cache_name": "ck-panel-shell-v501-chat-v487-crab-video",
-  "updated_at": "2026-12-30T15:33:25+08:00"
+  "short_version": "v488",
+  "cache_name": "ck-panel-shell-v502-chat-v488-media-cache",
+  "updated_at": "2026-12-30T15:56:25+08:00"
 }

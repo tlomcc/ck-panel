@@ -1,27 +1,28 @@
-const CACHE_NAME = 'ck-panel-shell-v501-chat-v487-crab-video';
+const CACHE_NAME = 'ck-panel-shell-v502-chat-v488-media-cache';
 const SHELL_ASSETS = [
   './still-summit.webp',
-  './privacy-scene.js?v=chat-v487-crab-video',
-  './privacy-scene.css?v=chat-v487-crab-video',
-  './assets/privacy-crab.css?v=chat-v487-crab-video',
-  './assets/privacy-crab.js?v=chat-v487-crab-video',
-  './assets/claude-crab.svg?v=chat-v487-crab-video',
-  './sortable-1.15.6.min.js?v=chat-v487-crab-video',
-  './token-usage.js?v=chat-v487-crab-video',
-  './token-usage.css?v=chat-v487-crab-video',
-  './reminders.js?v=chat-v487-crab-video',
-  './reminders.css?v=chat-v487-crab-video',
-  './codex-storage.js?v=chat-v487-crab-video',
-  './codex-tasks.js?v=chat-v487-crab-video',
-  './codex-tasks.css?v=chat-v487-crab-video',
-  './codex-providers.css?v=chat-v487-crab-video',
-  './codex-endpoint.js?v=chat-v487-crab-video',
-  './codex-providers.js?v=chat-v487-crab-video',
-  './records-settings.css?v=chat-v487-crab-video',
-  './settings-tabs.js?v=chat-v487-crab-video',
-  './daily-records.js?v=chat-v487-crab-video',
-  './monthly.js?v=chat-v487-crab-video',
-  './monthly.css?v=chat-v487-crab-video',
+  './privacy-scene.js?v=chat-v488-media-cache',
+  './privacy-scene.css?v=chat-v488-media-cache',
+  './assets/privacy-crab.css?v=chat-v488-media-cache',
+  './assets/privacy-crab.js?v=chat-v488-media-cache',
+  './assets/claude-crab.svg?v=chat-v488-media-cache',
+  './assets/claude-crab.svg',
+  './sortable-1.15.6.min.js?v=chat-v488-media-cache',
+  './token-usage.js?v=chat-v488-media-cache',
+  './token-usage.css?v=chat-v488-media-cache',
+  './reminders.js?v=chat-v488-media-cache',
+  './reminders.css?v=chat-v488-media-cache',
+  './codex-storage.js?v=chat-v488-media-cache',
+  './codex-tasks.js?v=chat-v488-media-cache',
+  './codex-tasks.css?v=chat-v488-media-cache',
+  './codex-providers.css?v=chat-v488-media-cache',
+  './codex-endpoint.js?v=chat-v488-media-cache',
+  './codex-providers.js?v=chat-v488-media-cache',
+  './records-settings.css?v=chat-v488-media-cache',
+  './settings-tabs.js?v=chat-v488-media-cache',
+  './daily-records.js?v=chat-v488-media-cache',
+  './monthly.js?v=chat-v488-media-cache',
+  './monthly.css?v=chat-v488-media-cache',
   './monthly-art/10.webp',
   './monthly-art/11.webp',
   './monthly-art/12.webp',
@@ -40,54 +41,54 @@ const SHELL_ASSETS = [
   './monthly-art/summer.webp',
   './monthly-art/winter-narrow.webp',
   './monthly-art/winter.webp',
-  './active-memory.js?v=chat-v487-crab-video',
-  './subscription.js?v=chat-v487-crab-video',
-  './subscription.css?v=chat-v487-crab-video',
-  './server-status.js?v=chat-v487-crab-video',
-  './server-status.css?v=chat-v487-crab-video',
-  './backend-route.js?v=chat-v487-crab-video',
-  './chat-recovery.js?v=chat-v487-crab-video',
-  './chat-wake.js?v=chat-v487-crab-video',
-  './chat-digest.js?v=chat-v487-crab-video',
-  './chat-digest-activation.js?v=chat-v487-crab-video',
-  './chat-window-cleanup.js?v=chat-v487-crab-video',
-  './chat-digest-schedule.js?v=chat-v487-crab-video',
-  './chat-digest-auto.js?v=chat-v487-crab-video',
-  './chat-delete-digest.js?v=chat-v487-crab-video',
-  './memory-workbench.js?v=chat-v487-crab-video',
-  './memory-workbench.css?v=chat-v487-crab-video',
-  './event-memory.css?v=chat-v487-crab-video',
-  './organizing-switches.js?v=chat-v487-crab-video',
-  './digest-progress.js?v=chat-v487-crab-video',
-  './maintenance.js?v=chat-v487-crab-video',
-  './maintenance.css?v=chat-v487-crab-video',
-  './select-ui.js?v=chat-v487-crab-video',
+  './active-memory.js?v=chat-v488-media-cache',
+  './subscription.js?v=chat-v488-media-cache',
+  './subscription.css?v=chat-v488-media-cache',
+  './server-status.js?v=chat-v488-media-cache',
+  './server-status.css?v=chat-v488-media-cache',
+  './backend-route.js?v=chat-v488-media-cache',
+  './chat-recovery.js?v=chat-v488-media-cache',
+  './chat-wake.js?v=chat-v488-media-cache',
+  './chat-digest.js?v=chat-v488-media-cache',
+  './chat-digest-activation.js?v=chat-v488-media-cache',
+  './chat-window-cleanup.js?v=chat-v488-media-cache',
+  './chat-digest-schedule.js?v=chat-v488-media-cache',
+  './chat-digest-auto.js?v=chat-v488-media-cache',
+  './chat-delete-digest.js?v=chat-v488-media-cache',
+  './memory-workbench.js?v=chat-v488-media-cache',
+  './memory-workbench.css?v=chat-v488-media-cache',
+  './event-memory.css?v=chat-v488-media-cache',
+  './organizing-switches.js?v=chat-v488-media-cache',
+  './digest-progress.js?v=chat-v488-media-cache',
+  './maintenance.js?v=chat-v488-media-cache',
+  './maintenance.css?v=chat-v488-media-cache',
+  './select-ui.js?v=chat-v488-media-cache',
   './',
   './index.html',
   './version.json',
-  './notebook.css?v=chat-v487-crab-video',
-  './tokens.css?v=chat-v487-crab-video',
-  './style.css?v=chat-v487-crab-video',
-  './polish.css?v=chat-v487-crab-video',
-  './chat.css?v=chat-v487-crab-video',
-  './wechat.css?v=chat-v487-crab-video',
-  './visual-overrides.css?v=chat-v487-crab-video',
-  './shell.css?v=chat-v487-crab-video',
-  './daily-status.css?v=chat-v487-crab-video',
-  './settings.css?v=chat-v487-crab-video',
-  './components.css?v=chat-v487-crab-video',
-  './chat-ui.js?v=chat-v487-crab-video',
-  './chat-ui.css?v=chat-v487-crab-video',
-  './chat-page.css?v=chat-v487-crab-video',
-  './chat-addons.css?v=chat-v487-crab-video',
+  './notebook.css?v=chat-v488-media-cache',
+  './tokens.css?v=chat-v488-media-cache',
+  './style.css?v=chat-v488-media-cache',
+  './polish.css?v=chat-v488-media-cache',
+  './chat.css?v=chat-v488-media-cache',
+  './wechat.css?v=chat-v488-media-cache',
+  './visual-overrides.css?v=chat-v488-media-cache',
+  './shell.css?v=chat-v488-media-cache',
+  './daily-status.css?v=chat-v488-media-cache',
+  './settings.css?v=chat-v488-media-cache',
+  './components.css?v=chat-v488-media-cache',
+  './chat-ui.js?v=chat-v488-media-cache',
+  './chat-ui.css?v=chat-v488-media-cache',
+  './chat-page.css?v=chat-v488-media-cache',
+  './chat-addons.css?v=chat-v488-media-cache',
   './icons/app-icon-v8.svg',
   './icons/ck-crab-v7.svg',
   './icons/favicon-v7-16.png',
   './icons/favicon-v7-32.png',
-  './chat-history.js?v=chat-v487-crab-video',
-  './script.js?v=chat-v487-crab-video',
-  './script-extra.js?v=chat-v487-crab-video',
-  './pwa.js?v=chat-v487-crab-video',
+  './chat-history.js?v=chat-v488-media-cache',
+  './script.js?v=chat-v488-media-cache',
+  './script-extra.js?v=chat-v488-media-cache',
+  './pwa.js?v=chat-v488-media-cache',
   './manifest.webmanifest',
   './icons/app-icon-v8-192.png',
   './icons/app-icon-v8-maskable-192.png',
@@ -96,20 +97,49 @@ const SHELL_ASSETS = [
   './icons/apple-touch-icon-v8.png'
 ];
 // Cache the video on first use; media failure must not block a shell update.
-const MEDIA_ASSETS = ['./assets/claude-crab-40s.webm?v=chat-v487-crab-video'];
+const MEDIA_CACHE_NAME = 'ck-panel-media-v1';
+const MEDIA_ASSETS = [{ path: './assets/claude-crab-40s.webm', sha256: 'fc508fce9d855fab94e3a0fd7122d0668a08afc650884d17af33d846e2015fb2' }];
 const mediaLoads = new Map();
+
+function mediaKey(asset) {
+  return new URL(asset.path + '?sha256=' + asset.sha256, self.location.href).href;
+}
+
+async function migrateMediaCache() {
+  var media = await caches.open(MEDIA_CACHE_NAME);
+  var names = (await caches.keys()).filter(function(name) { return name.indexOf('ck-panel-shell-') === 0 && name !== CACHE_NAME; });
+  for (var asset of MEDIA_ASSETS) {
+    var key = mediaKey(asset);
+    if (await media.match(key)) continue;
+    for (var name of names) {
+      var old = await caches.open(name);
+      var path = new URL(asset.path, self.location.href).pathname;
+      var request = (await old.keys()).find(function(request) { return new URL(request.url).pathname === path; });
+      var response = request && await old.match(request);
+      if (!response || response.status !== 200) continue;
+      var digest = await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer());
+      var hash = Array.from(new Uint8Array(digest), function(byte) { return byte.toString(16).padStart(2, '0'); }).join('');
+      if (hash !== asset.sha256) continue;
+      await media.put(key, response);
+      break;
+    }
+  }
+}
 
 // Limit maintenance and fallback to this app's shell.
 self.addEventListener('install', function(event) {
   event.waitUntil(caches.open(CACHE_NAME).then(function(cache) {
     return cache.addAll(SHELL_ASSETS);
+  }).then(async function() {
+    try { await migrateMediaCache(); } catch (error) { /* Preserve a working shell if storage is unavailable. */ }
   }).then(function() { return self.skipWaiting(); }));
 });
 
 function pruneShellCaches() {
   return caches.keys().then(function(keys) {
     return Promise.all(keys.filter(function(key) {
-      return key.indexOf('ck-panel-shell-') === 0 && key !== CACHE_NAME;
+      var generation = /^ck-panel-shell-v(\d+)/.exec(key);
+      return generation && Number(generation[1]) < Number(/^ck-panel-shell-v(\d+)/.exec(CACHE_NAME)[1]);
     }).map(function(key) { return caches.delete(key); }));
   });
 }
@@ -145,7 +175,7 @@ async function shellFetch(request, key, reload, navigation) {
 async function mediaFetch(request, key) {
   var response, cache;
   try {
-    cache = await caches.open(CACHE_NAME);
+    cache = await caches.open(MEDIA_CACHE_NAME);
     response = await cache.match(key);
   } catch (error) { /* Playback can continue when persistent storage is unavailable. */ }
   if (!response) {
@@ -183,9 +213,9 @@ self.addEventListener('fetch', function(event) {
   var url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   var base = new URL('./', self.location.href);
-  var media = MEDIA_ASSETS.find(function(asset) { return new URL(asset, base).pathname === url.pathname; });
+  var media = MEDIA_ASSETS.find(function(asset) { return new URL(asset.path, base).pathname === url.pathname; });
   if (media) {
-    event.respondWith(mediaFetch(request, new URL(media, base).href));
+    event.respondWith(mediaFetch(request, mediaKey(media)));
     return;
   }
   var shellPath = SHELL_ASSETS.some(function(asset) { return new URL(asset, base).pathname === url.pathname; });
