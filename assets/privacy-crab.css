@@ -1,0 +1,137 @@
+/* Claude crab standby scene. Load after the existing privacy-scene.css. */
+#ck-still-scene[data-crab-ready] {
+  --crab-ink: #071b23;
+  --crab-pearl: #f7f4e9;
+  --crab-orange: #ff7a43;
+  --crab-mint: #86edda;
+  isolation: isolate;
+  background: var(--crab-ink) url("claude-crab.svg") center / min(42cqw, 42cqh) no-repeat;
+  overflow: hidden;
+  color: var(--crab-pearl);
+}
+#ck-still-scene[data-crab-ready]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: rgba(4, 16, 22, .16);
+}
+#ck-still-scene[data-crab-ready] .ck-crab-video {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+  background: var(--crab-ink);
+}
+#ck-still-scene[data-crab-failed] .ck-crab-video,
+#ck-still-scene[data-crab-static] .ck-crab-video {
+  display: none;
+}
+#ck-still-scene[data-crab-editing]::before {
+  background: rgba(4, 16, 22, .62);
+}
+#ck-still-scene[data-crab-ready] .ck-still-clock,
+#ck-still-scene[data-crab-ready] .ck-still-entry {
+  z-index: 2;
+}
+#ck-still-scene[data-crab-ready] .ck-still-clock {
+  top: max(22px, calc(env(safe-area-inset-top, 0px) + 7%));
+  left: max(24px, calc(env(safe-area-inset-left, 0px) + 7%));
+  color: var(--crab-pearl);
+  text-align: left;
+  transform: none;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .35);
+}
+#ck-still-scene[data-crab-ready] .ck-still-clock::before {
+  content: "潮汐待机";
+  display: block;
+  margin-bottom: 9px;
+  color: var(--crab-mint);
+  font: 600 12px/1.2 system-ui, sans-serif;
+  letter-spacing: .16em;
+}
+#ck-still-scene[data-crab-ready] #ck-still-time {
+  display: block;
+  font: 300 clamp(42px, 10cqw, 92px)/.95 system-ui, sans-serif;
+  letter-spacing: -.06em;
+}
+#ck-still-scene[data-crab-ready] .ck-still-entry {
+  left: 50%;
+  bottom: max(28px, calc(env(safe-area-inset-bottom, 0px) + 22px));
+  width: min(244px, calc(100% - 48px));
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+#ck-still-scene[data-crab-ready] .ck-still-entry::before {
+  content: "潮声渐缓，等你回来";
+  display: block;
+  margin-bottom: 11px;
+  color: rgba(247, 244, 233, .82);
+  font: 500 13px/1.25 system-ui, sans-serif;
+  letter-spacing: .06em;
+  text-align: center;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, .4);
+}
+#ck-still-scene[data-crab-ready] #ck-still-input {
+  height: 48px;
+  padding: 10px 44px 10px 14px;
+  border: 1px solid rgba(247, 244, 233, .58);
+  border-radius: 24px;
+  background: rgba(7, 27, 35, .42);
+  box-shadow: none;
+  color: var(--crab-pearl);
+  font: 400 16px/26px system-ui, sans-serif;
+  letter-spacing: .04em;
+  text-align: left;
+}
+#ck-still-scene[data-crab-ready] #ck-still-input::placeholder {
+  color: rgba(247, 244, 233, .88);
+  opacity: 1;
+}
+#ck-still-scene[data-crab-ready] #ck-still-input:focus {
+  background: rgba(7, 27, 35, .78);
+  outline: 2px solid rgba(134, 237, 218, .86);
+  outline-offset: 4px;
+}
+@container still (min-aspect-ratio: 6/5) {
+  #ck-still-scene[data-crab-ready] .ck-still-clock {
+    top: max(28px, calc(env(safe-area-inset-top, 0px) + 9%));
+    left: max(34px, calc(env(safe-area-inset-left, 0px) + 8%));
+  }
+  #ck-still-scene[data-crab-ready] .ck-still-entry {
+    left: auto;
+    right: max(42px, calc(env(safe-area-inset-right, 0px) + 6%));
+    bottom: max(34px, calc(env(safe-area-inset-bottom, 0px) + 5%));
+    width: min(270px, 30cqw);
+    transform: none;
+  }
+}
+@container still (max-height: 420px) {
+  #ck-still-scene[data-crab-ready] .ck-still-clock { top: 18px; left: 24px; }
+  #ck-still-scene[data-crab-ready] .ck-still-clock::before { display: none; }
+  #ck-still-scene[data-crab-ready] #ck-still-time { font-size: 42px; }
+  #ck-still-scene[data-crab-ready] .ck-still-entry { bottom: 18px; }
+}
+@container still (max-height: 240px) {
+  #ck-still-scene[data-crab-ready] .ck-still-entry::before { display: none; }
+}
+@container still (max-height: 150px) {
+  #ck-still-scene[data-crab-ready] .ck-still-clock {
+    left: 6%; top: 50%; transform: translateY(-50%);
+  }
+  #ck-still-scene[data-crab-ready] #ck-still-time { font-size: min(12cqw, 32cqh); }
+  #ck-still-scene[data-crab-ready] .ck-still-entry {
+    left: auto; right: 6%; bottom: 50%; width: min(244px, 48cqw);
+    transform: translateY(50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ck-still-scene[data-crab-ready] .ck-crab-video { display: none; }
+}

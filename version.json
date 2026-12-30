@@ -1,10 +1,10 @@
 {
-  "version": "chat-v486-zipper-still",
+  "version": "chat-v487-crab-video",
   "notes": [
-    "静置页加入星夜、海洋、夕阳列车与雪山的拉链循环。",
-    "保留原进入与退出操作；输入暂停，清空续播，减少动态效果时回落雪山。"
+    "三击待机页改为 Claude 螃蟹高清动态视频，移除拉链设计。",
+    "输入停留当前帧，清空续播；保留原退出操作，减少动态效果或视频失败时显示静态螃蟹。"
   ],
-  "short_version": "v486",
-  "cache_name": "ck-panel-shell-v500-chat-v486-zipper-still",
-  "updated_at": "2026-12-30T12:24:55+08:00"
+  "short_version": "v487",
+  "cache_name": "ck-panel-shell-v501-chat-v487-crab-video",
+  "updated_at": "2026-12-30T15:33:25+08:00"
 }
