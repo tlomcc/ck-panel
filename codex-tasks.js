@@ -4,6 +4,7 @@
   var timer = 0, loading = false, generation = 0, previousFocus, formDirty = false, busy = false, messageTimer = 0, questionIndex = -1;
   var refreshController = null, windowCache = new Map(), statusTimer = 0, statusController = null, statusPending = null, confirmedAt = new Map(), windowListSignature = '', viewportFrame = 0, pageScroll = 0;
   var engine = localStorage.getItem('ck_task_engine')==='claude'?'claude':'codex', engineCache=new Map(), pendingWrites=0;
+  var providerPanel = null, providerSignature = '';
   function engineName(){return engine==='claude'?'Claude Code':'Codex';}
   function engineKey(name){return 'ck_'+engine+'_'+name;}
   function endpointFor(name){return localStorage.getItem('ck_'+name+'_endpoint')||(name==='claude'?'https://123.57.175.84:18443/claude-tasks':'https://tlomcc.cc.cd:18443/codex');}
@@ -342,6 +343,8 @@
   async function switchEngine(name,nextTab){
     if(name===engine){if(nextTab)showTab(nextTab);return;}
     if(busy||pendingWrites||noticeDragging){message('当前操作完成后即可切换引擎。');return;}
+    if(providerPanel&&formDirty&&!providerPanel.isLocked()&&!await taskDialog('放弃未保存的供应商修改？','切换引擎后，当前供应商表单会清空。',undefined,'放弃并切换'))return;
+    stopProviderPanel();
     saveDraft();rememberWindow();cancelRefresh();cancelStatus();
     localStorage.setItem(engineKey('selected'),selected);
     engineCache.set(engine,{config:config,windows:windows,selected:selected,windowCache:windowCache,confirmedAt:confirmedAt,formDirty:formDirty,profiles:Array.from($('profiles').childNodes)});
@@ -634,12 +637,12 @@
     });
   }
   window.ckCodexChooseDialog=chooseDialog;
-  function taskDialog(title,text,value){
+  function taskDialog(title,text,value,confirmLabel){
     return new Promise(function(resolve){
       var dlg=node('dialog','cx-dialog'),form=node('form'),heading=node('h3','',title),p=node('p','',text),actions=node('div','cx-dialog-actions');
       heading.id='cx-dialog-title';dlg.setAttribute('aria-labelledby',heading.id);form.append(heading,p);
       var input;if(value!==undefined){input=node('input');input.value=value;input.required=true;input.maxLength=100;input.setAttribute('aria-label',title);form.append(input);}
-      var cancel=button('取消',function(){dlg.close();}),confirm=node('button','btn btn-blue btn-sm',input?'保存':'删除窗口');confirm.type='submit';
+      var cancel=button('取消',function(){dlg.close();}),confirm=node('button','btn btn-blue btn-sm',confirmLabel||(input?'保存':'删除窗口'));confirm.type='submit';
       actions.append(cancel,confirm);form.append(actions);dlg.append(form);root.append(dlg);
       form.onsubmit=function(e){e.preventDefault();if(input&&!input.value.trim())return;dlg.returnValue='confirmed';dlg.close();};
       dlg.addEventListener('close',function(){var answer=dlg.returnValue==='confirmed'?(input?input.value.trim():true):null;dlg.remove();resolve(answer);},{once:true});
@@ -772,7 +775,7 @@
       try{config=await request('/config');await CKCodexStorage.save(access);$('access').value='';showTab(tab);await refresh(true);}catch(error){message(error.message,true);}
     };
     $('reconnect').onclick=function(){$('login').hidden=false;$('info').hidden=true;$('endpoint').value=endpoint;$('access').focus();};
-    $('add-profile').onclick=function(){if(config.shared_providers)return switchEngine('codex','api');var row=addProfile({id:uid(),name:'新供应商',base_url:'https://',model:'',effort:'high'},true);row.dataset.dirty='true';formDirty=true;row.scrollIntoView({block:'nearest'});row.querySelector('[name=name]').focus();};
+    $('add-profile').onclick=function(){if(config.shared_providers)return switchEngine('codex','api');if(!providerPanel)renderApi();if(providerPanel)providerPanel.openNew();};
     var notice=button('',jumpToWaiting,'cx-question-notice');notice.id='cx-question-notice';notice.hidden=true;$('message').after(notice);
     var jump=node('div','cx-question-nav');jump.id='cx-question-nav';jump.hidden=true;
     jump.append(node('span'),button('上一处',function(){jumpQuestion(-1);}),button('回到提问',function(){jumpQuestion(0);}),button('下一处',function(){jumpQuestion(1);}));$('feed-area').after(jump);
@@ -823,10 +826,11 @@
     resizeInput();if(atBottom&&feedVisible())scrollFeedToBottom();
   }
   function queueViewport(){if(!viewportFrame)viewportFrame=requestAnimationFrame(layoutViewport);}
-  function close(){saveDraft();dismiss();rememberWindow();pendingReopenBottom=false;pendingScrollRestore=null;cancelRefresh();cancelStatus();root.hidden=true;document.body.classList.remove('cx-open');document.documentElement.classList.remove('cx-open');renderQuestionNotice();if(access&&!document.hidden)statusTimer=setTimeout(function(){refreshStatus(false);},4000);window.scrollTo(0,pageScroll);if(previousFocus&&previousFocus.isConnected)previousFocus.focus({preventScroll:true});}
+  function close(){if(providerPanel)providerPanel.clearEntry();saveDraft();dismiss();rememberWindow();pendingReopenBottom=false;pendingScrollRestore=null;cancelRefresh();cancelStatus();root.hidden=true;document.body.classList.remove('cx-open');document.documentElement.classList.remove('cx-open');renderQuestionNotice();if(access&&!document.hidden)statusTimer=setTimeout(function(){refreshStatus(false);},4000);window.scrollTo(0,pageScroll);if(previousFocus&&previousFocus.isConnected)previousFocus.focus({preventScroll:true});}
 
   function showTab(name){
     var nextTab=['tasks','api','info'].includes(name)?name:'tasks';
+    if(providerPanel&&nextTab!=='api')providerPanel.clearEntry();
     var wasTasksVisible=feedVisible();
     if(wasTasksVisible&&nextTab!=='tasks')rememberWindow();
     tab=nextTab;name=tab;root.dataset.page=name;
@@ -1442,7 +1446,7 @@
     }
     try{
       if(!access){showTab(tab);return;}
-      if(!config||full){var nextConfig=await request('/config',null,controller.signal);if(!valid())return;config=nextConfig;showTab(tab);}
+      if(!config||full){var nextConfig=await request('/config',null,controller.signal);if(!valid())return;config=nextConfig;if(providerPanel&&providerPanel.isLocked())stopProviderPanel();showTab(tab);}
       var known=!!current();
       // Sidebar status polling has its own request and timer. Neither stream waits for the other.
       if(known){if(full||(!statusController&&!statusTimer))refreshStatus(full);await readWindow(id);}
@@ -1613,7 +1617,12 @@
       }catch(error){state.textContent=error.message;state.classList.add('cx-error');}
       finally{saving=false;controls.forEach(function(n){n.disabled=false;});}
     };
-    if(!shared&&p.id===(config.any_retry_profile||'75c76315-eb66-4fa0-ab6d-f0d2b9ef344e')){
+    if(!shared)addAnyControls(row,p,form);
+    row.syncDefault=function(){if(row.dataset.dirty!=='true')check.checked=p.id===config.default_profile;header();};
+    $('profiles').append(row);return row;
+  }
+  function addAnyControls(row,p,before){
+    if(p&&p.id===(config.any_retry_profile||'75c76315-eb66-4fa0-ab6d-f0d2b9ef344e')){
       var retryBox=node('div','cx-any-retry'),retryState=node('p','cx-muted');retryState.setAttribute('role','status');
       var retryHeading=node('strong','','自动重试'),retryActions=node('div','cx-any-actions');
       var limit=node('input');limit.type='number';limit.required=true;limit.min='1';limit.max='1000000';limit.step='1';limit.value=config.any_retry_limit||3;limit.setAttribute('aria-label','最多重试次数');
@@ -1646,13 +1655,97 @@
       var parallelOff=button('关闭多开',function(){saveParallel(false);}),parallelOn=button('开启多开 / 保存个数',function(){saveParallel(true);});parallelActions.append(parallelOff,parallelOn);
       function syncParallel(){var enabled=config.any_parallel_enabled===true;parallelHeading.textContent='多开请求窗口 · '+(enabled?config.any_parallel_count+' 个':'已关闭');parallelOff.setAttribute('aria-pressed',String(!enabled));parallelOn.setAttribute('aria-pressed',String(enabled));[parallelOff,parallelOn,parallelCount].forEach(function(n){n.disabled=parallelSaving||!config.any_retry_controls;});}
       syncParallel();parallelState.textContent='同一任务放在一个文件夹，最先正常返回的窗口胜出，其余自动关闭并删除。可与重试配合：每次重试再同时请求所设个数。设置在下一次请求生效。';
-      retryBox.append(retryHeading,retryActions,limitLabel,retryState,parallelHeading,parallelLabel,parallelActions,parallelState);row.insertBefore(retryBox,form);
+      retryBox.append(retryHeading,retryActions,limitLabel,retryState,parallelHeading,parallelLabel,parallelActions,parallelState);if(before)row.insertBefore(retryBox,before);else row.append(retryBox);
     }
-    row.syncDefault=function(){if(row.dataset.dirty!=='true')check.checked=p.id===config.default_profile;header();};
-    $('profiles').append(row);return row;
   }
   function syncDefaults(){Array.from($('profiles').children).forEach(function(row){if(row.syncDefault)row.syncDefault();});}
-  function renderApi(){var openIds=Array.from($('profiles').querySelectorAll('details[open]')).map(function(r){return r.dataset.id;});$('profiles').replaceChildren();config.profiles.forEach(function(p){addProfile(p,openIds.includes(p.id));});$('api-state').textContent=config.shared_providers?'Claude 模型单独保存。供应商地址和密钥在共用 API 配置中管理。':'密钥仅用于对应供应商，保存后不在页面回显。';}
+  function stopProviderPanel(){
+    if(!providerPanel)return;
+    var dispose=providerPanel;providerPanel=null;dispose();providerSignature='';formDirty=false;
+  }
+  function providerMetadata(){
+    return config.profiles.map(function(p){return {id:p.id,name:p.name,address:p.base_url,configured:!!p.has_key,active:p.id===config.default_profile,model:p.model,effort:p.effort};});
+  }
+  function providerStateSignature(){return JSON.stringify([providerMetadata(),config.profiles.map(function(p){return p.revision;}),config.efforts,config.any_auto_retry,config.any_retry_mode,config.any_retry_limit,config.any_parallel_enabled,config.any_parallel_count]);}
+  function productionEndpoint(value){
+    var parsed=resolveCodexEndpoint(value);
+    if(parsed.address&&!parsed.address.startsWith('https://'))return {error:'API 地址需要使用 HTTPS'};
+    return parsed;
+  }
+  function renderProviderManager(){
+    if(providerPanel&&(formDirty||providerPanel.isBusy()||providerSignature===providerStateSignature()))return;
+    stopProviderPanel();
+    var container=createCodexProvidersPanel();$('profiles').replaceChildren(container);
+    var extras=container.querySelector('[data-provider-extras]');
+    var baselineProfiles,baselineDefault;
+    function rememberProfiles(){baselineProfiles=config.profiles.map(function(p){return {id:p.id,name:p.name,base_url:p.base_url,model:p.model,effort:p.effort,revision:p.revision,has_key:p.has_key};});baselineDefault=config.default_profile;}
+    rememberProfiles();
+    function original(id){return baselineProfiles.find(function(p){return p.id===id;});}
+    function modelFallback(id){var p=original(id)||original(baselineDefault);return p&&p.model||'';}
+    providerPanel=mountCodexProviders(container,{
+      profiles:providerMetadata(),models:config.profiles.map(function(p){return p.model;}),
+      levels:config.efforts||['none','minimal','low','medium','high','xhigh','max','ultra'],
+      activeLabel:'新窗口默认',useMessage:'已设为新窗口默认供应商，已有窗口保持原配置',
+      resolveEndpoint:productionEndpoint,
+      modelPlaceholder:function(item){return modelFallback(item&&item.id)?'留空沿用 '+modelFallback(item&&item.id):'选择或填写模型';},
+      onDirty:function(dirty){formDirty=dirty;},
+      onBusy:function(locked){extras.inert=locked;},
+      onSelect:function(item){
+        extras.replaceChildren();if(item)addAnyControls(extras,original(item.id));
+      },
+      loadModels:async function(data){
+        var key=container.querySelector('#cp-entry').value.trim(),p=original(data.id);
+        if(!key&&(!p||!p.has_key))throw Error('请先填写此供应商的密钥');
+        if(!key&&p&&p.base_url.replace(/\/+$/,'')!==data.address)throw Error('地址变更后，请先填写新地址的密钥');
+        return request('/models',{profile:data.id,base_url:data.address,api_key:key,model:data.model||modelFallback(data.id),refresh:!!data.refresh});
+      },
+      change:async function(operation,data){
+        var p=original(data.id),id=data.id||uid();
+        if(data.id&&!p)return {state:'unknown'};
+        if(operation==='remove'&&windows.some(function(w){return w.profile===id;}))return {state:'failed',message:'仍有窗口使用此供应商，请先切换这些窗口的供应商。'};
+        var raw,body,path,committed=false;
+        if(operation==='save'){
+          if(!data.model&&!modelFallback(data.id))return {state:'failed',message:'请选择或填写模型。'};
+          raw={id:id,name:data.name,base_url:data.address,model:data.model||modelFallback(data.id),effort:data.effort};
+          path='/profiles/save';
+        }else if(operation==='use'){
+          raw={id:p.id,name:p.name,base_url:p.base_url,model:p.model,effort:p.effort};path='/profiles/save';
+        }else if(operation==='remove'){raw={id:id};path='/profiles/delete';}
+        else return {state:'failed',message:'无法识别的供应商操作。'};
+        body={profile:raw,expected_revision:p&&p.revision||null};
+        if(operation==='use')body.make_default=true;
+        try{
+          // Read metadata first to prevent resurrecting a profile deleted in another window.
+          var latest=await request('/config'),live=latest.profiles.find(function(v){return v.id===id;});
+          if(p&&(!live||live.revision!==p.revision))return {state:'unknown'};
+          // Only this transient request reads the new input; no key in display state or caches.
+          if(operation==='save'&&data.replace)raw.api_key=container.querySelector('#cp-entry').value.trim();
+          if(operation==='save'&&data.replace&&!raw.api_key)return {state:'failed',message:'请重新填写密钥。'};
+          await request(path,body);committed=true;
+          config=await request('/config');
+          rememberProfiles();
+          renderToolbar();syncDefaults();providerSignature=providerStateSignature();
+          return {state:'ok',profiles:providerMetadata(),id:id};
+        }catch(error){
+          if(committed)return {state:'unknown'};
+          if(error.status===403)return {state:'restricted'};
+          if([400,401,404,422].includes(error.status))return {state:'failed',message:error.message};
+          // Conflicts, transport failures and uncertain responses require a fresh list.
+          return {state:'unknown'};
+        }finally{if(raw)delete raw.api_key;}
+      }
+    });
+    providerSignature=providerStateSignature();
+  }
+  function renderApi(){
+    $('api').classList.toggle('cx-provider-manager',!config.shared_providers);
+    $('add-profile').hidden=!config.shared_providers;
+    if(!config.shared_providers){renderProviderManager();$('api-state').textContent='保存不切换已有窗口；密钥加密保存，编辑时留空保留。推理档位由模型与供应商决定。';return;}
+    stopProviderPanel();
+    var openIds=Array.from($('profiles').querySelectorAll('details[open]')).map(function(r){return r.dataset.id;});
+    $('profiles').replaceChildren();config.profiles.forEach(function(p){addProfile(p,openIds.includes(p.id));});
+    $('api-state').textContent='Claude 模型单独保存。供应商地址和密钥在共用 API 配置中管理。';
+  }
   function renderInfo(){
     var target=$('info-content');target.replaceChildren();
     var entries=[['工作目录',config.workspace],['入口说明',config.workspace+'/README.md'],['长期知识',config.workspace+'/knowledge/INDEX.md'],['CLI 版本',config.cli_version||'已安装'],['备份方式','在哪里执行，在哪里备份。每个任务一个单元，只留受影响内容；可恢复的 Git commit / release 只记录引用。']];
@@ -1661,7 +1754,7 @@
     target.append(node('p','cx-muted','关闭窗口会停止任务并保留会话；删除窗口会同步删除会话。浏览器关闭或息屏不停止任务。服务重启后会明确标记中断，避免重复执行已经完成的操作。'));
   }
   window.ckOpenCodex=async function(name){make();var wasClosed=!opened();if(wasClosed){previousFocus=document.activeElement;pageScroll=window.scrollY;}root.hidden=false;document.body.classList.add('cx-open');document.documentElement.classList.add('cx-open');selected=selected||localStorage.getItem(engineKey('selected'))||'';if(draftOwner!==selected)restoreDraft(selected);if(wasClosed&&(name||'tasks')==='tasks'){pendingReopenBottom=true;pendingScrollRestore=null;}showTab(name||'tasks');layoutViewport();if(wasClosed&&tab==='tasks'){if(feedVisible())scrollFeedToBottom();requestAnimationFrame(function(){if(opened()&&tab==='tasks'&&pendingReopenBottom&&feedVisible())scrollFeedToBottom();});}renderQuestionNotice();$('exit').focus({preventScroll:true});await loadAccess();if(selected&&access&&draftAttachments.length)loadDraftAttachmentThumbnails(selected);if(opened())await refresh(true);};
-  document.addEventListener('visibilitychange',function(){if(document.hidden){if(root)saveDraft();cancelRefresh();cancelStatus();}else if(root&&access){refreshStatus(true);if(opened()){queueViewport();refresh(false);}}});
+  document.addEventListener('visibilitychange',function(){if(document.hidden){if(providerPanel)providerPanel.clearEntry();if(root)saveDraft();cancelRefresh();cancelStatus();}else if(root&&access){refreshStatus(true);if(opened()){queueViewport();refresh(false);}}});
   window.addEventListener('storage',function(e){if(root&&e.key&&e.key.startsWith('ck_codex_seen_'))renderWindows();});
   window.addEventListener('storage',function(e){if(root&&e.key===windowOrderKey()){windowOrderCache.delete(e.key);delete $('notice-list').dataset.signature;renderTaskNotices();}});
   window.addEventListener('pagehide',function(){if(root)saveDraft();});

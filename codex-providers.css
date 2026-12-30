@@ -1,0 +1,257 @@
+/* Load after codex-tasks.css. The component also adapts to a narrow host pane. */
+.cx-api > .cx-providers { max-width:1000px }
+.cx-providers {
+  container:providers / inline-size;
+  --cp-action:var(--ck-accent-strong);
+  --cp-wash:var(--ck-accent-wash);
+  --cp-radius:11px;
+  --cp-edge:var(--ck-line);
+  font:400 15px/1.5 var(--ck-font-body);
+  color:var(--ck-text);
+  min-width:0;
+}
+.cx-providers *, .cx-providers *::before, .cx-providers *::after { box-sizing:border-box }
+.cx-providers [hidden] { display:none !important }
+.cx-providers :is(h2,h3,p,fieldset,legend) { padding:0; border:0; margin:0; min-width:0 }
+.cx-providers :is(input,button) {
+  min-width:0; min-height:44px; margin:0; border:0; padding:0; color:inherit;
+  border-radius:var(--cp-radius); font:inherit; background:none; box-shadow:none;
+}
+.cx-providers button {
+  display:inline-flex; justify-content:center; align-items:center; gap:8px;
+  font-size:14px; font-weight:600; cursor:pointer; touch-action:manipulation;
+  transition:background-color .14s, border-color .14s, color .14s;
+}
+.cx-providers button:disabled { cursor:default; opacity:.52 }
+.cx-providers :is(button,input,summary):focus-visible {
+  outline:2px solid var(--cp-action); outline-offset:2px;
+}
+.cx-providers .cp-icon { width:44px; height:44px; color:var(--ck-muted) }
+.cp-glyph {
+  width:19px; height:19px; flex-shrink:0; stroke:currentColor; stroke-width:1.85;
+  stroke-linecap:round; stroke-linejoin:round; fill:none;
+}
+.cp-layout {
+  display:grid; grid-template-columns:29% minmax(0,1fr); align-items:stretch;
+  background:var(--ck-surface); border:1px solid var(--cp-edge); border-radius:20px;
+  box-shadow:var(--ck-shadow-sm);
+}
+.cp-rail {
+  padding:32px 18px; min-width:0; border-radius:19px 0 0 19px;
+  border-right:1px solid var(--cp-edge); background:var(--ck-surface-raised);
+}
+.cx-providers .cp-new {
+  width:100%; border:1px solid var(--ck-line-strong); color:var(--cp-action); background:var(--ck-surface);
+}
+.cx-providers .cp-new[aria-current=true] {
+  border-color:var(--ck-accent); background:var(--cp-wash);
+}
+.cx-providers .cp-toggle { display:none }
+.cp-caption { display:flex; align-items:center; justify-content:space-between; margin:20px 0 4px; padding-left:12px }
+.cp-caption h3 { display:flex; align-items:center; gap:8px; font-weight:600; color:var(--ck-muted); font-size:13px }
+.cx-providers [data-count] { font:500 13px var(--ck-font-data) }
+.cx-providers #cp-search { margin-bottom:8px; padding-inline:12px; font-size:14px }
+.cp-list { display:grid; gap:4px; padding:4px; margin:-4px; max-height:405px; overflow:auto; scrollbar-width:thin }
+.cp-list p { margin:12px; font-size:14px; color:var(--ck-muted) }
+.cx-providers .cp-row {
+  display:grid; width:100%; align-items:center; text-align:left;
+  grid-template-columns:auto minmax(0,1fr) auto; column-gap:10px; row-gap:2px;
+  min-height:70px; padding:11px 12px; border:1px solid transparent;
+}
+.cx-providers .cp-row[aria-current=true] { border-color:var(--ck-accent); background:var(--cp-wash) }
+.cp-stamp {
+  width:36px; height:36px; grid-row:1/3; display:grid; place-items:center;
+  border-radius:11px; background:var(--ck-accent-soft); color:var(--cp-action);
+}
+.cp-stamp .cp-glyph { width:22px; height:22px }
+.cp-tone-1 { background:var(--ck-blue-wash,#e4effa); color:color-mix(in srgb,var(--ck-blue),var(--ck-text) 21%) }
+.cp-tone-2 { background:var(--ck-violet-wash,#efeaf8); color:color-mix(in srgb,var(--ck-violet),var(--ck-text) 21%) }
+.cp-row strong, .cp-row small { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.cp-row strong { font-size:15px; font-weight:600 }
+.cp-row small { grid-area:2 / 2 / 3 / 4; font:400 12px/1.5 var(--ck-font-data); color:var(--ck-muted) }
+.cp-row em,.cp-heading [data-active] {
+  display:inline-flex; gap:5px; align-items:center; font:500 12px var(--ck-font-body);
+  color:var(--cp-action); white-space:nowrap;
+}
+.cp-row em::before,.cp-heading [data-active]::before {
+  content:""; width:7px; height:7px; border-radius:50%; background:var(--ck-place);
+}
+.cp-editor { min-width:0; padding:32px clamp(24px,4cqi,44px) 28px }
+.cp-heading { display:flex; align-items:center; gap:14px; margin-bottom:24px; min-height:40px }
+.cp-heading h2 { font-size:23px; font-weight:650; letter-spacing:-.6px; outline:none; scroll-margin:24px }
+.cp-routes { margin-left:auto; width:98px; height:35px; color:color-mix(in srgb,var(--ck-accent) 70%,var(--ck-line)) }
+.cp-status {
+  padding:10px 14px !important; margin-bottom:16px !important; font-size:14px;
+  background:var(--cp-wash); color:var(--cp-action); border-radius:9px;
+}
+.cp-form { display:grid; gap:22px }
+.cp-field { min-width:0; display:flex; flex-direction:column; gap:8px }
+.cp-field > label,.cp-effort legend { font-size:14px; font-weight:600 }
+.cp-field > label span { margin-left:6px; font-size:13px; font-weight:400; color:var(--ck-muted) }
+.cp-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px }
+.cx-providers :is(.cp-entry,.cp-model-box,#cp-search,#cp-name) {
+  border:1px solid var(--ck-line-strong); border-radius:var(--cp-radius); width:100%;
+  background:var(--ck-surface); font-size:16px; transition:border-color .14s,box-shadow .14s;
+}
+.cx-providers :is(.cp-entry,.cp-model-box,#cp-search,#cp-name):focus-within {
+  outline:0; border-color:var(--ck-accent);
+  box-shadow:0 0 0 3px var(--ck-focus);
+}
+.cp-entry,.cp-model-box { display:flex; gap:10px; align-items:center; padding:1px 2px 1px 14px }
+.cp-entry > svg { color:var(--ck-muted) }
+.cx-providers :is(.cp-entry,.cp-model-box) input {
+  outline:none; min-width:0; flex:1; width:0; border:none; padding:0; border-radius:0; font-size:16px;
+}
+.cx-providers #cp-name { padding-inline:14px; min-height:48px }
+.cx-providers input::placeholder { font:400 14px var(--ck-font-body); color:var(--ck-muted); opacity:.94 }
+.cx-providers [data-paste] {
+  position:relative; gap:6px; flex-shrink:0; color:var(--cp-action); padding:0 14px;
+}
+.cx-providers [data-paste]::before {
+  content:""; height:20px; width:1px; position:absolute; left:0; background:var(--cp-edge);
+}
+.cx-providers [data-paste] svg { width:16px; height:16px }
+.cp-field small,#cp-preview { color:var(--ck-muted); font-size:13px }
+#cp-preview { display:flex; align-items:flex-start; gap:6px; font-size:13px }
+#cp-preview svg { width:16px; height:16px; margin-top:2px }
+#cp-preview code { color:var(--cp-action); font:500 13px/1.5 var(--ck-font-data); overflow-wrap:anywhere; min-width:0; max-width:calc(100% - 74px) }
+.cx-providers .cp-error { color:var(--ck-danger-ink) }
+.cx-providers .cp-status.cp-error { background:var(--ck-danger-wash) }
+#cp-preview.cp-error { color:var(--ck-danger-ink) }
+.cx-providers .cp-entry:has([aria-invalid=true]) { border-color:var(--ck-danger-ink) }
+.cp-model-box { position:relative; gap:0 }
+#cp-models {
+  position:absolute; z-index:3; left:0; right:0; top:calc(100% + 6px);
+  padding:6px; max-height:180px; overflow:auto; font-size:14px;
+  border-radius:12px; background:var(--ck-surface); box-shadow:var(--ck-shadow-md);
+  border:1px solid var(--cp-edge); overflow-wrap:anywhere;
+}
+#cp-models > div { cursor:pointer; padding:11px 12px; min-height:44px; border-radius:8px }
+#cp-models [aria-selected=true],#cp-models > div:hover { background:var(--cp-wash); color:var(--cp-action) }
+.cp-effort legend { margin-bottom:8px }
+.cp-levels {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(94px,100%),1fr));
+  align-items:stretch; gap:4px; padding:4px; border-radius:13px; background:var(--ck-surface-soft);
+}
+.cp-levels label {
+  position:relative; min-width:0; min-height:44px; padding:0 6px; border-radius:10px;
+  display:flex; align-items:center; justify-content:center; gap:9px; color:var(--ck-muted);
+  font:500 14px var(--ck-font-data); cursor:pointer; overflow-wrap:anywhere;
+}
+.cx-providers .cp-levels input[type=radio] {
+  position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;
+}
+.cp-levels label:has(:checked) { background:var(--ck-action-fill); color:var(--ck-action-ink); box-shadow:var(--ck-shadow-xs) }
+.cp-levels label:has(:focus-visible) { outline:2px solid var(--cp-action); outline-offset:2px }
+.cp-levels i { display:flex; align-items:end; gap:2px; height:14px }
+.cp-levels b { width:3px; border-radius:1px; height:100%; background:currentColor; opacity:.2 }
+.cp-levels b:nth-child(1) { height:32% }
+.cp-levels b:nth-child(2) { height:54% }
+.cp-levels b:nth-child(3) { height:77% }
+.cp-levels .cp-filled { opacity:1 }
+.cp-actions,.cx-providers dialog > div {
+  display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap;
+}
+.cp-actions { padding-top:20px; margin-top:4px; border-top:1px solid var(--ck-line-soft) }
+.cx-providers :is(.cp-actions,dialog) button,.cx-providers [data-use] { padding-inline:18px; color:var(--ck-text-soft) }
+.cx-providers .cp-actions .cp-primary {
+  color:var(--ck-action-ink); background:var(--ck-action-fill); min-width:148px; font-size:15px;
+}
+.cx-providers .cp-actions [data-remove] { padding:0 8px; margin-right:auto; color:var(--ck-danger-ink) }
+.cx-providers [data-use] { width:100%; border:1px solid var(--ck-line-strong); color:var(--cp-action); margin-top:12px }
+.cx-providers dialog {
+  border:1px solid var(--cp-edge); padding:24px; width:min(400px,91vw); border-radius:18px;
+  background:var(--ck-surface); color:var(--ck-text); box-shadow:var(--ck-shadow-overlay);
+}
+.cx-providers dialog::backdrop { background:var(--ck-scrim-dialog) }
+.cx-providers dialog h3 { font-size:18px }
+.cx-providers dialog p { color:var(--ck-muted); margin:12px 0 22px; overflow-wrap:anywhere; max-height:45dvh; overflow:auto }
+.cx-providers dialog [data-confirm] { background:var(--ck-danger-ink); color:var(--ck-on-danger) }
+@media(hover:hover){
+  .cx-providers button:enabled:hover,.cp-levels label:not(:has(:checked)):hover { background:var(--cp-wash); color:var(--cp-action) }
+  .cx-providers .cp-actions .cp-primary:enabled:hover { color:var(--ck-action-ink); background:color-mix(in srgb,var(--ck-action-fill),black 10%) }
+  .cx-providers :is([data-remove],dialog [data-confirm]):enabled:hover { color:var(--ck-danger-ink); background:var(--ck-danger-wash) }
+}
+@media(prefers-reduced-motion:reduce){
+  .cx-providers * { transition:none !important }
+}
+@container providers (max-width:880px) {
+  .cp-rail { padding:26px 10px }
+  .cp-editor { padding:26px 22px }
+  .cx-providers .cp-row { padding-inline:8px; column-gap:8px }
+  .cp-row strong { grid-column:2 / -1 }
+  .cp-row em { grid-row:3; grid-column:2 }
+  .cp-stamp { grid-row:1 / 4 }
+  .cp-levels i { display:none }
+}
+@container providers (max-width:730px) {
+  .cp-layout { display:block; background:none; border:0; box-shadow:none }
+  .cp-rail {
+    display:grid; gap:10px; grid-template-columns:1fr 1fr; background:none;
+    padding:6px 0 12px; border:none;
+  }
+  .cx-providers .cp-toggle { display:flex; border:1px solid var(--cp-edge); background:var(--ck-surface) }
+  .cp-toggle[aria-expanded=true] svg { transform:rotate(180deg) }
+  .cp-toggle[aria-expanded=false] + #cp-library { display:none }
+  #cp-library { grid-column:1/-1; background:var(--ck-surface); border:1px solid var(--cp-edge); border-radius:14px; padding:12px }
+  .cp-list { max-height:240px }
+  .cp-caption { display:none }
+  .cp-row strong { grid-column:2 }
+  .cp-row em { grid-area:1/3 }
+  .cp-stamp { grid-row:1/3 }
+  .cp-editor { background:var(--ck-surface); border:1px solid var(--cp-edge); padding:20px; border-radius:16px }
+  .cp-heading { min-height:30px; margin-bottom:18px }
+  .cp-heading h2 { font-size:20px }
+  .cp-routes { height:26px; width:76px }
+  .cp-form { gap:17px }
+  .cp-field { gap:6px }
+  .cp-actions { margin-top:0; padding-top:16px }
+  .cp-levels { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  .cp-levels label { font-size:13px; padding-inline:0 }
+}
+@container providers (max-width:480px) {
+  .cp-editor { padding:18px 14px }
+  .cp-pair { gap:10px }
+  .cp-pair .cp-model-box, .cx-providers #cp-name { padding-left:10px }
+  .cp-pair .cp-field > label span { margin-left:2px; font-size:12px }
+  .cp-entry { padding-left:11px; gap:8px }
+  .cx-providers [data-paste] { padding:0 10px }
+  .cp-actions { gap:6px }
+  .cx-providers .cp-actions button { padding-inline:10px }
+  .cx-providers .cp-actions .cp-primary { min-width:100px; flex:1 }
+  .cp-levels { gap:2px; padding:3px }
+  .cp-levels label { font-size:12px }
+}
+@container providers (max-width:343px) {
+  .cp-pair { grid-template-columns:1fr; gap:16px }
+  .cp-entry > svg,.cx-providers [data-paste] svg { display:none }
+  .cp-heading { gap:6px }
+  .cp-routes { width:54px }
+}
+
+@media(max-height:735px) {
+  @container providers (max-width:730px) {
+    .cp-editor { padding-block:14px }
+    .cp-heading { margin-bottom:12px }
+    .cp-form { gap:12px }
+    .cp-actions { padding-top:12px }
+  }
+}
+
+/* CK production wrapper and the existing provider-specific controls. */
+.cx-provider-manager > #cx-profiles,.cx-provider-manager > .cx-section-heading,.cx-provider-manager > #cx-api-state { max-width:1000px }
+.cx-provider-manager .cx-providers { width:100% }
+.cx-providers [data-refresh-models] { align-self:flex-start; min-height:32px; font-size:12px; color:var(--cp-action) }
+.cx-providers [data-provider-extras] { margin-top:16px }
+.cx-providers [data-provider-extras]:empty { display:none }
+.cx-providers .cx-any-retry { margin:0; padding:16px; border:1px solid var(--cp-edge); border-radius:12px; background:var(--ck-surface-soft) }
+.cx-providers .cx-any-retry input[type=number] { width:90px; padding:6px 10px; border:1px solid var(--cp-edge); background:var(--ck-surface) }
+.cx-providers .cx-any-actions { flex-wrap:wrap }
+.cx-providers .cx-any-actions button { padding:8px 12px; white-space:normal }
+.cx-providers .cx-any-number { flex-wrap:wrap }
+.cx-providers .cp-levels:has(label:nth-child(5)) { grid-template-columns:repeat(4,minmax(0,1fr)) }
+.cx-providers .cp-levels:has(label:nth-child(5)) i { display:none }
+.cx-providers .cp-levels label { white-space:nowrap; overflow-wrap:normal }
+@container providers (max-width:343px) {
+  .cx-providers .cp-levels:has(label:nth-child(5)) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}

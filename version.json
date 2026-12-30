@@ -1,10 +1,10 @@
 {
-  "version": "chat-v484-recall-bookmark",
+  "version": "chat-v485-codex-providers-icons",
   "notes": [
-    "召回改为实心开启、空心关闭的字母书签，独立箭头选择 A/B/C。",
-    "小克标题完整居中，手机顶栏保持一行，菜单适配浮层与短屏键盘。"
+    "Codex 供应商管理支持明文密钥与一键粘贴，新增默认 max，地址自动补全 /v1。",
+    "CK 小螃蟹图标改为透明背景，移除启动图标方形阴影。"
   ],
-  "short_version": "v484",
-  "cache_name": "ck-panel-shell-v498-chat-v484-recall-bookmark",
-  "updated_at": "2026-12-30T08:34:44+08:00"
+  "short_version": "v485",
+  "cache_name": "ck-panel-shell-v499-chat-v485-codex-providers-icons",
+  "updated_at": "2026-12-30T08:56:22+08:00"
 }

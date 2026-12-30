@@ -308,7 +308,7 @@ body.dark.chat-active #chat-side-worldbook{--book-paper:var(--ck-surface);--book
 
 /* The launch mark uses the same colors on both canvases. */
 body.chat-active #loading-wrap{inset:0!important;transform:none!important;width:100%!important;height:100%!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;padding:28px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:var(--ck-bg)!important;z-index:20000!important}
-body.chat-active #loading-wrap .startup-icon{width:104px!important;height:104px!important;border-radius:26px!important;box-shadow:var(--ck-shadow-md)!important;overflow:hidden;animation:none!important}
+body.chat-active #loading-wrap .startup-icon{width:104px!important;height:104px!important;border-radius:26px!important;box-shadow:none!important;overflow:hidden;animation:none!important}
 body.chat-active #loading-wrap .startup-name{font:700 28px/1.3 var(--ck-font-display)!important;letter-spacing:.08em!important;margin-top:20px!important;color:var(--ck-text)!important}
 body.chat-active #loading-wrap .startup-subtitle{font:13px/1.7 var(--ck-font-body)!important;letter-spacing:.12em!important;color:var(--ck-muted)!important;margin-top:6px!important}
 body.chat-active #loading-wrap .loading-bar{width:96px!important;height:3px!important;border-radius:4px!important;margin-top:28px!important;background:var(--ck-line)!important;overflow:hidden}
