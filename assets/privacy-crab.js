@@ -1,30 +1,22 @@
-/* A single muted video loop for the CK still. It never reads or changes entry text. */
+// The CK scene owns entry, exit and the text field. Only display flags go to the film.
 (() => {
   'use strict';
-  const script = document.currentScript;
-  const source = script?.dataset.video || new URL('claude-crab-40s.webm', script?.src || document.baseURI).href;
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const host = document.getElementById('ck-still');
   const scene = host?.querySelector('#ck-still-scene');
   const field = host?.querySelector('#ck-still-input');
-  if (!host || !scene || !field || scene.hasAttribute('data-crab-ready')) return;
+  if (!scene || !field || scene.hasAttribute('data-crab-ready') || !window.mountCrabFilm) return;
 
+  const asset = name => new URL(name, document.currentScript.src).href;
+  const film = window.mountCrabFilm({
+    scene,
+    videoSrc: asset('crab-film-portrait.webm'),
+    posterSrc: asset('crab-film-poster.webp'),
+    wingsSrc: asset('reef-wings.webp')
+  });
   scene.setAttribute('data-crab-ready', '');
-  const video = document.createElement('video');
-  video.className = 'ck-crab-video';
-  video.setAttribute('aria-hidden', 'true');
-  video.setAttribute('playsinline', '');
-  video.muted = true;
-  video.loop = true;
-  video.preload = 'none';
-  scene.prepend(video);
-
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.documentElement;
   const tab = document.getElementById('tab-chat');
-  let pageHidden = false;
-  let failed = false;
-  let generation = 0;
-  let pending = false;
   const active = () => root.classList.contains('ck-still-active') &&
     (!tab || tab.classList.contains('active')) &&
     !document.body.classList.contains('panel-auth-locked') &&
@@ -32,39 +24,18 @@
   const filled = () => host.hasAttribute('data-still-filled') ||
     (field.hasAttribute('placeholder') && !field.matches(':placeholder-shown'));
   const sync = () => {
-    const isStatic = motion.matches || document.hidden || pageHidden || !active();
-    const isFilled = filled();
-    scene.toggleAttribute('data-crab-editing', isFilled);
-    scene.toggleAttribute('data-crab-static', isStatic);
-    if (isStatic || isFilled || failed) {
-      generation++;
-      pending = false;
-      video.pause();
-      return;
-    }
-    if (!video.hasAttribute('src')) video.src = source;
-    if (pending || !video.paused) return;
-    const attempt = ++generation;
-    pending = true;
-    video.play().then(() => {
-      if (attempt === generation) pending = false;
-    }).catch(error => {
-      if (attempt !== generation || error.name === 'AbortError') return;
-      pending = false;
-      failed = true;
-      scene.setAttribute('data-crab-failed', '');
-    });
+    const shown = active();
+    const editing = filled();
+    scene.toggleAttribute('data-crab-editing', editing);
+    // Deactivate first on exit so clearing the input cannot restart playback.
+    if (!shown) film.setActive(false);
+    film.setEditing(editing);
+    film.setReducedMotion(motion.matches);
+    if (shown) film.setActive(true);
   };
-  video.addEventListener('error', () => {
-    failed = true;
-    scene.setAttribute('data-crab-failed', '');
-    video.pause();
-  }, { once: true });
   field.addEventListener('input', sync);
   field.addEventListener('change', sync);
-  document.addEventListener('visibilitychange', sync);
-  window.addEventListener('pageshow', () => { pageHidden = false; sync(); });
-  window.addEventListener('pagehide', () => { pageHidden = true; sync(); });
+  field.addEventListener('compositionend', sync);
   const observer = new MutationObserver(sync);
   observer.observe(root, { attributes: true, attributeFilter: ['class'] });
   observer.observe(host, { attributes: true, attributeFilter: ['data-still-filled'] });
@@ -74,3 +45,28 @@
   else motion.addListener(sync);
   sync();
 })();
+
+/* 借一盏潮光 · Artwork adapted from JohnHeibel/ClaudeAnimationBase
+   https://github.com/JohnHeibel/ClaudeAnimationBase/tree/0ac8bf2b31942376cb6b8c4074715595d512acd2
+MIT License
+
+Copyright (c) 2026 John Heibel
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/

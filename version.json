@@ -1,10 +1,10 @@
 {
-  "version": "chat-v488-media-cache",
+  "version": "chat-v489-crab-film",
   "notes": [
-    "待机视频独立保存在本机，重复进入及普通界面升级继续复用。",
-    "保留现有播放和退出操作，补齐离线静态螃蟹资源。"
+    "三击聊天空白处，观看五只小螃蟹的《借一盏潮光》。",
+    "输入时停在当前画面，清空后续播。减少动态效果时显示静态海报。"
   ],
-  "short_version": "v488",
-  "cache_name": "ck-panel-shell-v502-chat-v488-media-cache",
-  "updated_at": "2026-12-30T15:56:25+08:00"
+  "short_version": "v489",
+  "cache_name": "ck-panel-shell-v503-chat-v489-crab-film",
+  "updated_at": "2026-12-31T09:03:25+08:00"
 }
