@@ -1,10 +1,9 @@
 {
-  "version": "chat-v489-crab-film",
+  "version": "chat-v490-android-splash",
   "notes": [
-    "三击聊天空白处，观看五只小螃蟹的《借一盏潮光》。",
-    "输入时停在当前画面，清空后续播。减少动态效果时显示静态海报。"
+    "修复部分安卓手机从桌面打开 CK 时，小螃蟹背后出现黑方块的问题。"
   ],
-  "short_version": "v489",
-  "cache_name": "ck-panel-shell-v503-chat-v489-crab-film",
-  "updated_at": "2026-12-31T09:03:25+08:00"
+  "short_version": "v490",
+  "cache_name": "ck-panel-shell-v504-chat-v490-android-splash",
+  "updated_at": "2026-12-31T13:35:51+08:00"
 }
