@@ -489,6 +489,8 @@
   function completionVersion(w){return String(w.seq||w.updated||0);}
   function completionSeen(w){try{return localStorage.getItem(seenKey(w.id))===completionVersion(w);}catch(_){return false;}}
   function completedArchive(w){return w.status==='completed'&&!w.error&&!w.scheduled_count&&completionSeen(w);}
+  function unnamedWindow(w){var title=String(w.title||'').trim();return !title||/^任务\s*\d+$/.test(title);}
+  function bulkCompletedArchive(w){return completedArchive(w)&&(engine!=='codex'||unnamedWindow(w));}
   function archivedWindow(w){return w.status==='closed'||completedArchive(w);}
   function markCurrentWindow(b,w){
     var active=opened()&&tab==='tasks'&&w.id===selected;
@@ -718,7 +720,7 @@
     $('window-toggle').onclick=function(){var open=$('body').classList.toggle('cx-sidebar-open');$('window-toggle').setAttribute('aria-expanded',String(open));};
     $('sidebar-backdrop').onclick=closeSidebar;
     $('search').oninput=renderWindows;
-    var deleteAll=button('删除全部已完成窗口',function(){deleteArchivedWindows(windows.filter(completedArchive));},'cx-delete-completed');deleteAll.id='cx-delete-completed';$('search').before(deleteAll);
+    var deleteAll=button('删除已完成的未命名窗口',function(){deleteArchivedWindows(windows.filter(bulkCompletedArchive),engine==='codex');},'cx-delete-completed');deleteAll.id='cx-delete-completed';$('search').before(deleteAll);
     root.querySelector('.cx-sidebar-head h3').textContent='已收纳窗口';
     $('rename').onclick=function(){renameWindow();};
     $('close-window').onclick=function(){var w=current();if(w)act(w.status==='closed'?'reopen':'close');};
@@ -990,7 +992,7 @@
   function renderWindows(){
     renderTaskNotices();
     var query=$('search').value.trim().toLowerCase(),list=$('windows');
-    var completed=windows.filter(completedArchive);$('delete-completed').hidden=!completed.length;$('delete-completed').disabled=busy;
+    var completed=windows.filter(bulkCompletedArchive);$('delete-completed').textContent=engine==='codex'?'删除已完成的未命名窗口':'删除全部已完成窗口';$('delete-completed').hidden=!completed.length;$('delete-completed').disabled=busy;
     var signature=JSON.stringify([query,selected,tab,busy,windows.map(function(w){return [w.id,w.title,windowState(w),w.status,stamp(w.updated),w.scheduled_count,archivedWindow(w)];})]);
     if(signature===windowListSignature)return;windowListSignature=signature;list.replaceChildren();
     windows.filter(function(w){return archivedWindow(w)&&(!query||w.title.toLowerCase().includes(query));}).forEach(function(w){
@@ -1487,11 +1489,12 @@
     if(selected===id){cancelRefresh();restoreWindow('');}
     renderWindows();renderToolbar();
   }
-  async function deleteArchivedWindows(targets){
+  async function deleteArchivedWindows(targets,onlyUnnamed){
+    if(onlyUnnamed)targets=targets.filter(unnamedWindow);
     if(busy||!targets.length)return;
     var snapshots=targets.map(function(w){return {id:w.id,title:w.title,version:completionVersion(w)};});
-    var names=snapshots.length===1?'「'+snapshots[0].title+'」':snapshots.length+' 个已收纳的完成窗口';
-    if(!await taskDialog('删除已完成窗口','删除'+names+'？草稿、CK 记录与对应原生会话会一起删除，已修改的项目文件保留。'))return;
+    var names=snapshots.length===1?'「'+snapshots[0].title+'」':snapshots.length+(onlyUnnamed?' 个已完成的未命名窗口':' 个已收纳的完成窗口');
+    if(!await taskDialog(onlyUnnamed?'删除已完成的未命名窗口':'删除已完成窗口','删除'+names+'？草稿、CK 记录与对应原生会话会一起删除，已修改的项目文件保留。'))return;
     if(busy)return;busy=true;renderWindows();renderToolbar();
     var deleted=0,skipped=0,failures=[];
     try{
@@ -1500,14 +1503,14 @@
           // Recheck each target without opening it or marking other results viewed.
           var latest=await request('/threads'),w=latest.windows.find(function(row){return row.id===snapshot.id;});
           if(!w){forgetDeletedWindow(snapshot.id);skipped++;continue;}
-          if(!completedArchive(w)||completionVersion(w)!==snapshot.version){skipped++;continue;}
+          if(!completedArchive(w)||completionVersion(w)!==snapshot.version||(onlyUnnamed&&!unnamedWindow(w))){skipped++;continue;}
           await request('/threads/'+snapshot.id+'/delete',{});forgetDeletedWindow(snapshot.id);deleted++;
         }catch(e){failures.push(snapshot.title+'：'+e.message);}
       }
       await refreshStatus(true);await refresh(false);
     }finally{
       busy=false;renderWindows();renderToolbar();
-      message('已删除 '+deleted+' 个完成窗口'+(skipped?'；'+skipped+' 个状态已变化或已移除，已跳过':'')+(failures.length?'；'+failures.length+' 个未删除：'+failures.join('；'):''),!!failures.length);
+      message('已删除 '+deleted+' 个完成窗口'+(skipped?'；'+skipped+' 个状态或名称已变化或已移除，已跳过':'')+(failures.length?'；'+failures.length+' 个未删除：'+failures.join('；'):''),!!failures.length);
     }
   }
   async function act(name,body){

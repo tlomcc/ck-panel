@@ -1,9 +1,9 @@
 {
-  "version": "chat-v493-active-memory-reader",
+  "version": "chat-v494-codex-bulk-unnamed",
   "notes": [
-    "主动记忆改为章节阅读页，支持目录、搜索、字号与专注阅读；保留原只读正文、更新开关和旧记录存档。"
+    "Codex 批量删除已完成窗口仅处理未命名窗口，保留自定义名称；删除前再次核对状态与名称。"
   ],
-  "short_version": "v493",
-  "cache_name": "ck-panel-shell-v507-chat-v493-active-memory-reader",
-  "updated_at": "2027-01-01T11:12:09+08:00"
+  "short_version": "v494",
+  "cache_name": "ck-panel-shell-v508-chat-v494-codex-bulk-unnamed",
+  "updated_at": "2027-01-01T14:58:56+08:00"
 }

@@ -6,9 +6,9 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,new URL(
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const browser=await chromium.launch({args:['--no-sandbox','--disable-dev-shm-usage']});
  try{for(const width of [390,1440]){
   const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
-  await context.addInitScript(()=>{localStorage.setItem('ck_codex_access','fixture');localStorage.setItem('ck_codex_endpoint','https://codex.test/codex');localStorage.setItem('ck_codex_selected','run');for(const id of ['a','b','c','d','scheduled'])localStorage.setItem('ck_codex_seen_'+encodeURIComponent('https://codex.test/codex')+'_'+id,'1');});
+  await context.addInitScript(()=>{localStorage.setItem('ck_codex_access','fixture');localStorage.setItem('ck_codex_endpoint','https://codex.test/codex');localStorage.setItem('ck_claude_endpoint','https://codex.test/claude-tasks');localStorage.setItem('ck_codex_selected','run');for(const endpoint of ['https://codex.test/codex','https://codex.test/claude-tasks'])for(const id of ['a','b','c','d','named','renamed','scheduled'])localStorage.setItem('ck_codex_seen_'+encodeURIComponent(endpoint)+'_'+id,'1');});
   const page=await context.newPage(),errors=[],posts=[],reads=[];page.on('pageerror',e=>errors.push(e.message));
-  let rows=[['run','运行中','running'],['a','完成甲','completed'],['b','完成乙','completed'],['c','完成丙','completed'],['d','完成丁','completed'],['unread','未查看','completed'],['bad','异常','failed'],['scheduled','还有定时','completed'],['closed','已关闭','closed']].map(([id,title,status],i)=>({id,title,status,profile:'p',thread_id:id,seq:1,created:i+1,updated:100,error:id==='bad'?'失败':'',scheduled_count:id==='scheduled'?1:0}));
+  let rows=[['run','运行中','running'],['a','完成甲','completed'],['b','任务2','completed'],['c','任务 3','completed'],['d','任务4','completed'],['named','任务5项目','completed'],['renamed','任务6','completed'],['unread','任务7','completed'],['bad','任务8','failed'],['scheduled','任务9','completed'],['closed','任务10','closed']].map(([id,title,status],i)=>({id,title,status,profile:'p',thread_id:id,seq:1,created:i+1,updated:100,error:id==='bad'?'失败':'',scheduled_count:id==='scheduled'?1:0}));
   let failDelete='',records=[{id:'plain',kind:'agentMessage',text:'普通回复',created:1,data:{}}];
   const get=id=>rows.find(w=>w.id===id);
   await page.route('**/*',async route=>{
@@ -25,17 +25,26 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,new URL(
   const row=id=>page.locator('#cx-windows .cx-window[data-window-id="'+id+'"]');
   const remove=id=>page.getByRole('button',{name:'删除已完成窗口：'+get(id).title,exact:true});
   await page.goto('http://127.0.0.1:'+server.address().port+'/#codex-tasks');await page.getByText('普通回复',{exact:true}).waitFor();await menu();
-  assert.equal(await page.locator('.cx-delete-archived').count(),4);
+  assert.equal(await page.locator('.cx-delete-archived').count(),6);
+  assert.equal(await page.locator('#cx-delete-completed').textContent(),'删除已完成的未命名窗口');
   await remove('a').click();await page.locator('dialog[open]').getByRole('button',{name:'取消',exact:true}).click();assert.deepEqual(posts,[]);
   const beforeReads=reads.length;await remove('a').click();await confirm();await row('a').waitFor({state:'detached'});await page.getByText('已删除 1 个完成窗口',{exact:true}).waitFor();assert.equal(await page.locator('#cx-window-title').textContent(),'运行中');assert(!reads.slice(beforeReads).includes('a'));assert.equal(await page.evaluate(()=>localStorage.getItem('ck_codex_selected')),'run');
-  failDelete='b';await page.locator('#cx-delete-completed').click();get('c').status='running';get('c').seq++;
-  await confirm();await page.getByText(/已删除 1 个完成窗口；1 个状态已变化.*1 个未删除/).waitFor();assert(get('b')&&get('c')&&!get('d'));assert(await row('b').isVisible());assert(!posts.includes('/codex/threads/c/delete'));assert(!posts.includes('/codex/threads/unread/delete'));assert(!posts.includes('/codex/threads/scheduled/delete'));assert(!posts.includes('/codex/threads/bad/delete'));assert(!posts.includes('/codex/threads/closed/delete'));
+  failDelete='b';await page.locator('#cx-delete-completed').click();get('c').status='running';get('c').seq++;get('renamed').title='手动保留';
+  await confirm();await page.getByText(/已删除 1 个完成窗口；2 个状态或名称已变化.*1 个未删除/).waitFor();assert(get('b')&&get('c')&&get('named')&&get('renamed')&&!get('d'));assert(await row('b').isVisible());for(const id of ['c','named','renamed','unread','scheduled','bad','closed'])assert(!posts.includes('/codex/threads/'+id+'/delete'),id+' must be preserved');
   failDelete='';await remove('b').click();await confirm();await page.getByText('已删除 1 个完成窗口',{exact:true}).waitFor();
-  for(const id of ['e','f'])rows.push({id,title:'完成'+id,status:'completed',profile:'p',seq:1,created:20,updated:1,scheduled_count:0});
+  assert(await page.locator('#cx-delete-completed').isHidden());assert(await row('named').isVisible());assert(await row('renamed').isVisible());
+  for(const [id,title] of [['e',''],['f',' 任务 11 ']])rows.push({id,title,status:'completed',profile:'p',seq:1,created:20,updated:1,scheduled_count:0});
   await page.evaluate(()=>{for(const id of ['e','f'])localStorage.setItem('ck_codex_seen_'+encodeURIComponent('https://codex.test/codex')+'_'+id,'1');});await sync();await row('e').click();await menu();assert.equal(await row('e').getAttribute('aria-current'),'page');assert.equal(await page.locator('.cx-task-notice[aria-current=page]').count(),0);
-  await page.locator('#cx-delete-completed').click();await confirm();await page.getByText('已删除 2 个完成窗口',{exact:true}).waitFor();assert(!get('e')&&!get('f'));assert.equal(await page.locator('#cx-window-title').textContent(),'运行中');assert.equal(await page.locator('.cx-task-notice[aria-current=page]').getAttribute('data-window-id'),'run');assert.equal(await page.evaluate(()=>localStorage.getItem('ck_codex_selected')),'run');
+  await page.locator('#cx-search').fill('任务 11');assert.equal(await page.locator('#cx-windows .cx-window').count(),1);
+  await page.locator('#cx-delete-completed').click();await confirm();await page.getByText('已删除 2 个完成窗口',{exact:true}).waitFor();assert(!get('e')&&!get('f')&&get('named')&&get('renamed'));assert.equal(await page.locator('#cx-window-title').textContent(),'运行中');assert.equal(await page.locator('.cx-task-notice[aria-current=page]').getAttribute('data-window-id'),'run');assert.equal(await page.evaluate(()=>localStorage.getItem('ck_codex_selected')),'run');await page.locator('#cx-search').fill('');
+  console.log(width+': archive deletion scope and rename protection PASS');
+  // The shared UI keeps Claude's existing completed-window batch scope.
+  const choose=async name=>{if(width<=640&&await page.locator('#cx-body').evaluate(el=>el.classList.contains('cx-sidebar-open')))await page.locator('#cx-window-toggle').click();await page.locator('#cx-engine').click();await page.locator('dialog.cx-picker[open]').getByRole('button',{name:name==='claude'?'Claude Code · 国内 VPS':'Codex · 美国 VPS',exact:true}).click();await page.waitForFunction(label=>document.getElementById('cx-engine').getAttribute('aria-label')==='执行引擎：'+label,name==='claude'?'Claude Code':'Codex');};
+  await choose('claude');await menu();await page.locator('#cx-delete-completed').waitFor();assert.equal(await page.locator('#cx-delete-completed').textContent(),'删除全部已完成窗口');await page.locator('#cx-delete-completed').click();assert((await page.locator('dialog[open]').innerText()).includes('2 个已收纳的完成窗口'));await page.locator('dialog[open]').getByRole('button',{name:'取消',exact:true}).click();assert(!posts.some(p=>p.startsWith('/claude-tasks/')));
+  await choose('codex');await menu();assert(await page.locator('#cx-delete-completed').isHidden());assert(get('named')&&get('renamed'));assert.deepEqual(errors,[]);console.log(width+': Claude batch scope and Codex switching PASS');
+  if(process.env.CX_TEST_ARCHIVE_ONLY==='1'){await context.close();continue;}
   // Exercise real message rendering and hit testing where cards overlap the task rail.
-  if(width<=640)await page.locator('#cx-window-title').click();
+  if(width<=640&&await page.locator('#cx-body').evaluate(el=>el.classList.contains('cx-sidebar-open')))await page.locator('#cx-window-toggle').click();
   for(let i=0;i<28;i++)rows.push({id:'extra'+i,title:'任务'+i,status:'running',profile:'p',seq:1,created:30+i,updated:1});
   records=[{id:'user',kind:'userMessage',text:'这是用户发送的信息，需要保持可见。',created:1,data:{}},{id:'native-question',kind:'resolved',text:'',created:1,data:{method:'item/tool/requestUserInput',params:{questions:[{id:'q',question:'请选择处理方式',options:[{label:'继续',description:'保留已有结果'}]}]}}},{id:'text-question',kind:'agentMessage',text:'请选择一个方案？\nA. 第一种处理\nB. 第二种处理',created:1,data:{}},{id:'plain-after',kind:'agentMessage',text:'普通执行输出仍在浮动窗口下方。\n'.repeat(12),created:1,data:{}}];get('run').seq++;
   await page.evaluate(()=>document.getElementById('cx-refresh').click());await page.locator('[data-item-id=user]').waitFor();
@@ -50,6 +59,6 @@ const server=http.createServer((req,res)=>{const file=path.resolve(root,new URL(
   await page.evaluate(()=>document.body.classList.add('dark'));await page.screenshot({path:out+'/priority-pending-'+width+'-dark.png'});
   await menu();assert(await page.locator('#cx-tab-api').evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+10,r.y+10));}));
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
-  console.log(width+': direct delete/cancel, batch scope, partial failure, changed status skip, current selection cleanup, user/native/text question priority, ordinary output and menu layering PASS');await context.close();
+  console.log(width+': named single delete/cancel, unnamed-only batch, partial failure, status/rename skip, named-only button hidden, empty/default names, search-independent scope, current selection cleanup and layering PASS');await context.close();
  }}finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
