@@ -10,6 +10,7 @@ function mountCodexProviders(root, host) {
   }
   const paths = {
     plus: 'M5 12h14M12 5v14',
+    back: 'm15 6-6 6 6 6',
     down: 'm6 9 6 6 6-6',
     search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
     paste: 'M9 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zM9 12h6m-6 4h4',
@@ -38,7 +39,7 @@ function mountCodexProviders(root, host) {
   const search = $('#cp-search'), status = $('.cp-status'), form = $('form')
   const confirmDialog = $('dialog'), current = () => profiles.find(item => item.id === selected)
   const resolve = host.resolveEndpoint || globalThis.resolveCodexEndpoint
-  let profiles = host.profiles, selected = null, busy = false, epoch = 0
+  let profiles = host.profiles, selected = null, page = 'saved', busy = false, epoch = 0
   let initial, locked = false, disposed = false
   const sameAddress = () => current() && resolve(current().address).address === resolve(address.value).address
   const canKeep = () => current()?.configured && sameAddress()
@@ -77,11 +78,9 @@ function mountCodexProviders(root, host) {
   }
   for (const button of all('[data-paste]')) {
     const field = $('#cp-' + button.dataset.paste)
-    const manual = '请在输入框内长按粘贴，或按 Ctrl / ⌘ + V'
+    const manual = '请长按输入框粘贴，或点入输入框后按 Ctrl / ⌘ + V'
     button.onclick = async () => {
       const at = epoch
-      field.focus()
-      field.select()
       try {
         const value = (await navigator.clipboard.readText()).trim()
         if (disposed || at !== epoch || busy || locked) return
@@ -91,12 +90,8 @@ function mountCodexProviders(root, host) {
         }
         field.value = value
         field.dispatchEvent(new Event('input', { bubbles: true }))
-        field.focus()
-        if (field.type === 'text') field.setSelectionRange(value.length, value.length)
       } catch {
         if (!disposed && at === epoch && !busy && !locked) {
-          field.focus()
-          field.select()
           note(field, manual)
         }
       }
@@ -131,7 +126,7 @@ function mountCodexProviders(root, host) {
   let optionIndex = -1
   function hideModels() {
     models.hidden = true
-    model.removeAttribute('aria-activedescendant')
+    for (const el of [models, model]) el.removeAttribute('aria-activedescendant')
     for (const el of [model, picker]) el.setAttribute('aria-expanded', 'false')
   }
   function highlight(index) {
@@ -139,7 +134,8 @@ function mountCodexProviders(root, host) {
     optionIndex = (index + count) % count
     Array.from(models.children).forEach((el, i) => el.setAttribute('aria-selected', String(i === optionIndex)))
     const option = models.children[optionIndex]
-    model.setAttribute('aria-activedescendant', option.id)
+    const owner = document.activeElement === model ? model : models
+    owner.setAttribute('aria-activedescendant', option.id)
     option.scrollIntoView({ block: 'nearest' })
   }
   function showModels() {
@@ -153,13 +149,13 @@ function mountCodexProviders(root, host) {
       option.onclick = () => {
         model.value = item
         model.dispatchEvent(new Event('input', { bubbles: true }))
-        model.focus()
+        if (document.activeElement === models) picker.focus({ preventScroll: true })
         hideModels()
       }
       models.append(option)
     })
-    model.focus()
     models.hidden = false
+    if (document.activeElement !== model) models.focus({ preventScroll: true })
     for (const el of [model, picker]) el.setAttribute('aria-expanded', 'true')
     highlight(Math.max(0, choices.indexOf(model.value)))
   }
@@ -168,7 +164,7 @@ function mountCodexProviders(root, host) {
     if (!refresh && !models.hidden) return hideModels()
     if (host.loadModels) {
       const at = epoch, result = resolve(address.value)
-      if (result.error) { showEndpoint(true); address.focus(); return }
+      if (result.error) { showEndpoint(true); revealError(address); return }
       modelLoading = true
       picker.disabled = true
       if (refreshModels) refreshModels.disabled = true
@@ -192,16 +188,18 @@ function mountCodexProviders(root, host) {
   picker.onclick = () => pickModels()
   if (refreshModels) refreshModels.onclick = () => pickModels(true)
   model.oninput = hideModels
-  model.onkeydown = event => {
+  model.onkeydown = models.onkeydown = event => {
     if (event.isComposing) return
     if (['ArrowUp', 'ArrowDown'].includes(event.key)) {
       event.preventDefault()
       if (models.hidden) pickModels()
       else highlight(optionIndex + (event.key === 'ArrowUp' ? -1 : 1))
-    } else if (!models.hidden && ['Escape', 'Enter'].includes(event.key)) {
+    } else if (!models.hidden && (['Escape', 'Enter'].includes(event.key) ||
+               (event.currentTarget === models && event.key === ' '))) {
       event.preventDefault()
       event.stopPropagation()
-      if (event.key === 'Enter') models.children[optionIndex].click()
+      if (event.key !== 'Escape') models.children[optionIndex].click()
+      else if (event.currentTarget === models) picker.focus({ preventScroll: true })
       hideModels()
     }
   }
@@ -213,26 +211,13 @@ function mountCodexProviders(root, host) {
   }
   root.addEventListener('pointerdown', outsidePicker)
 
-  const toggle = $('.cp-toggle')
-  function expand(open) {
-    toggle.setAttribute('aria-expanded', String(open))
-    if (open) search.hidden = false
-    $('[data-find]').setAttribute('aria-expanded', String(!search.hidden))
-  }
-  toggle.onclick = () => expand(toggle.getAttribute('aria-expanded') !== 'true')
-  $('[data-find]').onclick = () => {
-    search.hidden = !search.hidden
-    $('[data-find]').setAttribute('aria-expanded', String(!search.hidden))
-    if (search.hidden) {
-      search.value = ''
-      renderList()
-    } else search.focus()
-  }
+  const saved = $('.cp-toggle'), add = $('[data-new]')
+  const library = $('#cp-library'), editor = $('.cp-editor'), title = $('#cp-title')
+  saved.onclick = () => switchTo('saved')
+  add.onclick = () => switchTo('new')
   function renderList() {
     const list = $('.cp-list')
     list.replaceChildren()
-    all('[data-count]').forEach(el => { el.textContent = profiles.length })
-    $('[data-new]').setAttribute('aria-current', String(selected === null))
     const query = search.value.trim().toLowerCase()
     profiles.forEach((item, i) => {
       if (![item.name, item.address].some(value => value.toLowerCase().includes(query))) return
@@ -240,7 +225,6 @@ function mountCodexProviders(root, host) {
       row.type = 'button'
       row.className = 'cp-row'
       row.disabled = busy || locked
-      row.setAttribute('aria-current', String(item.id === selected))
       const stamp = create('span', '')
       stamp.className = 'cp-stamp cp-tone-' + (i % 3)
       stamp.append(icon(['mountain', 'wave', 'star'][i % 3]))
@@ -248,7 +232,7 @@ function mountCodexProviders(root, host) {
       row.append(stamp, name, create('small', item.address.replace(/^https?:\/\//, '')))
       row.title = item.name + ' · ' + item.address
       if (item.active) row.append(create('em', host.activeLabel || '使用中'))
-      row.onclick = () => switchTo(item.id)
+      row.onclick = () => switchTo('edit', item.id)
       list.append(row)
     })
     if (!list.childElementCount) list.append(create('p', query ? '没有匹配的供应商' : '暂无已保存的供应商'))
@@ -256,8 +240,8 @@ function mountCodexProviders(root, host) {
   search.oninput = renderList
   search.onkeydown = event => {
     if (event.key === 'Escape' && !search.value) {
-      if (toggle.offsetWidth) { expand(false); toggle.focus() }
-      else { $('[data-find]').click(); $('[data-find]').focus() }
+      event.stopPropagation()
+      saved.focus()
     }
   }
   const submit = $('button[type=submit]'), reset = $('[data-reset]')
@@ -271,15 +255,28 @@ function mountCodexProviders(root, host) {
     submit.textContent = item ? '保存修改' : '保存供应商'
     reportDirty()
   }
-  function open(id, focus = true) {
+  function focusPage() {
+    const target = page === 'saved' ? saved : title
+    target.focus({ preventScroll: true })
+    $('.cp-rail').scrollIntoView({ block: 'nearest' })
+  }
+  function open(next, id = null, focus = true) {
     epoch++
-    selected = id
+    page = next
+    selected = page === 'edit' ? id : null
     const item = current()
-    search.value = ''
-    expand(false)
     hideModels()
-    renderList()
-    $('#cp-title').textContent = item ? '编辑供应商' : '新增供应商'
+    library.hidden = page !== 'saved'
+    editor.hidden = page === 'saved'
+    $('.cp-form').disabled = editor.hidden || busy || locked
+    saved.setAttribute('aria-current', page === 'new' ? 'false' : 'page')
+    add.setAttribute('aria-current', page === 'new' ? 'page' : 'false')
+    $('[data-count]').textContent = profiles.length
+    $('[data-back]').hidden = page !== 'edit'
+    if (page === 'edit') saved.setAttribute('aria-label', '返回已保存的供应商')
+    else saved.removeAttribute('aria-label')
+    if (!library.hidden) renderList()
+    title.textContent = page === 'saved' ? '' : item ? '编辑供应商' : '新增供应商'
     $('[data-active]').hidden = !item?.active
     label.value = item?.name || ''
     model.value = item?.model || ''
@@ -294,12 +291,9 @@ function mountCodexProviders(root, host) {
     showEndpoint()
     syncActions()
     host.onSelect?.(item)
-    if (focus) {
-      address.focus({ preventScroll: true })
-      $('#cp-title').scrollIntoView({ block: 'nearest' })
-    }
+    if (focus) focusPage()
   }
-  function ask(title, detail, action, onConfirm) {
+  function ask(trigger, title, detail, action, onConfirm) {
     epoch++
     $('#cp-confirm-title').textContent = title
     $('#cp-confirm-text').textContent = detail
@@ -309,18 +303,19 @@ function mountCodexProviders(root, host) {
       onConfirm()
     }
     $('[data-cancel]').onclick = () => confirmDialog.close()
+    // Native dialogs restore focus to their opener, including on cancellation.
+    trigger.focus({ preventScroll: true })
     confirmDialog.showModal()
   }
-  function switchTo(id) {
-    if (busy || locked) return
-    if (id === selected) {
-      expand(false)
-      address.focus()
-    } else if (changed()) ask('放弃未保存的修改？', '切换后，当前填写的内容会清空。', '放弃并切换', () => open(id))
-    else open(id)
+  function switchTo(next, id = null) {
+    if (disposed || busy || locked || confirmDialog.open) return
+    if (next === page && id === selected) return focusPage()
+    if (changed()) {
+      const trigger = next === 'new' ? add : saved
+      ask(trigger, '放弃未保存的修改？', '切换后，当前填写的内容会清空。', '放弃并切换', () => open(next, id))
+    } else open(next, id)
   }
-  $('[data-new]').onclick = () => switchTo(null)
-  reset.onclick = () => ask('重置表单？', '本次修改将被清空。', '重置', () => open(selected))
+  reset.onclick = () => ask(reset, '重置表单？', '本次修改将被清空。', '重置', () => open(page, selected))
   form.oninput = event => {
     epoch++
     if (locked) return
@@ -346,9 +341,9 @@ function mountCodexProviders(root, host) {
   function setBusy(value) {
     busy = value
     form.setAttribute('aria-busy', String(busy))
-    $('.cp-form').disabled = busy || locked
+    $('.cp-form').disabled = busy || locked || editor.hidden
     use.disabled = busy || locked
-    for (const el of all('.cp-row,[data-new]')) el.disabled = busy || locked
+    for (const el of all('.cp-row,.cp-toggle,[data-new]')) el.disabled = busy || locked
     host.onBusy?.(busy || locked)
   }
 
@@ -372,34 +367,37 @@ function mountCodexProviders(root, host) {
         return
       }
       profiles = result.profiles
-      open(operation === 'remove' ? null : result.id, false)
+      open(operation === 'remove' ? 'saved' : 'edit', result.id, false)
       notify({ save: '已保存供应商 · 下次任务生效', remove: '已删除供应商', use: host.useMessage || '已设为当前供应商' }[operation])
-      $('#cp-title').focus()
     } catch {
       if (!disposed) holdForReview(false)
+      return
     } finally {
       if (!disposed) setBusy(false)
     }
+    if (!disposed) focusPage()
   }
   remove.onclick = () => {
     if (!current() || current().active) return
-    ask('删除供应商？', '确认删除“' + current().name + '”及其配置？此操作无法撤销。', '删除',
+    ask(remove, '删除供应商？', '确认删除“' + current().name + '”及其配置？此操作无法撤销。', '删除',
       () => change('remove', { id: selected }))
   }
   use.onclick = () => {
     if (current() && !current().active && !changed()) change('use', { id: selected })
   }
+  function revealError(field) {
+    field.closest('.cp-field').scrollIntoView({ block: 'nearest' })
+  }
   form.onsubmit = event => {
     event.preventDefault()
-    if (busy || locked || submit.disabled) return
+    if (editor.hidden || busy || locked || submit.disabled) return
     const result = resolve(address.value)
     showEndpoint(true)
     const replace = !!entry.value.trim()
     const missing = !replace && entry.required
     note(entry, missing ? '请粘贴或输入 API 密钥' : '', missing)
     if (result.error || missing) {
-      const firstInvalid = result.error ? address : entry
-      firstInvalid.focus()
+      revealError(result.error ? address : entry)
       return
     }
     change('save', {
@@ -413,7 +411,7 @@ function mountCodexProviders(root, host) {
     syncActions()
   }
   window.addEventListener('pagehide', clearInput)
-  open(null, false)
+  open('saved', null, false)
   const dispose = () => {
     if (disposed) return
     disposed = true
@@ -422,7 +420,7 @@ function mountCodexProviders(root, host) {
     clearInput()
     root.replaceChildren()
   }
-  dispose.openNew = () => switchTo(null)
+  dispose.openNew = () => switchTo('new')
   dispose.clearEntry = clearInput
   dispose.isBusy = () => busy
   dispose.isLocked = () => locked
@@ -432,6 +430,91 @@ function mountCodexProviders(root, host) {
 // Static reviewed markup from P; no demo records or runtime HTML.
 function createCodexProvidersPanel() {
   const template = document.createElement("template")
-  template.innerHTML = "<section class=\"cx-providers\" aria-label=\"API 供应商管理\">\n  <div class=\"cp-layout\">\n    <aside class=\"cp-rail\" aria-label=\"供应商列表\">\n      <button type=\"button\" class=\"cp-new\" data-new><i data-icon=\"plus\"></i>新增供应商</button>\n      <button type=\"button\" class=\"cp-toggle\" aria-expanded=\"false\" aria-controls=\"cp-library\">\n        已保存 <span data-count></span><i data-icon=\"down\"></i>\n      </button>\n      <div id=\"cp-library\">\n        <div class=\"cp-caption\">\n          <h3>已保存 <span data-count></span></h3>\n          <button type=\"button\" class=\"cp-icon\" data-find aria-label=\"搜索供应商\" aria-expanded=\"false\" aria-controls=\"cp-search\"><i data-icon=\"search\"></i></button>\n        </div>\n        <input id=\"cp-search\" type=\"search\" aria-label=\"搜索名称或地址\" placeholder=\"搜索名称或地址\" autocomplete=\"off\" hidden>\n        <div class=\"cp-list\"></div>\n      </div>\n    </aside>\n    <section class=\"cp-editor\">\n      <header class=\"cp-heading\">\n        <h2 id=\"cp-title\" tabindex=\"-1\">新增供应商</h2>\n        <span data-active hidden>新窗口默认</span>\n        <svg class=\"cp-routes\" viewBox=\"0 0 112 40\" aria-hidden=\"true\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\">\n          <path d=\"M5 20H106M5 5h25c14 0 11 15 25 15s11 15 25 15h26M5 35h25c14 0 11-15 25-15s11-15 25-15h26\"/>\n          <g fill=\"var(--ck-surface)\">\n            <circle cx=\"5\" cy=\"5\" r=\"3.2\"/><circle cx=\"5\" cy=\"35\" r=\"3.2\"/><circle cx=\"106\" cy=\"20\" r=\"3.2\"/>\n          </g>\n          <g fill=\"currentColor\"><circle cx=\"5\" cy=\"20\" r=\"3\"/><circle cx=\"106\" cy=\"5\" r=\"3\"/><circle cx=\"106\" cy=\"35\" r=\"3\"/></g>\n          <circle cx=\"55\" cy=\"20\" r=\"6\" fill=\"var(--ck-surface)\" stroke=\"var(--ck-accent-strong)\" stroke-width=\"2.5\"/>\n        </svg>\n      </header>\n      <p class=\"cp-status\" role=\"status\" hidden></p>\n      <form autocomplete=\"off\" novalidate aria-labelledby=\"cp-title\">\n        <fieldset class=\"cp-form\">\n          <div class=\"cp-field\">\n            <label for=\"cp-address\">API 地址</label>\n            <div class=\"cp-entry\">\n              <i data-icon=\"globe\"></i>\n              <input id=\"cp-address\" type=\"url\" inputmode=\"url\" placeholder=\"https://api.example.com\" autocomplete=\"off\" spellcheck=\"false\" autocapitalize=\"none\" autocorrect=\"off\" aria-describedby=\"cp-preview cp-address-note\" required>\n              <button type=\"button\" data-paste=\"address\" aria-label=\"粘贴 API 地址\"><i data-icon=\"paste\"></i>粘贴</button>\n            </div>\n            <div id=\"cp-preview\" aria-live=\"polite\"></div>\n            <small role=\"status\" id=\"cp-address-note\" hidden></small>\n          </div>\n          <div class=\"cp-field\">\n            <label for=\"cp-entry\">API 密钥 <span data-saved hidden>已设置，留空保留原值</span></label>\n            <div class=\"cp-entry\">\n              <i data-icon=\"key\"></i>\n              <input id=\"cp-entry\" type=\"text\" maxlength=\"8192\" placeholder=\"粘贴或输入密钥\" autocomplete=\"off\" spellcheck=\"false\" autocapitalize=\"none\" autocorrect=\"off\" translate=\"no\" aria-describedby=\"cp-entry-note\" required>\n              <button type=\"button\" data-paste=\"entry\" aria-label=\"粘贴 API 密钥\"><i data-icon=\"paste\"></i>粘贴</button>\n            </div>\n            <small role=\"status\" id=\"cp-entry-note\" hidden></small>\n          </div>\n          <div class=\"cp-pair\">\n            <div class=\"cp-field\">\n              <label for=\"cp-name\">供应商名称 <span>选填</span></label>\n              <input id=\"cp-name\" type=\"text\" maxlength=\"80\" placeholder=\"默认使用域名\" autocomplete=\"off\">\n            </div>\n            <div class=\"cp-field\">\n              <label for=\"cp-model\">模型</label>\n              <div class=\"cp-model-box\">\n                <input id=\"cp-model\" type=\"text\" maxlength=\"160\" placeholder=\"沿用当前\" autocomplete=\"off\" autocapitalize=\"none\" spellcheck=\"false\" role=\"combobox\" aria-autocomplete=\"list\" aria-expanded=\"false\" aria-controls=\"cp-models\">\n                <button type=\"button\" class=\"cp-icon\" data-pick aria-label=\"选择模型\" aria-controls=\"cp-models\" aria-expanded=\"false\"><i data-icon=\"down\"></i></button>\n                <div id=\"cp-models\" role=\"listbox\" aria-label=\"可选模型\" hidden></div>\n              </div>\n              <button type=\"button\" data-refresh-models>刷新模型列表</button>\n            </div>\n          </div>\n          <fieldset class=\"cp-effort\">\n            <legend>推理强度</legend>\n            <div class=\"cp-levels\"></div>\n          </fieldset>\n          <footer class=\"cp-actions\">\n            <button type=\"button\" data-remove hidden><i data-icon=\"trash\"></i>删除</button>\n            <button type=\"button\" data-reset>重置</button>\n            <button type=\"submit\" class=\"cp-primary\">保存供应商</button>\n          </footer>\n        </fieldset>\n      </form>\n      <button type=\"button\" data-use hidden>设为新窗口默认供应商</button>\n      <div data-provider-extras></div>\n    </section>\n  </div>\n  <dialog aria-labelledby=\"cp-confirm-title\" aria-describedby=\"cp-confirm-text\">\n    <h3 id=\"cp-confirm-title\"></h3>\n    <p id=\"cp-confirm-text\"></p>\n    <div><button type=\"button\" data-cancel autofocus>取消</button><button type=\"button\" data-confirm></button></div>\n  </dialog>\n</section>\n"
+  template.innerHTML = `<section class="cx-providers" aria-label="API 供应商管理">
+  <div class="cp-layout">
+    <nav class="cp-rail" aria-label="供应商页面">
+      <button type="button" class="cp-toggle" aria-controls="cp-library" aria-current="page">
+        <span data-back hidden><i data-icon="back"></i></span>已保存 <span data-count></span>
+      </button>
+      <button type="button" class="cp-new" data-new aria-controls="cp-editor" aria-current="false"><i data-icon="plus"></i>新增供应商</button>
+    </nav>
+    <p class="cp-status" role="status" hidden></p>
+    <section id="cp-library" aria-label="已保存的供应商">
+      <div class="cp-search-box">
+        <i data-icon="search"></i>
+        <input id="cp-search" type="search" aria-label="搜索名称或地址" placeholder="搜索名称或地址" autocomplete="off">
+      </div>
+      <div class="cp-list"></div>
+    </section>
+    <section class="cp-editor" id="cp-editor" aria-labelledby="cp-title" hidden>
+      <header class="cp-heading">
+        <h2 id="cp-title" tabindex="-1"></h2>
+        <span data-active hidden>新窗口默认</span>
+        <svg class="cp-routes" viewBox="0 0 112 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M5 20H106M5 5h25c14 0 11 15 25 15s11 15 25 15h26M5 35h25c14 0 11-15 25-15s11-15 25-15h26"/>
+          <g fill="var(--ck-surface)">
+            <circle cx="5" cy="5" r="3.2"/><circle cx="5" cy="35" r="3.2"/><circle cx="106" cy="20" r="3.2"/>
+          </g>
+          <g fill="currentColor"><circle cx="5" cy="20" r="3"/><circle cx="106" cy="5" r="3"/><circle cx="106" cy="35" r="3"/></g>
+          <circle cx="55" cy="20" r="6" fill="var(--ck-surface)" stroke="var(--ck-accent-strong)" stroke-width="2.5"/>
+        </svg>
+      </header>
+      <form autocomplete="off" novalidate aria-labelledby="cp-title">
+        <fieldset class="cp-form">
+          <div class="cp-field">
+            <label for="cp-address">API 地址</label>
+            <div class="cp-entry">
+              <i data-icon="globe"></i>
+              <input id="cp-address" type="url" inputmode="url" placeholder="https://api.example.com" autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off" aria-describedby="cp-preview cp-address-note" required>
+              <button type="button" data-paste="address" aria-label="粘贴 API 地址"><i data-icon="paste"></i>粘贴</button>
+            </div>
+            <div id="cp-preview" aria-live="polite"></div>
+            <small role="status" id="cp-address-note" hidden></small>
+          </div>
+          <div class="cp-field">
+            <label for="cp-entry">API 密钥 <span data-saved hidden>已设置，留空保留原值</span></label>
+            <div class="cp-entry">
+              <i data-icon="key"></i>
+              <input id="cp-entry" type="text" maxlength="8192" placeholder="粘贴或输入密钥" autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off" translate="no" aria-describedby="cp-entry-note" required>
+              <button type="button" data-paste="entry" aria-label="粘贴 API 密钥"><i data-icon="paste"></i>粘贴</button>
+            </div>
+            <small role="status" id="cp-entry-note" hidden></small>
+          </div>
+          <div class="cp-pair">
+            <div class="cp-field">
+              <label for="cp-name">供应商名称 <span>选填</span></label>
+              <input id="cp-name" type="text" maxlength="80" placeholder="默认使用域名" autocomplete="off">
+            </div>
+            <div class="cp-field">
+              <label for="cp-model">模型</label>
+              <div class="cp-model-box">
+                <input id="cp-model" type="text" maxlength="160" placeholder="沿用当前" autocomplete="off" autocapitalize="none" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cp-models">
+                <button type="button" class="cp-icon" data-pick aria-label="选择模型" aria-haspopup="listbox" aria-controls="cp-models" aria-expanded="false"><i data-icon="down"></i></button>
+                <div id="cp-models" role="listbox" tabindex="-1" aria-label="可选模型" hidden></div>
+              </div>
+              <button type="button" data-refresh-models>刷新模型列表</button>
+            </div>
+          </div>
+          <fieldset class="cp-effort">
+            <legend>推理强度</legend>
+            <div class="cp-levels"></div>
+          </fieldset>
+          <footer class="cp-actions">
+            <button type="button" data-remove hidden><i data-icon="trash"></i>删除</button>
+            <button type="button" data-reset>重置</button>
+            <button type="submit" class="cp-primary">保存供应商</button>
+          </footer>
+        </fieldset>
+      </form>
+      <button type="button" data-use hidden>设为新窗口默认供应商</button>
+      <div data-provider-extras></div>
+    </section>
+  </div>
+  <dialog aria-labelledby="cp-confirm-title" aria-describedby="cp-confirm-text">
+    <h3 id="cp-confirm-title"></h3>
+    <p id="cp-confirm-text"></p>
+    <div><button type="button" data-cancel autofocus>取消</button><button type="button" data-confirm></button></div>
+  </dialog>
+</section>`
   return template.content.firstElementChild
 }

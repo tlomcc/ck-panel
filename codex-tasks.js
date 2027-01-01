@@ -775,7 +775,7 @@
       try{config=await request('/config');await CKCodexStorage.save(access);$('access').value='';showTab(tab);await refresh(true);}catch(error){message(error.message,true);}
     };
     $('reconnect').onclick=function(){$('login').hidden=false;$('info').hidden=true;$('endpoint').value=endpoint;$('access').focus();};
-    $('add-profile').onclick=function(){if(config.shared_providers)return switchEngine('codex','api');if(!providerPanel)renderApi();if(providerPanel)providerPanel.openNew();};
+    $('add-profile').onclick=async function(){if(config.shared_providers)await switchEngine('codex','api');if(engine!=='codex'||!config||config.shared_providers)return;if(!providerPanel)renderApi();if(providerPanel)providerPanel.openNew();};
     var notice=button('',jumpToWaiting,'cx-question-notice');notice.id='cx-question-notice';notice.hidden=true;$('message').after(notice);
     var jump=node('div','cx-question-nav');jump.id='cx-question-nav';jump.hidden=true;
     jump.append(node('span'),button('上一处',function(){jumpQuestion(-1);}),button('回到提问',function(){jumpQuestion(0);}),button('下一处',function(){jumpQuestion(1);}));$('feed-area').after(jump);
