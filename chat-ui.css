@@ -306,7 +306,15 @@ body.chat-active #chat-side-worldbook .chat-worldbook-footer .chat-cache-save-bt
 body.chat-active #chat-side-worldbook :is(input,textarea,select,button):focus-visible{outline:2px solid #8eb68e!important;outline-offset:2px!important}
 body.dark.chat-active #chat-side-worldbook{--book-paper:var(--ck-surface);--book-tint:var(--ck-surface-soft);--book-line:var(--ck-line);--book-ink:var(--ck-text);--book-muted:var(--ck-muted)}
 
-/* The launch mark uses the same colors on both canvases. */
+/* Match the installed splash. Keep the loading text readable even in dark mode. */
+body.chat-active #loading-wrap{
+  color-scheme:only light;
+  --ck-bg:#fff;
+  --ck-text:#203047;
+  --ck-muted:#56697e;
+  --ck-line:#dae3ea;
+  --ck-accent:#376674;
+}
 body.chat-active #loading-wrap{inset:0!important;transform:none!important;width:100%!important;height:100%!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;padding:28px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:var(--ck-bg)!important;z-index:20000!important}
 body.chat-active #loading-wrap .startup-icon{width:104px!important;height:104px!important;border-radius:26px!important;box-shadow:none!important;overflow:hidden;animation:none!important}
 body.chat-active #loading-wrap .startup-name{font:700 28px/1.3 var(--ck-font-display)!important;letter-spacing:.08em!important;margin-top:20px!important;color:var(--ck-text)!important}
@@ -319,6 +327,8 @@ body.dark.chat-active #loading-wrap .startup-name{color:var(--ck-text)!important
 body.dark.chat-active #loading-wrap :is(.startup-subtitle,.loading-text){color:var(--ck-muted)!important}
 body.dark.chat-active #loading-wrap .loading-bar{background:var(--ck-line)!important}
 body.dark.chat-active #loading-wrap .loading-bar-inner{background:var(--ck-accent)!important}
+/* Do not fade a still-visible crab through the dark chat surface. */
+body.dark.chat-active #loading-wrap.done{transition:none!important}
 @media(prefers-reduced-motion:reduce){body.chat-active #loading-wrap.done{transition:none!important}}
 
 /* A magnifier leads a compact, useful search notebook. */

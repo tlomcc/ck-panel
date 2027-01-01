@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v490-android-splash';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v491-launch-white';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -731,7 +731,12 @@ function setLoading(pct,msg){
 }
 function hideLoadingSoon(delay){
   var wrap=document.getElementById('loading-wrap');
-  if(wrap)setTimeout(function(){wrap.classList.add('done')},delay||120);
+  if(wrap)setTimeout(function(){
+    wrap.classList.add('done');
+    document.documentElement.classList.remove('ck-starting');
+    var themeColor=document.querySelector('meta[name="theme-color"]');
+    if(themeColor)themeColor.content=document.body.classList.contains('dark')?getComputedStyle(document.documentElement).getPropertyValue('--ck-bg').trim():'#f7f7f7';
+  },delay||120);
 }
 function shortText(s,n){
   s=(s||'').replace(/\s+/g,' ').trim();

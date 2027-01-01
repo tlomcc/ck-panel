@@ -37,13 +37,18 @@ function contrast(fg,bg){
     await page.evaluate(()=>localStorage.removeItem('themePalette'));
     let resume;
     const paused=new Promise(resolve=>{resume=resolve});
-    await page.route('**/script-extra.js*',async route=>{await paused;await route.fallback()});
+    await page.route('**/script.js*',async route=>{await paused;await route.fallback()});
     await page.reload({waitUntil:'commit'});
     try{
       await page.waitForSelector('html.dark body.dark #loading-wrap',{state:'attached',timeout:5000});
-      assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#111821');
+      assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#ffffff');
+      assert.equal(await page.locator('#loading-wrap').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
+      assert.equal(await page.locator('html.ck-starting').count(),1);
     }finally{resume()}
     await ready();
+    await page.waitForFunction(()=>typeof toggleTheme==='function');
+    assert.equal(await page.locator('html.ck-starting').count(),0);
+    assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#111821');
     await page.evaluate(()=>{ckConfirmDialog('确认操作？',{danger:true})});
     for(const selector of ['.chat-bubble.assistant','.chat-bubble.user','#chat-send-btn','#ck-action-confirm']){
       const pair=await page.locator(selector).first().evaluate(el=>{
@@ -57,6 +62,6 @@ function contrast(fg,bg){
     await ready();
     assert.equal(await page.locator('html.dark, body.dark').count(),0);
     assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#f7f7f7');
-    console.log('PASS night theme startup, persistence, controls, text contrast and light mode');
+    console.log('PASS white startup, saved night theme, controls, text contrast and light mode');
   }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

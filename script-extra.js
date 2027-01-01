@@ -4,7 +4,7 @@
     document.documentElement.classList.toggle('dark',isDark);
     document.body.classList.toggle('dark',isDark);
     var themeMeta=document.querySelector('meta[name="theme-color"]');
-    if(themeMeta)themeMeta.setAttribute('content',isDark?getComputedStyle(document.documentElement).getPropertyValue('--ck-bg').trim():'#f7f7f7');
+    if(themeMeta)themeMeta.setAttribute('content',document.documentElement.classList.contains('ck-starting')?'#ffffff':isDark?getComputedStyle(document.documentElement).getPropertyValue('--ck-bg').trim():'#f7f7f7');
     document.querySelectorAll('.theme-toggle').forEach(function(btn){
       btn.classList.toggle('is-dark',isDark);
       if(!btn.classList.contains('chat-theme-toggle')&&!btn.querySelector('svg'))btn.textContent=isDark?'☀️':'🌙';
