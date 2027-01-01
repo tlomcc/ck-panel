@@ -1,10 +1,9 @@
 {
-  "version": "chat-v492-codex-provider-pages",
+  "version": "chat-v493-active-memory-reader",
   "notes": [
-    "Codex API 的已保存列表与新增页面独立，列表底部不再显示新增表单。",
-    "进入供应商详情或新增页面不自动聚焦输入框，主动点击字段再输入。"
+    "主动记忆改为章节阅读页，支持目录、搜索、字号与专注阅读；保留原只读正文、更新开关和旧记录存档。"
   ],
-  "short_version": "v492",
-  "cache_name": "ck-panel-shell-v506-chat-v492-codex-provider-pages",
-  "updated_at": "2027-01-01T11:05:44+08:00"
+  "short_version": "v493",
+  "cache_name": "ck-panel-shell-v507-chat-v493-active-memory-reader",
+  "updated_at": "2027-01-01T11:12:09+08:00"
 }

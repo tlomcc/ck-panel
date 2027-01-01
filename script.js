@@ -4,7 +4,7 @@ if(window.CKBackendRoute){API_BASE=CKBackendRoute.current.mcp;GRAPH_API_BASE=CKB
 var API_KEY_STORAGE='ckMemoryApiKey';
 var API=API_BASE;
 var ENTITY_FACTS_URL=GRAPH_API_BASE+'/entity-facts';
-var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v492-codex-provider-pages';
+var CK_PANEL_VERSION=window.CK_PANEL_VERSION||'chat-v493-active-memory-reader';
 var ckPanelUpdateTarget='';
 var ckPanelUpdateMode='update';
 try{localStorage.removeItem('entityGraphUrl')}catch(e){}
@@ -11904,6 +11904,7 @@ function switchPanelTab(tab,opts) {
   var panel=document.getElementById('tab-'+tab);
   if(panel)panel.classList.add('active');
   if(window.ckMonthly)ckMonthly.navigate(tab);
+  if(window.CKMemoryReader&&typeof CKMemoryReader.navigate==='function')CKMemoryReader.navigate(tab);
   if(tab==='records'&&typeof ckActiveMemoryRefresh==='function')ckActiveMemoryRefresh();
   if(tab==='apiconfig'){
     renderApiConfig();

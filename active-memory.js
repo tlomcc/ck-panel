@@ -16,6 +16,7 @@ function ckActiveMemoryRender(){
   ['save','merge','load'].forEach(function(name){var button=document.getElementById('ck-active-memory-'+name);if(button){button.disabled=true;button.hidden=true}});
   var toggle=document.getElementById('ck-active-memory-toggle');if(toggle){toggle.textContent=data&&data.enabled===false?'恢复主动记忆':'暂停主动记忆';toggle.disabled=!data||!data.writable||ckActiveMemoryBusy}
   var saved=document.getElementById('ck-active-memory-saved');if(saved)saved.textContent=text||'暂无已保存的记忆';
+  if(window.CKMemoryReader)window.CKMemoryReader.render(data,ckActiveMemoryBusy,ckActiveMemoryMessage);
 }
 function ckActiveMemoryInput(){ckActiveMemoryRender()}
 function ckActiveMemorySave(){ckActiveMemoryMessage='主动记忆正文只能由小克更新。';ckActiveMemoryRender();return false}

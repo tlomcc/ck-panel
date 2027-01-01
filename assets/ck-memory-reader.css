@@ -1,0 +1,246 @@
+/* CK's existing colors, read-only records tab only. 12 x 77 + 11 x 16 = 1100.
+   Index spans three columns plus a gutter. The text column takes the other nine. */
+#tab-records .ck-records-page { --ck-am-ready:1 }
+#tab-records .ck-records-page:has(.ck-am) { max-width:1100px; padding-block:12px 28px }
+#tab-records .ck-records-page:has(.ck-am) > [hidden], #tab-records .ck-am [hidden] { display:none!important }
+#tab-records .ck-am {
+  --am-paper:var(--ck-surface,#fff);
+  --am-ink:var(--ck-text,#203047);
+  --am-soft:var(--ck-muted,#56697e);
+  --am-line:var(--ck-line-soft,#e7edf2);
+  --am-tint:var(--ck-accent-wash,#eaf3f5);
+  --am-edge:var(--ck-line,#dae3ea);
+  --am-pine:var(--ck-accent-strong,#285668);
+  --am-lake:color-mix(in srgb,var(--am-tint) 52%,var(--am-paper));
+  --am-ring:#268479;
+  --am-font:var(--ck-font-body,system-ui,sans-serif);
+  color:var(--am-ink);
+  font:14px/1.6 var(--am-font);
+  font-variant-numeric:tabular-nums;
+  min-width:0;
+  text-align:left;
+}
+body.dark #tab-records .ck-am { --am-ring:#7bd5c5 }
+#tab-records .ck-am *, #tab-records .ck-am *::before { box-sizing:border-box }
+#tab-records .ck-am svg {
+  width:19px; height:19px; flex:none; stroke:currentColor; stroke-width:1.75;
+  fill:none; stroke-linecap:round; stroke-linejoin:round; vertical-align:middle;
+}
+#tab-records .ck-am button {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  background:none; color:var(--am-ink); box-shadow:none; border:0; border-radius:8px;
+  margin:0; padding:0 10px; min-width:38px; width:auto; height:38px; min-height:0;
+  font:500 14px/1.4 var(--am-font); letter-spacing:normal; white-space:nowrap;
+  cursor:pointer; transition:background-color .14s,color .14s;
+}
+#tab-records .ck-am button:disabled { opacity:.55; cursor:default }
+@media (hover:hover) {
+  #tab-records .ck-am button:enabled:hover { background-color:var(--am-tint); color:var(--am-pine) }
+  #tab-records .ck-am summary:hover { color:var(--am-pine) }
+}
+#tab-records .ck-am :is(button,summary,.am-scroll):focus-visible {
+  outline:2px solid var(--am-ring); outline-offset:-2px;
+}
+#tab-records .ck-am button:enabled:active { background:var(--ck-accent-soft) }
+#tab-records .am-top {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 16px;
+  align-items:center; margin:0 0 24px;
+}
+#tab-records .ck-am :is(.am-name,.am-actions,.am-meta,.am-status,.am-tools,.am-end,.am-label,.am-results,.am-query) {
+  display:flex; align-items:center;
+}
+#tab-records .ck-am .am-name { gap:16px; flex-wrap:wrap }
+#tab-records .ck-am .ck-notebook-heading {
+  display:flex!important; flex-wrap:nowrap!important; align-items:center; gap:10px; margin:0!important;
+  background:none!important; padding:0!important; border:0!important; box-shadow:none!important;
+}
+#tab-records .ck-am .ck-notebook-heading > div { flex:0 0 auto!important; width:auto!important }
+#tab-records .ck-am .ck-notebook-heading::before { display:none }
+#tab-records .ck-am .ck-notebook-heading :is(h1,h2) {
+  color:var(--am-ink)!important; margin:0!important; font:650 28px/1.3 var(--am-font)!important;
+}
+#tab-records .ck-am .ck-notebook-stamp { background:none; color:var(--am-pine); width:34px; height:36px }
+#tab-records .ck-am .ck-notebook-stamp svg { width:34px; height:34px; stroke-width:1.55 }
+#tab-records .am-status { font-size:13px; color:var(--am-pine); gap:7px }
+#tab-records .am-status::before { content:""; height:7px; width:7px; border-radius:50%; background:var(--am-ring) }
+#tab-records .am-status.am-paused::before { background:var(--ck-amber,#ad762a) }
+#tab-records .am-actions { grid-row:1 / 3; grid-column:2; gap:10px }
+#tab-records .ck-am .am-actions button { padding:0 15px; border:1px solid var(--am-edge); background:var(--am-paper) }
+#tab-records .ck-am .am-actions .am-refresh { background:transparent; border-color:transparent; color:var(--am-soft) }
+#tab-records .am-meta { font-size:13px; color:var(--am-soft); gap:10px; flex-wrap:wrap }
+#tab-records .am-meta span + span::before { content:"·"; margin-right:10px }
+#tab-records .am-notice { margin:-8px 0 16px; color:var(--am-pine); overflow-wrap:anywhere; white-space:pre-line }
+
+#tab-records .am-sheet {
+  --am-pad:clamp(32px, 4.2vw, 66px);
+  --am-size:17px;
+  overflow:hidden;
+  display:grid;
+  grid-template-columns:clamp(205px,25.36%,279px) minmax(0,1fr);
+  height:clamp(490px,calc(100dvh - 238px),900px);
+  background:var(--am-paper); border:1px solid var(--am-edge); border-radius:18px;
+}
+#tab-records .am-sheet[data-size="large"] { --am-size:20px }
+#tab-records .am-sheet[data-size="small"] { --am-size:15px }
+#tab-records .am-sheet.am-single { grid-template-columns:minmax(0,1fr) }
+#tab-records .am-index, #tab-records .am-tree, #tab-records .am-main {
+  display:flex; flex-direction:column; min-width:0; min-height:0;
+}
+#tab-records .am-tree { background:var(--am-lake); flex:1; padding:0 }
+#tab-records .am-tree::after {
+  content:""; display:block; flex:0 4 auto; aspect-ratio:630/476;
+  background:url("./ck-memory-lake.webp") center bottom / 100% auto no-repeat;
+  margin-top:auto; min-height:0;
+}
+#tab-records .am-index { border-right:1px solid var(--am-line) }
+#tab-records .am-single .am-index, #tab-records .ck-am .am-menu, #tab-records .am-index .am-dismiss { display:none }
+#tab-records .am-label { gap:10px; height:68px; flex:none; margin-inline:28px; color:var(--am-pine); font-weight:600; font-size:15px }
+#tab-records .am-links { overflow:auto; scrollbar-width:thin; padding:0 14px 10px; flex:0 1 auto }
+#tab-records .am-links button {
+  position:relative; justify-content:flex-start; width:100%; height:46px;
+  text-align:left; padding:0 14px 0 19px; gap:15px; font-size:15px; font-weight:400;
+  margin-block:2px; color:var(--ck-text-soft); border-radius:10px;
+}
+#tab-records .am-links button span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+#tab-records .am-links button::before {
+  content:""; flex:none; width:6px; height:6px; border:1px solid var(--am-soft);
+  opacity:.65; border-radius:50%;
+}
+#tab-records .am-links button[aria-current="location"] {
+  color:var(--am-pine); background:var(--ck-accent-soft); font-weight:600;
+}
+#tab-records .am-links button[aria-current]::before {
+  background:currentColor; border-color:currentColor; opacity:1;
+}
+body.dark #tab-records .am-tree::after { filter:brightness(1.62) saturate(.68); opacity:.7 }
+#tab-records .am-tools {
+  min-height:68px; flex:none; gap:12px; margin:0 var(--am-pad);
+  border-bottom:1px solid var(--am-line); justify-content:space-between;
+}
+#tab-records .ck-am .am-query {
+  flex:1; min-width:0; color:var(--am-soft); gap:9px; padding-left:1px;
+}
+#tab-records .ck-am .am-query:focus-within { color:var(--am-pine) }
+#tab-records .am-query input {
+  appearance:none; color:var(--am-ink); background:transparent; height:40px; min-width:0;
+  flex:1; width:100%; font:400 15px/1.5 var(--am-font); margin:0; padding:0 2px; border:none;
+  border-radius:0; box-shadow:none; outline:none;
+}
+#tab-records .am-query input:focus-visible { box-shadow:0 2px 0 var(--am-ring) }
+#tab-records .am-query input::placeholder { color:var(--am-soft); opacity:1 }
+#tab-records .am-query input::-webkit-search-cancel-button { display:none }
+#tab-records .am-total { font-size:13px; white-space:nowrap; padding-inline:6px; font-variant-numeric:tabular-nums }
+#tab-records .am-end { position:relative; gap:8px }
+#tab-records .am-tools button { color:var(--am-soft); padding:0 }
+#tab-records .am-tools .am-font { font:500 20px/1 Georgia,serif; color:var(--am-ink) }
+#tab-records .am-sizes {
+  position:absolute; right:0; top:calc(100% + 4px); z-index:3;
+  display:flex; background:var(--am-paper); padding:6px;
+  box-shadow:var(--ck-shadow-md); border:1px solid var(--am-edge); border-radius:12px;
+}
+#tab-records .am-sizes button { min-width:60px }
+#tab-records .am-sizes button[aria-pressed=true] { background:var(--am-tint); color:var(--am-pine); font-weight:600 }
+#tab-records .am-scroll {
+  overflow:auto; min-height:0; flex:1; scrollbar-width:thin;
+  scrollbar-color:var(--ck-line-strong) transparent; overflow-anchor:none;
+}
+#tab-records .am-scroll article {
+  padding:32px var(--am-pad) 48px; margin:auto; max-width:calc(42em + 2 * var(--am-pad));
+  color:var(--am-ink); overflow-wrap:anywhere; font-size:var(--am-size);
+}
+#tab-records .am-scroll section {
+  outline:none; margin:0; padding:0; border:none; background:none;
+}
+#tab-records .am-scroll section + section { margin-top:1.25em }
+#tab-records .am-scroll section + section:has(h2) {
+  border-top:1px solid var(--am-line); margin-top:1.85em; padding-top:1.75em;
+}
+#tab-records .am-scroll :is(h2,p) { text-align:left; white-space:pre-wrap; margin:0; letter-spacing:.01em }
+#tab-records .am-scroll h2 {
+  color:var(--am-ink); font:700 1.38em/1.55 "Songti SC","STSong","Noto Serif SC","Noto Serif CJK SC",serif;
+  margin-bottom:.52em; text-wrap:pretty;
+}
+#tab-records .am-scroll p { font:400 1em/1.96 var(--am-font); color:var(--am-ink); line-break:strict }
+#tab-records .am-scroll p + p { margin-top:.85em }
+#tab-records .am-scroll .am-empty { padding:10px 20px; font-size:16px; color:var(--am-soft); text-align:center }
+#tab-records .am-scroll mark { background:var(--ck-amber-wash); color:var(--am-ink); border-radius:3px }
+#tab-records .am-scroll mark.am-hit { background:var(--ck-action-fill); color:var(--ck-action-ink) }
+
+#tab-records .am-more { display:flex; flex-wrap:wrap; align-items:start; gap:0 32px; margin:12px 0 0 }
+#tab-records .am-more details {
+  min-width:0; border:0; background:none; font:400 14px/1.75 var(--am-font);
+  color:var(--am-ink); overflow-wrap:anywhere; padding:0; margin:0;
+}
+#tab-records .am-more details[open] { flex-basis:100%; padding-bottom:12px }
+#tab-records .am-more summary {
+  display:flex; align-items:center; min-height:44px; gap:8px; font-size:14px; font-weight:500;
+  color:var(--am-soft); cursor:pointer; list-style:none; width:fit-content;
+}
+#tab-records .am-more summary::-webkit-details-marker { display:none }
+#tab-records .am-more summary svg { width:17px; height:17px }
+#tab-records .am-more details[open] summary svg:last-child { transform:rotate(180deg) }
+#tab-records .am-more :is(p,ol,table) { max-width:48em }
+#tab-records .ck-am dialog { padding:0; border:0; margin:auto; color:inherit; background:var(--am-paper) }
+#tab-records .ck-am dialog::backdrop { background:var(--ck-scrim-dialog) }
+#tab-records dialog.am-focus { inset:0; width:100%; height:100dvh; max-height:none; max-width:none }
+#tab-records .am-focus .am-sheet { width:100%; height:100%; border:0; border-radius:0; display:flex }
+#tab-records .am-focus .am-main { flex:1 }
+#tab-records .am-focus .am-index { display:none }
+#tab-records .am-focus .am-menu { display:inline-flex }
+#tab-records .am-focus .am-tools { margin:auto; width:min(100% - 32px, 760px) }
+#tab-records .am-picker { width:min(90%, 360px); border-radius:16px; max-height:85dvh }
+#tab-records .am-picker .am-tree { max-height:85dvh; min-height:0 }
+#tab-records .am-picker .am-dismiss { margin-left:auto }
+
+@media (max-width:760px) {
+  #tab-records .am-sheet { --am-pad:20px; --am-size:16px; grid-template-columns:1fr; height:clamp(390px,100dvh - 214px,850px); border-radius:14px }
+  #tab-records .am-index { display:none }
+  #tab-records .ck-am .am-menu { display:inline-flex }
+  #tab-records .am-tools { min-height:58px; gap:3px; margin:0 8px }
+  #tab-records .am-scroll article { padding-block:20px 32px }
+  #tab-records .ck-am .am-query { gap:4px }
+  #tab-records .am-query input { font-size:16px; height:44px }
+  #tab-records .ck-am button { min-width:44px; height:44px }
+  #tab-records .am-end { gap:0 }
+  #tab-records .am-finding :is(.am-menu,.am-end), #tab-records .am-focus .am-finding .am-menu { display:none }
+  #tab-records .am-finding .am-query > svg { display:none }
+  #tab-records .am-finding .am-query { padding-left:6px }
+  #tab-records .am-total { padding:0 3px }
+  #tab-records .am-more { gap:0 12px }
+  #tab-records .am-more details { flex-basis:100% }
+  #tab-records .am-more summary { width:100% }
+  #tab-records .am-more summary svg:last-child { margin-left:auto }
+}
+@media (max-width:600px) {
+  #tab-records .ck-records-page:has(.ck-am) { padding-block:4px 12px }
+  #tab-records .am-top { gap:6px 0; margin-bottom:16px }
+  #tab-records .ck-am .am-name { gap:8px }
+  #tab-records .ck-am .ck-notebook-heading { gap:6px }
+  #tab-records .ck-am .ck-notebook-stamp, #tab-records .ck-am .ck-notebook-stamp svg { width:26px; height:26px }
+  #tab-records .ck-am .ck-notebook-heading :is(h1,h2) { font-size:22px!important }
+  #tab-records .am-status { font-size:12px; gap:5px }
+  #tab-records .am-actions { gap:0; grid-row:1 }
+  #tab-records .ck-am .am-actions button { padding:0 5px; border:0; background:none; font-size:13px; color:var(--am-pine) }
+  #tab-records .am-actions .am-refresh span { display:none }
+  #tab-records .am-meta { grid-column:1/-1; gap:6px; font-size:12px }
+  #tab-records .am-meta span+span::before { margin-right:6px }
+  #tab-records .am-scroll h2 { font-size:1.26em }
+}
+@media (max-width:374px) {
+  #tab-records .ck-am .ck-notebook-stamp { display:none }
+  #tab-records .ck-am .am-actions button { padding:0 }
+  #tab-records .ck-am .am-name { gap:6px }
+  #tab-records .am-sheet { --am-pad:16px }
+  #tab-records .am-query > svg { display:none }
+  #tab-records .am-tools { margin:0 4px }
+}
+@media (max-height:510px) {
+  #tab-records .am-sheet { min-height:255px; height:75dvh }
+  #tab-records .am-tree::after { display:none }
+}
+@media (prefers-reduced-motion:reduce) {
+  #tab-records .ck-am button { transition:none }
+}
+#tab-records .am-readonly svg { width:14px; height:14px; margin:-2px 4px 0 0 }
+#tab-records .am-scroll p { text-wrap:pretty }
+@media(max-width:600px) { #tab-records .am-readonly { display:none } }
