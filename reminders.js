@@ -253,11 +253,18 @@
     return String(item&&item.confirm_phrase||DEFAULT_CONFIRM_PHRASE).trim()||DEFAULT_CONFIRM_PHRASE;
   }
 
-  function effectiveTriggerDate(item){
+  function effectiveSnoozeDate(item){
     if(!item)return '';
     var snooze=String(item.snooze_until_date||'').trim();
-    if(snooze&&parseDateParts(snooze))return snooze;
-    return String(item.next_due_date||'').trim();
+    if(!snooze||!parseDateParts(snooze))return '';
+    // A carry-over from the previous date must never advance a rescheduled reminder.
+    var due=String(item.next_due_date||'').trim();
+    if(item.schedule_type!=='menstrual'&&snooze<due&&parseDateParts(due))return '';
+    return snooze;
+  }
+
+  function effectiveTriggerDate(item){
+    return effectiveSnoozeDate(item)||String(item&&item.next_due_date||'').trim();
   }
 
   function effectiveTriggerMs(item){
@@ -645,8 +652,9 @@
       if(overdue>0)return {kind:'due',label:'已逾期 '+overdue+' 天 · 待处理'};
       return {kind:'due',label:'已到点 · 待处理'};
     }
-    if(item.snooze_until_date){
-      var snoozeDays=diffDaysStr(todayStr,item.snooze_until_date);
+    var snooze=effectiveSnoozeDate(item);
+    if(snooze){
+      var snoozeDays=diffDaysStr(todayStr,snooze);
       var tag=(item.confirm_phrase||DEFAULT_CONFIRM_PHRASE)==='已续费'?'未续费':'未完成';
       if(snoozeDays===1)return {kind:'snoozed',label:tag+' · 明天继续提醒'};
       if(snoozeDays>1)return {kind:'snoozed',label:tag+' · '+snoozeDays+' 天后继续提醒'};
@@ -820,8 +828,7 @@
     forceQueueTotal:0,
     mLogItemId:null,
     mLogMode:'start',
-    timerId:0,
-    fallbackTimerId:0
+    timerId:0
   };
 
   function nowMs(){
@@ -1423,7 +1430,7 @@
             '<div class="rem-field wide" id="ck-rem-f-day-wrap" hidden>'+
               '<label for="ck-rem-f-day">每月几号重复（1-31）</label>'+
               '<input id="ck-rem-f-day" type="number" min="1" max="31" value="1" />'+
-              '<small>当月没有这一天时，改在月末提醒。</small>'+
+              '<small>要改本期，请修改上方的「下次提醒日期」。这里仅设置以后每月的日期，当月没有这一天时取月末。</small>'+
             '</div>'+
             '<div class="rem-field wide" id="ck-rem-f-interval-wrap" hidden>'+
               '<label for="ck-rem-f-interval">每隔几天重复</label>'+
@@ -1583,7 +1590,7 @@
     }else if(item.schedule_type!=='once'){
       meta.push(describeSchedule(item).split(' · ')[0]);
     }
-    if(item.snooze_until_date)meta.push('原定 '+item.next_due_date);
+    if(effectiveSnoozeDate(item))meta.push('原定 '+item.next_due_date);
     $('ck-rem-force-meta').textContent=meta.join(' · ');
     var mInfoEl=$('ck-rem-force-menstrual-info');
     mInfoEl.hidden=!isM;
@@ -1658,7 +1665,7 @@
 
   function checkDueAndEnforce(){
     updateNavBadge();
-    if(!isAuthenticated())return;
+    if(!isAuthenticated()||state.busy||!state.loaded)return;
     if(state.forcePreviewItem)return;
     var due=getDueItems(state.items,nowMs());
     if(!due.length){
@@ -1693,7 +1700,7 @@
       if(resp.status===409&&method==='POST'&&data&&Array.isArray(data.items)){
         applyServerDoc(data,target.scope);
         renderPage();
-        if(!retried&&body&&typeof body==='object'){
+        if(!retried&&body&&typeof body==='object'&&body.action!=='upsert'){
           if(body.action==='respond'){
             var refreshed=state.items.find(function(it){return it.id===body.id});
             if(!refreshed||!isItemDue(refreshed,nowMs())){
@@ -1913,22 +1920,26 @@
 
     var dateVal=$('ck-rem-f-date').value||today;
     var parts=parseDateParts(dateVal);
+    var current=state.editingId&&state.items.find(function(it){return it.id===state.editingId});
+    var nextDate=current&&dateVal===current.next_due_date&&type===current.schedule_type&&timeVal===current.remind_time
+      ?effectiveTriggerDate(current):dateVal;
+    var nextLabel=(nextDate!==dateVal?'本期已顺延至 ':'下次 ')+nextDate+' '+timeVal;
     var rPhrase=String($('ck-rem-f-phrase').value||'').trim()||DEFAULT_DONE_PHRASE;
     if(advSum){
       advSum.textContent='高级设置 · 确认口令「'+rPhrase+'」';
     }
     if(type==='once'){
-      box.textContent='将在 '+dateVal+' '+timeVal+' 强制提醒；输入「'+rPhrase+'」后结束，不再重复。';
+      box.textContent=nextLabel+' 提醒，输入「'+rPhrase+'」后结束，不再重复。';
     }else if(type==='monthly'){
       var dom=clampInt($('ck-rem-f-day').value,1,31,parts?parts.day:1);
-      box.textContent='首次 '+dateVal+' '+timeVal+' 提醒，之后每月 '+dom+' 号重复；输入「'+rPhrase+'」结束本期。';
+      box.textContent=nextLabel+' 提醒。输入「'+rPhrase+'」结束本期后，每月 '+dom+' 号重复。';
     }else if(type==='interval_days'){
       var iv=clampInt($('ck-rem-f-interval').value,1,3650,30);
-      box.textContent='首次 '+dateVal+' '+timeVal+' 提醒，之后每隔 '+iv+' 天重复；输入「'+rPhrase+'」结束本期。';
+      box.textContent=nextLabel+' 提醒，之后每隔 '+iv+' 天重复。输入「'+rPhrase+'」结束本期。';
     }else if(type==='yearly'){
       var mo=parts?parts.month:1;
       var dy=parts?parts.day:1;
-      box.textContent='首次 '+dateVal+' '+timeVal+' 提醒，之后每年 '+mo+' 月 '+dy+' 日重复；输入「'+rPhrase+'」结束本期。';
+      box.textContent=nextLabel+' 提醒，之后每年 '+mo+' 月 '+dy+' 日重复。输入「'+rPhrase+'」结束本期。';
     }
   }
 
@@ -2054,11 +2065,25 @@
     }
 
     if(state.editingId)itemPayload.id=state.editingId;
+    var previous=itemPayload.id&&state.items.find(function(it){return it.id===itemPayload.id});
+    var dateChanged=previous&&itemPayload.next_due_date&&itemPayload.next_due_date!==previous.next_due_date;
+    var scheduleChanged=previous&&scheduleType!=='menstrual'&&(
+      dateChanged||scheduleType!==previous.schedule_type||remindTime!==previous.remind_time
+    );
+    if(scheduleChanged)itemPayload.snooze_until_date='';
 
     saveBtn.disabled=true;
     saveBtn.textContent='保存中…';
     try{
-      await apiRequest('POST',{action:'upsert',item:itemPayload,revision:state.revision});
+      var result=await apiRequest('POST',{action:'upsert',item:itemPayload,revision:state.revision});
+      if(scheduleChanged){
+        var saved=result&&Array.isArray(result.items)&&result.items.find(function(it){return it.id===itemPayload.id});
+        if(!saved||result.stale||result.writable===false||saved.next_due_date!==itemPayload.next_due_date||saved.remind_time!==remindTime||saved.schedule_type!==scheduleType||saved.snooze_until_date||effectiveTriggerDate(saved)!==itemPayload.next_due_date){
+          errEl.textContent='未能确认改期到 '+itemPayload.next_due_date+' '+remindTime+'，请刷新提醒列表核对。';
+          renderPage();
+          return;
+        }
+      }
       var wasEdit=!!state.editingId;
       if(!wasEdit)state.filter='all';
       closeEditorModal();
@@ -2269,7 +2294,7 @@
       }
       field('提醒规则',describeSchedule(item));
       field(item.completed?'本期日期':item.enabled===false?'暂停中':'下次提醒',date+' '+(item.remind_time||DEFAULT_REMIND_TIME));
-      if(item.snooze_until_date)field('本期原定',item.next_due_date);
+      if(effectiveSnoozeDate(item))field('本期原定',item.next_due_date);
       field('确认口令',activeConfirmPhrase(item));
       if(isM){
         var info=describeMenstrualInsight(item,now);
@@ -2480,23 +2505,19 @@
       state.revision=cached.revision||0;
       state.principal=target.scope;
       updateNavBadge();
-      clearTimeout(state.fallbackTimerId);
-      state.fallbackTimerId=setTimeout(function(){
-        if(!state.loaded)checkDueAndEnforce();
-      },1200);
     }
 
     refreshFromServer({silent:true});
 
     document.addEventListener('visibilitychange',function(){
       if(document.visibilityState==='visible'){
-        checkDueAndEnforce();
         if(nowMs()-state.lastFetchAt>20000)refreshFromServer({silent:true});
+        else checkDueAndEnforce();
       }
     });
     root.addEventListener('focus',function(){
-      checkDueAndEnforce();
       if(nowMs()-state.lastFetchAt>20000)refreshFromServer({silent:true});
+      else checkDueAndEnforce();
     });
     root.addEventListener('online',function(){
       refreshFromServer({silent:true});
@@ -2505,8 +2526,8 @@
     clearInterval(state.timerId);
     state.timerId=setInterval(function(){
       if(document.visibilityState==='hidden')return;
-      checkDueAndEnforce();
       if(nowMs()-state.lastFetchAt>180000)refreshFromServer({silent:true,render:false});
+      else checkDueAndEnforce();
     },30000);
   }
 

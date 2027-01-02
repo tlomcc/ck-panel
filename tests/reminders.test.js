@@ -102,6 +102,26 @@ assert.equal(core.isItemDue(onceDone, bjMs(2027, 1, 1, 10, 0)), false);
 
 console.log('reminders unit tests: OK');
 
+// Rescheduling the current occurrence overrides a carry-over from its old date.
+// Editing only the recurring day preserves the pending occurrence and history.
+const pendingReschedule = core.applyResponseLocal(item, '稍后办理', bjMs(2026, 12, 19, 10, 30)).item;
+const rescheduleHistory = JSON.stringify(pendingReschedule.history);
+for (const schedule_type of ['once', 'monthly', 'yearly', 'interval_days']) {
+  const changed = {...pendingReschedule, schedule_type, next_due_date: '2026-12-28', day_of_month: 28};
+  assert.equal(core.effectiveTriggerDate(changed), '2026-12-28');
+  assert.equal(core.isItemDue(changed, bjMs(2026, 12, 20, 8)), false);
+  assert.equal(core.isItemDue(changed, bjMs(2026, 12, 28, 8) - 1), false);
+  assert.equal(core.isItemDue(changed, bjMs(2026, 12, 28, 8)), true);
+  assert.equal(core.describeStatus(changed, bjMs(2026, 12, 20, 8)).kind, 'upcoming');
+  assert.equal(JSON.stringify(changed.history), rescheduleHistory);
+  const stillPending = core.applyResponseLocal(changed, '稍后办理', bjMs(2026, 12, 28, 8)).item;
+  assert.equal(stillPending.snooze_until_date, '2026-12-29');
+  assert.equal(core.isItemDue(stillPending, bjMs(2026, 12, 29, 8)), true);
+}
+assert.equal(core.isItemDue({...pendingReschedule, day_of_month: 28}, bjMs(2026, 12, 20, 8)), true);
+assert.equal(JSON.stringify(pendingReschedule.history), rescheduleHistory);
+console.log('reminder reschedule and recurring-day regression: OK');
+
 // 7. Menstrual two-phase cycle: advance trigger -> snooze -> start w/ date calibration -> end -> next cycle
 const mBase = core.recomputeMenstrual({
   phase: 'waiting_start',
